@@ -1,0 +1,9 @@
+{
+  "name": "studybuddy-vercel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StudyBuddy Smart Study Assistant for Vercel",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
