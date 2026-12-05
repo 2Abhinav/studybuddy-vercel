@@ -5,8 +5,14 @@
     "Aurora Mint": { mode: "dark", bg: "#04100f", p: "#10b981", s: "#2dd4bf", a: "#38bdf8" },
     "Sunset Espresso": { mode: "dark", bg: "#120907", p: "#f97316", s: "#fbbf24", a: "#f43f5e" },
     "Cyber Lime": { mode: "dark", bg: "#050505", p: "#84cc16", s: "#22d3ee", a: "#a3e635" },
+    "Obsidian Gold": { mode: "dark", bg: "#08070a", p: "#f59e0b", s: "#fde047", a: "#fb7185" },
+    "Crimson Velvet": { mode: "dark", bg: "#11060b", p: "#f43f5e", s: "#ec4899", a: "#a855f7" },
+    "Synthwave Night": { mode: "dark", bg: "#0b0416", p: "#ec4899", s: "#22d3ee", a: "#8b5cf6" },
+    "Deep Ocean": { mode: "dark", bg: "#040c18", p: "#3b82f6", s: "#06b6d4", a: "#6366f1" },
     "Nordic Daylight": { mode: "light", bg: "#f1f5f9", p: "#4f46e5", s: "#0284c7", a: "#7c3aed" },
     "Sakura Paper": { mode: "light", bg: "#fdf2f6", p: "#e11d48", s: "#9333ea", a: "#f59e0b" },
+    "Matcha Cream": { mode: "light", bg: "#f2f7f2", p: "#16a34a", s: "#0d9488", a: "#65a30d" },
+    "Warm Latte": { mode: "light", bg: "#faf5ee", p: "#ea580c", s: "#d97706", a: "#e11d48" },
   };
 
   const STOPWORDS = new Set([
@@ -112,8 +118,13 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
           font: out.prefs.font || "modern",
           radius: Number(out.prefs.radius || 20),
           fx: out.prefs.fx !== false,
+          bgfx: out.prefs.bgfx || "orbs",
+          density: out.prefs.density || "cozy",
+          accent: String(out.prefs.accent || ""),
+          brandName: String(out.prefs.brandName || "StudyBuddy"),
+          showDock: out.prefs.showDock !== false,
         }
-      : { font: "modern", radius: 20, fx: true };
+      : { font: "modern", radius: 20, fx: true, bgfx: "orbs", density: "cozy", accent: "", brandName: "StudyBuddy", showDock: true };
     out.user = out.user && typeof out.user === "object"
       ? {
           name: String(out.user.name || ""),
@@ -230,7 +241,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   function applyPreferences() {
     const th = THEMES[data.theme] || THEMES["Midnight Bento"];
     const root = document.documentElement;
-    root.style.setProperty("--p", th.p);
+    root.style.setProperty("--p", data.prefs.accent || th.p);
     root.style.setProperty("--s", th.s);
     root.style.setProperty("--a", th.a);
     root.style.setProperty("--bg", th.bg);
@@ -238,6 +249,12 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     document.body.dataset.mode = th.mode;
     document.body.dataset.font = data.prefs.font || "modern";
     document.body.dataset.fx = data.prefs.fx ? "full" : "calm";
+    document.body.dataset.bgfx = data.prefs.bgfx || "orbs";
+    document.body.dataset.density = data.prefs.density || "cozy";
+    const appTitle = data.prefs.brandName || "StudyBuddy";
+    const bt = document.querySelector(".brand-title");
+    if (bt) bt.textContent = appTitle;
+    document.title = `${appTitle} · Flow Studio`;
   }
 
   // ---------------- Core Study Algorithms ----------------
@@ -486,6 +503,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
 
     const dock = document.getElementById("featureDock");
     if (dock) {
+      dock.classList.toggle("hidden", data.prefs.showDock === false);
       const dockItems = getFeatureItems().filter((i) => i.dock);
       dock.innerHTML = dockItems.map((i, idx) => `<button class="dock-chip" data-di="${idx}">${esc(i.label)}</button>`).join("");
       dock.querySelectorAll(".dock-chip").forEach((btn) => {
@@ -512,38 +530,71 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     backdrop.classList.remove("hidden");
 
     const drawContent = () => {
+      const activeTh = THEMES[data.theme] || THEMES["Midnight Bento"];
       panel.innerHTML = `
         <div class="pop-head">
           <h3>🎨 Customize Studio</h3>
           <button class="btn-icon" id="closeDrawerBtn">✕</button>
         </div>
-        <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">Switch between Light & Dark vibes, fonts, roundness, and backups.</p>
+        <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">12 themes, custom app name, accent color, background vibe, density & layout.</p>
 
-        <b style="font-size:12px;color:var(--muted);">COLOR THEME</b>
-        <div class="theme-swatch-grid">
-          ${Object.entries(THEMES).map(([name, th]) => `
-            <button class="swatch-btn ${data.theme === name ? "active" : ""}" data-th="${esc(name)}">
-              <span class="swatch-dot" style="background:linear-gradient(135deg,${th.p},${th.s});"></span>
-              <span>${esc(name)}</span>
-            </button>`).join("")}
+        <b style="font-size:12px;color:var(--muted);">APP BRAND NAME</b>
+        <div style="display:flex;gap:8px;margin-top:6px;">
+          <input id="brandNameInp" class="input-dark" value="${esc(data.prefs.brandName || "StudyBuddy")}" placeholder="e.g. Sesh, Kairo, StudyBuddy"/>
+          <button class="btn-soft" id="brandResetBtn" title="Reset name">↺</button>
         </div>
 
         <div style="margin-top:16px;">
-          <b style="font-size:12px;color:var(--muted);">TYPOGRAPHY</b>
+          <b style="font-size:12px;color:var(--muted);">12 COLOR THEMES (DARK & LIGHT)</b>
+          <div class="theme-swatch-grid">
+            ${Object.entries(THEMES).map(([name, th]) => `
+              <button class="swatch-btn ${data.theme === name ? "active" : ""}" data-th="${esc(name)}">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,${th.p},${th.s});"></span>
+                <span>${esc(name)}</span>
+              </button>`).join("")}
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <b style="font-size:12px;color:var(--muted);">CUSTOM ACCENT COLOR</b>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+            <input type="color" id="accentColorPicker" value="${esc(data.prefs.accent || activeTh.p)}" style="width:48px;height:34px;border:none;background:none;cursor:pointer;padding:0;"/>
+            <span style="font-size:12px;color:var(--muted);flex:1;">${data.prefs.accent ? "Custom: " + esc(data.prefs.accent) : "Using theme default"}</span>
+            <button class="btn-soft" style="padding:5px 10px;font-size:11.5px;" id="accentResetBtn">Default</button>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <b style="font-size:12px;color:var(--muted);">BACKGROUND STYLE</b>
+          <div class="grid-3" style="margin-top:8px;">
+            ${[["orbs", "✨ Orbs"], ["grid", "📐 Grid"], ["clean", "⬛ Solid"]].map(([k, l]) => `
+              <button class="btn-soft" style="${data.prefs.bgfx === k ? "border-color:var(--s);color:var(--s)" : ""}" data-bgfx="${k}">${l}</button>`).join("")}
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <b style="font-size:12px;color:var(--muted);">TYPOGRAPHY & DENSITY</b>
           <div class="grid-3" style="margin-top:8px;">
             ${[["modern", "Sans"], ["editorial", "Serif"], ["tech", "Mono"]].map(([k, l]) => `
               <button class="btn-soft" style="${data.prefs.font === k ? "border-color:var(--s);color:var(--s)" : ""}" data-fnt="${k}">${l}</button>`).join("")}
+          </div>
+          <div class="grid-2" style="margin-top:8px;">
+            ${[["cozy", "🛋️ Cozy Cards"], ["compact", "⚡ Compact Grid"]].map(([k, l]) => `
+              <button class="btn-soft" style="${data.prefs.density === k ? "border-color:var(--s);color:var(--s)" : ""}" data-den="${k}">${l}</button>`).join("")}
           </div>
         </div>
 
         <div style="margin-top:16px;">
           <b style="font-size:12px;color:var(--muted);">CARD ROUNDNESS (${data.prefs.radius}px)</b>
-          <input type="range" id="radRange" min="10" max="28" value="${data.prefs.radius}" style="margin-top:8px;width:100%;"/>
+          <input type="range" id="radRange" min="8" max="28" value="${data.prefs.radius}" style="margin-top:8px;width:100%;"/>
         </div>
 
-        <div style="margin-top:14px;">
+        <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;">
           <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
-            <input type="checkbox" id="fxToggle" ${data.prefs.fx ? "checked" : ""}/> ✨ Enable Full Animations & Confetti
+            <input type="checkbox" id="fxToggle" ${data.prefs.fx ? "checked" : ""}/> ✨ Enable Animations & Confetti
+          </label>
+          <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="dockToggle" ${data.prefs.showDock !== false ? "checked" : ""}/> ⚡ Show Top Quick-Tools Dock
           </label>
         </div>
 
@@ -556,17 +607,30 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         </div>
       `;
       document.getElementById("closeDrawerBtn").onclick = () => backdrop.classList.add("hidden");
+      document.getElementById("brandNameInp").oninput = (e) => { data.prefs.brandName = e.target.value.trim() || "StudyBuddy"; persist(); applyPreferences(); };
+      document.getElementById("brandResetBtn").onclick = () => { data.prefs.brandName = "StudyBuddy"; persist(); applyPreferences(); drawContent(); };
       panel.querySelectorAll("[data-th]").forEach((b) => {
-        b.onclick = () => { data.theme = b.dataset.th; persist(); render(); drawContent(); };
+        b.onclick = () => { data.theme = b.dataset.th; data.prefs.accent = ""; persist(); render(); drawContent(); };
+      });
+      document.getElementById("accentColorPicker").oninput = (e) => { data.prefs.accent = e.target.value; persist(); applyPreferences(); };
+      document.getElementById("accentResetBtn").onclick = () => { data.prefs.accent = ""; persist(); applyPreferences(); drawContent(); };
+      panel.querySelectorAll("[data-bgfx]").forEach((b) => {
+        b.onclick = () => { data.prefs.bgfx = b.dataset.bgfx; persist(); applyPreferences(); drawContent(); };
       });
       panel.querySelectorAll("[data-fnt]").forEach((b) => {
         b.onclick = () => { data.prefs.font = b.dataset.fnt; persist(); applyPreferences(); drawContent(); };
+      });
+      panel.querySelectorAll("[data-den]").forEach((b) => {
+        b.onclick = () => { data.prefs.density = b.dataset.den; persist(); applyPreferences(); drawContent(); };
       });
       document.getElementById("radRange").oninput = (e) => {
         data.prefs.radius = Number(e.target.value); persist(); applyPreferences();
       };
       document.getElementById("fxToggle").onchange = (e) => {
         data.prefs.fx = e.target.checked; persist(); applyPreferences();
+      };
+      document.getElementById("dockToggle").onchange = (e) => {
+        data.prefs.showDock = e.target.checked; persist(); renderChrome();
       };
       document.getElementById("drBackupBtn").onclick = () => { backdrop.classList.add("hidden"); openBackupModal(); };
       document.getElementById("drDemoBtn").onclick = () => { data = demoData(); persist(); backdrop.classList.add("hidden"); showVibePopup("✨", "DEMO DATA LOADED", "Ready to explore every feature!", "win"); render(); };
