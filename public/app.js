@@ -101,6 +101,35 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   };
   localStorage.setItem("sb_mid", state.memberId);
 
+  const WIDGET_META = {
+    metrics: "📊 Key Metrics & XP Shop",
+    countdown: "⏳ Exam Countdowns & GPA",
+    habits: "✅ Daily Habit Tracker",
+    garden: "🌱 Focus Garden & Pet",
+    quests: "⚔️ Daily Missions & Goal",
+    heatmap: "📅 12-Week Heatmap",
+    wrapped: "🏆 Study Wrapped & Badges",
+  };
+
+  const SHOP_ITEMS = [
+    { id: "av-frame-fire", kind: "frame", label: "🔥 Flame Ring", cost: 120 },
+    { id: "av-frame-diamond", kind: "frame", label: "💎 Diamond Aura", cost: 250 },
+    { id: "av-frame-cyber", kind: "frame", label: "⚡ Cyber Glow", cost: 400 },
+    { id: "av-frame-crown", kind: "frame", label: "👑 Gold Crown", cost: 650 },
+    { id: "title:Academic Weapon", kind: "title", label: "🎯 Title: Academic Weapon", cost: 180 },
+    { id: "title:Night Owl", kind: "title", label: "🦉 Title: Night Owl", cost: 220 },
+    { id: "title:Main Character", kind: "title", label: "✨ Title: Main Character", cost: 500 },
+    { id: "snd:crystal", kind: "sound", label: "💎 Crystal Chime Pack", cost: 150 },
+    { id: "snd:retro", kind: "sound", label: "🕹️ 8-Bit Victory Sound", cost: 300 },
+  ];
+
+  const WALLPAPER_PRESETS = {
+    "None": "",
+    "Aurora Grid": "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><defs><radialGradient id="a" cx="25%" cy="20%" r="55%"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#050814" stop-opacity="0"/></radialGradient><radialGradient id="b" cx="80%" cy="75%" r="55%"><stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#050814" stop-opacity="0"/></radialGradient></defs><rect width="800" height="500" fill="#050814"/><rect width="800" height="500" fill="url(#a)"/><rect width="800" height="500" fill="url(#b)"/></svg>`),
+    "Starfield": "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" fill="#030612"/><circle cx="90" cy="70" r="2" fill="#fff"/><circle cx="220" cy="140" r="1.5" fill="#38bdf8"/><circle cx="380" cy="60" r="2.2" fill="#a855f7"/><circle cx="520" cy="180" r="1.8" fill="#fff"/><circle cx="690" cy="90" r="2" fill="#38bdf8"/><circle cx="150" cy="340" r="1.6" fill="#fff"/><circle cx="430" cy="390" r="2.1" fill="#f472b6"/><circle cx="710" cy="320" r="1.8" fill="#fff"/><circle cx="610" cy="430" r="2.2" fill="#38bdf8"/></svg>`),
+    "Sunset Warm": "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#31102f"/><stop offset="50%" stop-color="#7c2d12"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="800" height="500" fill="url(#s)"/><circle cx="560" cy="160" r="110" fill="#fb923c" opacity="0.35"/></svg>`),
+  };
+
   function ensureDefaults(d) {
     const out = d && typeof d === "object" ? { ...d } : {};
     out.sessions = Array.isArray(out.sessions) ? out.sessions : [];
@@ -110,9 +139,27 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     out.cards = out.cards && typeof out.cards === "object" ? out.cards : {};
     out.notebooks = out.notebooks && typeof out.notebooks === "object" ? out.notebooks : {};
     out.mistake_vault = Array.isArray(out.mistake_vault) ? out.mistake_vault : [];
+    out.exams = Array.isArray(out.exams) ? out.exams : [];
+    out.courses = Array.isArray(out.courses) ? out.courses : [];
+    out.gpaScale = Number(out.gpaScale || 10);
+    out.syllabus = Array.isArray(out.syllabus) ? out.syllabus : [];
+    out.habits = Array.isArray(out.habits) && out.habits.length ? out.habits : [
+      { id: "h1", label: "💧 Hydrate 2L", history: {} },
+      { id: "h2", label: "🔁 20m Revision", history: {} },
+      { id: "h3", label: "💻 Practice / DSA", history: {} },
+      { id: "h4", label: "😴 Sleep 7h+", history: {} },
+    ];
+    out.garden = out.garden && typeof out.garden === "object"
+      ? { stage: Number(out.garden.stage || 0), wilted: Boolean(out.garden.wilted), harvested: Number(out.garden.harvested || 0), petName: String(out.garden.petName || "Mochi") }
+      : { stage: 0, wilted: false, harvested: 0, petName: "Mochi" };
+    out.shop = out.shop && typeof out.shop === "object"
+      ? { spentXp: Number(out.shop.spentXp || 0), unlocked: Array.isArray(out.shop.unlocked) ? out.shop.unlocked : [], equippedFrame: String(out.shop.equippedFrame || ""), equippedTitle: String(out.shop.equippedTitle || ""), equippedSound: String(out.shop.equippedSound || "bell") }
+      : { spentXp: 0, unlocked: [], equippedFrame: "", equippedTitle: "", equippedSound: "bell" };
     out.daily_goal = Number(out.daily_goal || 120);
     out.scratchpad = String(out.scratchpad || "");
     out.theme = THEMES[out.theme] ? out.theme : "Midnight Bento";
+    const defOrder = ["metrics", "countdown", "habits", "garden", "quests", "heatmap", "wrapped"];
+    const wOrder = Array.isArray(out.prefs?.widgetOrder) ? [...new Set([...out.prefs.widgetOrder.filter((k) => WIDGET_META[k]), ...defOrder])] : defOrder;
     out.prefs = out.prefs && typeof out.prefs === "object"
       ? {
           font: out.prefs.font || "modern",
@@ -123,8 +170,16 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
           accent: String(out.prefs.accent || ""),
           brandName: String(out.prefs.brandName || "StudyBuddy"),
           showDock: out.prefs.showDock !== false,
+          wallpaper: String(out.prefs.wallpaper || ""),
+          wpBlur: Number(out.prefs.wpBlur ?? 8),
+          wpDim: Number(out.prefs.wpDim ?? 0.55),
+          autoTheme: Boolean(out.prefs.autoTheme),
+          uiSounds: out.prefs.uiSounds !== false,
+          cardTilt: out.prefs.cardTilt !== false,
+          widgets: { metrics: true, countdown: true, habits: true, garden: true, quests: true, heatmap: true, wrapped: true, ...(out.prefs.widgets || {}) },
+          widgetOrder: wOrder,
         }
-      : { font: "modern", radius: 20, fx: true, bgfx: "orbs", density: "cozy", accent: "", brandName: "StudyBuddy", showDock: true };
+      : { font: "modern", radius: 20, fx: true, bgfx: "orbs", density: "cozy", accent: "", brandName: "StudyBuddy", showDock: true, wallpaper: "", wpBlur: 8, wpDim: 0.55, autoTheme: false, uiSounds: true, cardTilt: true, widgets: { metrics: true, countdown: true, habits: true, garden: true, quests: true, heatmap: true, wrapped: true }, widgetOrder: defOrder };
     out.user = out.user && typeof out.user === "object"
       ? {
           name: String(out.user.name || ""),
@@ -199,17 +254,44 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     requestAnimationFrame(step);
   }
 
+  let _tapCtx = null;
+  function playUiTap() {
+    if (!data?.prefs?.uiSounds) return;
+    try {
+      const c = _tapCtx || (_tapCtx = new (window.AudioContext || window.webkitAudioContext)());
+      if (c.state === "suspended") c.resume();
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(520, c.currentTime);
+      o.frequency.exponentialRampToValueAtTime(860, c.currentTime + 0.025);
+      g.gain.setValueAtTime(0.032, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0005, c.currentTime + 0.03);
+      o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.035);
+    } catch {}
+  }
+
+  function floatXpPopup(label) {
+    const el = document.createElement("div");
+    el.className = "xp-float";
+    el.textContent = label;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1500);
+  }
+
   function playBellChime() {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (ctx.state === "suspended") ctx.resume();
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+      const pack = data.shop?.equippedSound || "bell";
+      const notes = pack === "snd:crystal" ? [659.25, 880, 1174.66, 1567.98] : pack === "snd:retro" ? [440, 554.37, 659.25, 880, 1108.73] : [523.25, 659.25, 783.99, 1046.5];
+      const wave = pack === "snd:retro" ? "square" : pack === "snd:crystal" ? "sine" : "triangle";
+      notes.forEach((freq, idx) => {
         const osc = ctx.createOscillator(), g = ctx.createGain();
-        osc.type = "triangle"; osc.frequency.value = freq;
-        const t0 = ctx.currentTime + idx * 0.11;
-        g.gain.setValueAtTime(0.001, t0); g.gain.exponentialRampToValueAtTime(0.36, t0 + 0.03);
-        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.6);
-        osc.connect(g); g.connect(ctx.destination); osc.start(t0); osc.stop(t0 + 0.62);
+        osc.type = wave; osc.frequency.value = freq;
+        const t0 = ctx.currentTime + idx * 0.1;
+        g.gain.setValueAtTime(0.001, t0); g.gain.exponentialRampToValueAtTime(pack === "snd:retro" ? 0.14 : 0.34, t0 + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.56);
+        osc.connect(g); g.connect(ctx.destination); osc.start(t0); osc.stop(t0 + 0.6);
       });
     } catch {}
   }
@@ -239,18 +321,40 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   }
 
   function applyPreferences() {
-    const th = THEMES[data.theme] || THEMES["Midnight Bento"];
+    let themeKey = data.theme;
+    if (data.prefs.autoTheme) {
+      const hr = new Date().getHours();
+      const wantLight = hr >= 6 && hr < 19;
+      if (wantLight && (THEMES[themeKey]?.mode || "dark") !== "light") themeKey = "Nordic Daylight";
+      else if (!wantLight && (THEMES[themeKey]?.mode || "dark") !== "dark") themeKey = "Midnight Bento";
+    }
+    const th = THEMES[themeKey] || THEMES["Midnight Bento"];
     const root = document.documentElement;
     root.style.setProperty("--p", data.prefs.accent || th.p);
     root.style.setProperty("--s", th.s);
     root.style.setProperty("--a", th.a);
     root.style.setProperty("--bg", th.bg);
     root.style.setProperty("--radius", `${data.prefs.radius || 20}px`);
+    root.style.setProperty("--wp-blur", `${data.prefs.wpBlur ?? 8}px`);
+    root.style.setProperty("--wp-dim", String(data.prefs.wpDim ?? 0.55));
     document.body.dataset.mode = th.mode;
     document.body.dataset.font = data.prefs.font || "modern";
     document.body.dataset.fx = data.prefs.fx ? "full" : "calm";
     document.body.dataset.bgfx = data.prefs.bgfx || "orbs";
     document.body.dataset.density = data.prefs.density || "cozy";
+    document.body.dataset.tilt = data.prefs.cardTilt ? "on" : "off";
+
+    const wpEl = document.getElementById("wallpaperLayer");
+    if (wpEl) {
+      if (data.prefs.wallpaper) {
+        wpEl.classList.remove("hidden");
+        wpEl.style.backgroundImage = `url("${data.prefs.wallpaper}")`;
+      } else {
+        wpEl.classList.add("hidden");
+        wpEl.style.backgroundImage = "";
+      }
+    }
+
     const appTitle = data.prefs.brandName || "StudyBuddy";
     const bt = document.querySelector(".brand-title");
     if (bt) bt.textContent = appTitle;
@@ -468,18 +572,21 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     });
   }
 
-  // ---------------- Top Navbar, Feature Dock & Customize Drawer ----------------
+  // ---------------- Top Navbar, Feature Dock, Mobile Nav & Customize Drawer ----------------
   function getFeatureItems() {
     return [
       ...PAGES.map((p) => ({ label: p.label, tag: "Page", dock: false, run: () => { state.page = p.id; render(); } })),
       { label: "⚡ 25m Study Sprint", tag: "Focus", dock: true, run: () => { startTimer(allSubjects()[0], 25); state.page = "timer"; render(); } },
-      { label: "🗓️ 7-Day Timetable", tag: "Planner", dock: true, run: () => { state.page = "planner"; render(); } },
+      { label: "🧘 Zen Mode", tag: "Focus", dock: true, run: openZenMode },
+      { label: "🗓️ Timetable & Syllabus", tag: "Planner", dock: true, run: () => { state.page = "planner"; render(); } },
       { label: "🕸️ Mind Map", tag: "Notes", dock: true, run: () => { state.page = "notes"; state.notesTab = "map"; render(); } },
       { label: "🃏 3D Flashcards", tag: "Notes", dock: true, run: () => { state.page = "notes"; state.notesTab = "cards"; render(); } },
       { label: "🎯 Mistake Vault", tag: "Drill", dock: true, run: () => { state.page = "notes"; state.notesTab = "vault"; render(); } },
       { label: "📝 Mock Exam", tag: "Exam", dock: true, run: () => { state.page = "notes"; state.notesTab = "mock"; render(); } },
       { label: "🧠 Feynman AI", tag: "Tutor", dock: true, run: () => { state.page = "tutor"; state.tutorMode = "feynman"; render(); } },
-      { label: "🎨 Themes & Fonts", tag: "Style", dock: false, run: openCustomizeDrawer },
+      { label: "🪙 XP Shop", tag: "Rewards", dock: true, run: openXpShopModal },
+      { label: "📊 Study Wrapped", tag: "Stats", dock: true, run: openWrappedModal },
+      { label: "🎨 Themes & Layout", tag: "Style", dock: false, run: openCustomizeDrawer },
       { label: "🎙️ Interactive Guide", tag: "Tour", dock: true, run: () => { if (!state.roamGuide) startRoamingGuide(true); else stopRoamingGuide(); } },
       { label: "✨ Replay Welcome", tag: "Intro", dock: false, run: () => showWelcomeOverlay(true) },
       ...Object.keys(data.notebooks).map((nb) => ({ label: `📓 ${nb}`, tag: "Notebook", dock: false, run: () => { state.activeNotebook = nb; state.notesText = data.notebooks[nb]; state.page = "notes"; render(); } })),
@@ -489,10 +596,14 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   function renderChrome() {
     applyPreferences();
     const xp = computeXP(data);
-    document.getElementById("brandXpLine").textContent = `Lvl ${xp.level} ${xp.rank} · ${xp.total} XP`;
+    const availXp = Math.max(0, xp.total - (data.shop?.spentXp || 0));
+    const titleStr = data.shop?.equippedTitle ? `${data.shop.equippedTitle.replace("title:", "")} · ` : "";
+    document.getElementById("brandXpLine").textContent = `${titleStr}Lvl ${xp.level} · ${availXp} XP`;
 
     const u = data.user || {};
-    document.getElementById("profileAvatar").textContent = u.name ? u.name[0].toUpperCase() : "👤";
+    const avEl = document.getElementById("profileAvatar");
+    avEl.textContent = u.name ? u.name[0].toUpperCase() : "👤";
+    avEl.className = `mini-av ${data.shop?.equippedFrame || ""}`.trim();
     document.getElementById("profileName").textContent = u.name ? u.name : "Sign In";
 
     const nav = document.getElementById("navList");
@@ -500,6 +611,15 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     nav.querySelectorAll(".nav-pill").forEach((btn) => {
       btn.onclick = () => { state.page = btn.dataset.page; render(); };
     });
+
+    const mob = document.getElementById("mobileBottomNav");
+    if (mob) {
+      mob.innerHTML = PAGES.map((p) => {
+        const [ico, ...rest] = p.label.split(" ");
+        return `<button class="mob-tab ${state.page === p.id ? "active" : ""}" data-mpage="${p.id}"><span style="font-size:17px">${ico}</span><span>${rest[0] || ico}</span></button>`;
+      }).join("");
+      mob.querySelectorAll(".mob-tab").forEach((b) => { b.onclick = () => { state.page = b.dataset.mpage; render(); }; });
+    }
 
     const dock = document.getElementById("featureDock");
     if (dock) {
@@ -536,7 +656,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
           <h3>🎨 Customize Studio</h3>
           <button class="btn-icon" id="closeDrawerBtn">✕</button>
         </div>
-        <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">12 themes, custom app name, accent color, background vibe, density & layout.</p>
+        <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">12 themes, wallpapers, bento widget layout, fonts & tactile FX.</p>
 
         <b style="font-size:12px;color:var(--muted);">APP BRAND NAME</b>
         <div style="display:flex;gap:8px;margin-top:6px;">
@@ -553,14 +673,31 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
                 <span>${esc(name)}</span>
               </button>`).join("")}
           </div>
+          <label style="font-size:12.5px;display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:10px;">
+            <input type="checkbox" id="autoThemeToggle" ${data.prefs.autoTheme ? "checked" : ""}/> 🌓 Auto Light (Day) / Dark (Night)
+          </label>
         </div>
 
         <div style="margin-top:16px;">
           <b style="font-size:12px;color:var(--muted);">CUSTOM ACCENT COLOR</b>
           <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
             <input type="color" id="accentColorPicker" value="${esc(data.prefs.accent || activeTh.p)}" style="width:48px;height:34px;border:none;background:none;cursor:pointer;padding:0;"/>
-            <span style="font-size:12px;color:var(--muted);flex:1;">${data.prefs.accent ? "Custom: " + esc(data.prefs.accent) : "Using theme default"}</span>
+            <span style="font-size:12px;color:var(--muted);flex:1;">${data.prefs.accent ? "Custom: " + esc(data.prefs.accent) : "Theme default"}</span>
             <button class="btn-soft" style="padding:5px 10px;font-size:11.5px;" id="accentResetBtn">Default</button>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <b style="font-size:12px;color:var(--muted);">CUSTOM WALLPAPER & EFFECTS</b>
+          <div class="grid-4" style="margin-top:8px;gap:6px;">
+            ${Object.keys(WALLPAPER_PRESETS).map((k) => `<button class="btn-soft" style="padding:6px 4px;font-size:11px;${data.prefs.wallpaper === WALLPAPER_PRESETS[k] ? "border-color:var(--s);color:var(--s)" : ""}" data-wpp="${esc(k)}">${esc(k)}</button>`).join("")}
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+            <label class="btn-soft" style="flex:1;text-align:center;font-size:12px;">🖼️ Upload Photo/GIF<input type="file" id="wpFileUp" accept="image/*" style="display:none;"/></label>
+          </div>
+          <div class="grid-2" style="margin-top:8px;gap:8px;">
+            <label style="font-size:11.5px;color:var(--muted);">Blur (${data.prefs.wpBlur ?? 8}px)<input type="range" id="wpBlurRange" min="0" max="24" value="${data.prefs.wpBlur ?? 8}"/></label>
+            <label style="font-size:11.5px;color:var(--muted);">Dim (${Math.round((data.prefs.wpDim ?? 0.55) * 100)}%)<input type="range" id="wpDimRange" min="0" max="90" value="${Math.round((data.prefs.wpDim ?? 0.55) * 100)}"/></label>
           </div>
         </div>
 
@@ -590,18 +727,30 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         </div>
 
         <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;">
-          <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
-            <input type="checkbox" id="fxToggle" ${data.prefs.fx ? "checked" : ""}/> ✨ Enable Animations & Confetti
-          </label>
-          <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
-            <input type="checkbox" id="dockToggle" ${data.prefs.showDock !== false ? "checked" : ""}/> ⚡ Show Top Quick-Tools Dock
-          </label>
+          <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="fxToggle" ${data.prefs.fx ? "checked" : ""}/> ✨ Enable Animations & Confetti</label>
+          <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="soundFxToggle" ${data.prefs.uiSounds ? "checked" : ""}/> 🔊 Tactile UI Click Sounds</label>
+          <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="tiltToggle" ${data.prefs.cardTilt ? "checked" : ""}/> ✨ 3D Mouse Spotlight Glow</label>
+          <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="dockToggle" ${data.prefs.showDock !== false ? "checked" : ""}/> ⚡ Show Top Quick-Tools Dock</label>
         </div>
 
         <hr style="border-color:var(--border);margin:16px 0;"/>
-        <b style="font-size:12px;color:var(--muted);">DATA & BACKUP</b>
+        <b style="font-size:12px;color:var(--muted);">DASHBOARD BENTO WIDGETS (SHOW & ORDER)</b>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+          ${(data.prefs.widgetOrder || Object.keys(WIDGET_META)).map((wk, idx, arr) => `
+            <div class="layout-row">
+              <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" data-wtog="${wk}" ${data.prefs.widgets[wk] !== false ? "checked" : ""}/><span>${esc(WIDGET_META[wk] || wk)}</span></label>
+              <div style="display:flex;gap:4px;">
+                <button class="btn-icon" style="padding:2px 5px;font-size:12px;" data-wup="${idx}" ${idx === 0 ? "disabled" : ""}>▲</button>
+                <button class="btn-icon" style="padding:2px 5px;font-size:12px;" data-wdn="${idx}" ${idx === arr.length - 1 ? "disabled" : ""}>▼</button>
+              </div>
+            </div>`).join("")}
+        </div>
+
+        <hr style="border-color:var(--border);margin:16px 0;"/>
+        <b style="font-size:12px;color:var(--muted);">DATA & EXTRAS</b>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
-          <button class="btn-primary-sm" id="drBackupBtn">💾 Import / Export study_data.json</button>
+          <button class="btn-primary-sm" id="drShopBtn">🪙 Open XP Rewards Shop</button>
+          <button class="btn-soft" id="drBackupBtn">💾 Import / Export study_data.json</button>
           <button class="btn-soft" id="drDemoBtn">✨ Load Sample Demo Data</button>
           <button class="btn-soft" id="drWelcomeBtn">🎬 Replay Welcome Intro</button>
         </div>
@@ -609,29 +758,39 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       document.getElementById("closeDrawerBtn").onclick = () => backdrop.classList.add("hidden");
       document.getElementById("brandNameInp").oninput = (e) => { data.prefs.brandName = e.target.value.trim() || "StudyBuddy"; persist(); applyPreferences(); };
       document.getElementById("brandResetBtn").onclick = () => { data.prefs.brandName = "StudyBuddy"; persist(); applyPreferences(); drawContent(); };
-      panel.querySelectorAll("[data-th]").forEach((b) => {
-        b.onclick = () => { data.theme = b.dataset.th; data.prefs.accent = ""; persist(); render(); drawContent(); };
-      });
+      panel.querySelectorAll("[data-th]").forEach((b) => { b.onclick = () => { data.theme = b.dataset.th; data.prefs.accent = ""; persist(); render(); drawContent(); }; });
+      document.getElementById("autoThemeToggle").onchange = (e) => { data.prefs.autoTheme = e.target.checked; persist(); render(); drawContent(); };
       document.getElementById("accentColorPicker").oninput = (e) => { data.prefs.accent = e.target.value; persist(); applyPreferences(); };
       document.getElementById("accentResetBtn").onclick = () => { data.prefs.accent = ""; persist(); applyPreferences(); drawContent(); };
-      panel.querySelectorAll("[data-bgfx]").forEach((b) => {
-        b.onclick = () => { data.prefs.bgfx = b.dataset.bgfx; persist(); applyPreferences(); drawContent(); };
-      });
-      panel.querySelectorAll("[data-fnt]").forEach((b) => {
-        b.onclick = () => { data.prefs.font = b.dataset.fnt; persist(); applyPreferences(); drawContent(); };
-      });
-      panel.querySelectorAll("[data-den]").forEach((b) => {
-        b.onclick = () => { data.prefs.density = b.dataset.den; persist(); applyPreferences(); drawContent(); };
-      });
-      document.getElementById("radRange").oninput = (e) => {
-        data.prefs.radius = Number(e.target.value); persist(); applyPreferences();
+      panel.querySelectorAll("[data-wpp]").forEach((b) => { b.onclick = () => { data.prefs.wallpaper = WALLPAPER_PRESETS[b.dataset.wpp] || ""; persist(); applyPreferences(); drawContent(); }; });
+      document.getElementById("wpFileUp").onchange = async (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          try { data.prefs.wallpaper = rd.result; persist(); applyPreferences(); toast("🖼️ Wallpaper updated!"); } catch { toast("Image too large for browser storage — try a smaller file."); }
+        };
+        rd.readAsDataURL(f);
       };
-      document.getElementById("fxToggle").onchange = (e) => {
-        data.prefs.fx = e.target.checked; persist(); applyPreferences();
-      };
-      document.getElementById("dockToggle").onchange = (e) => {
-        data.prefs.showDock = e.target.checked; persist(); renderChrome();
-      };
+      document.getElementById("wpBlurRange").oninput = (e) => { data.prefs.wpBlur = Number(e.target.value); persist(); applyPreferences(); };
+      document.getElementById("wpDimRange").oninput = (e) => { data.prefs.wpDim = Number(e.target.value) / 100; persist(); applyPreferences(); };
+      panel.querySelectorAll("[data-bgfx]").forEach((b) => { b.onclick = () => { data.prefs.bgfx = b.dataset.bgfx; persist(); applyPreferences(); drawContent(); }; });
+      panel.querySelectorAll("[data-fnt]").forEach((b) => { b.onclick = () => { data.prefs.font = b.dataset.fnt; persist(); applyPreferences(); drawContent(); }; });
+      panel.querySelectorAll("[data-den]").forEach((b) => { b.onclick = () => { data.prefs.density = b.dataset.den; persist(); applyPreferences(); drawContent(); }; });
+      document.getElementById("radRange").oninput = (e) => { data.prefs.radius = Number(e.target.value); persist(); applyPreferences(); };
+      document.getElementById("fxToggle").onchange = (e) => { data.prefs.fx = e.target.checked; persist(); applyPreferences(); };
+      document.getElementById("soundFxToggle").onchange = (e) => { data.prefs.uiSounds = e.target.checked; persist(); };
+      document.getElementById("tiltToggle").onchange = (e) => { data.prefs.cardTilt = e.target.checked; persist(); applyPreferences(); };
+      document.getElementById("dockToggle").onchange = (e) => { data.prefs.showDock = e.target.checked; persist(); renderChrome(); };
+      panel.querySelectorAll("[data-wtog]").forEach((chk) => {
+        chk.onchange = () => { data.prefs.widgets[chk.dataset.wtog] = chk.checked; persist(); if (state.page === "dashboard") render(); };
+      });
+      panel.querySelectorAll("[data-wup]").forEach((b) => {
+        b.onclick = () => { const i = Number(b.dataset.wup); const o = data.prefs.widgetOrder; [o[i - 1], o[i]] = [o[i], o[i - 1]]; persist(); drawContent(); if (state.page === "dashboard") render(); };
+      });
+      panel.querySelectorAll("[data-wdn]").forEach((b) => {
+        b.onclick = () => { const i = Number(b.dataset.wdn); const o = data.prefs.widgetOrder; [o[i + 1], o[i]] = [o[i], o[i + 1]]; persist(); drawContent(); if (state.page === "dashboard") render(); };
+      });
+      document.getElementById("drShopBtn").onclick = () => { backdrop.classList.add("hidden"); openXpShopModal(); };
       document.getElementById("drBackupBtn").onclick = () => { backdrop.classList.add("hidden"); openBackupModal(); };
       document.getElementById("drDemoBtn").onclick = () => { data = demoData(); persist(); backdrop.classList.add("hidden"); showVibePopup("✨", "DEMO DATA LOADED", "Ready to explore every feature!", "win"); render(); };
       document.getElementById("drWelcomeBtn").onclick = () => { backdrop.classList.add("hidden"); showWelcomeOverlay(true); };
@@ -640,7 +799,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   }
   document.getElementById("drawerBackdrop").onclick = (e) => { if (e.target.id === "drawerBackdrop") e.currentTarget.classList.add("hidden"); };
 
-  // ---------------- Timer State & Updates ----------------
+  // ---------------- Timer State, Garden Growth & Zen Sync ----------------
   function updateTimerPill() {
     const pill = document.getElementById("globalTimerPill");
     const t = state.timer;
@@ -651,6 +810,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     pill.innerHTML = `
       <span>${t.end ? (t.isBreak ? "☕ Break" : "⏱️ Focus") : "⏸️ Paused"} · <b>${esc(t.subject)}</b> · <span class="mono">${m}:${s}</span></span>
       <button class="pill-btn" style="padding:3px 9px" id="pillPauseBtn">${t.end ? "Pause" : "Resume"}</button>
+      <button class="pill-btn" style="padding:3px 9px" id="pillZenBtn">🧘 Zen</button>
       <button class="pill-btn" style="padding:3px 9px" id="pillStopBtn">Stop</button>
     `;
     document.getElementById("pillPauseBtn").onclick = () => {
@@ -658,11 +818,13 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       else { t.end = Date.now() + t.pausedLeft * 1000; t.pausedLeft = null; }
       updateTimerPill();
     };
+    document.getElementById("pillZenBtn").onclick = openZenMode;
     document.getElementById("pillStopBtn").onclick = () => {
+      if (!t.isBreak) { data.garden.wilted = true; persist(); }
       t.end = null; t.pausedLeft = null; updateTimerPill();
       const [em, ti, su] = pickQuip(FLOP_QUIPS);
-      showVibePopup(em, ti, su, "flop");
-      if (state.page === "timer") render();
+      showVibePopup(em, ti, `${su} (Plant wilted 🌱)`, "flop");
+      if (state.page === "timer" || state.page === "dashboard") render();
     };
   }
 
@@ -670,6 +832,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     const secs = Number(minutes) * 60;
     state.timer = { end: Date.now() + secs * 1000, pausedLeft: null, total: secs, minutes: Number(minutes), subject: isBreak ? "Break" : subject, isBreak };
     state.timerMsg = "";
+    data.garden.wilted = false;
     updateTimerPill();
   }
 
@@ -681,8 +844,17 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     } else {
       const mins = Math.max(1, Math.round(loggedMins ?? t.minutes));
       data.sessions.push({ date: todayISO(0), subject: t.subject, minutes: mins });
+      data.garden.wilted = false;
+      data.garden.stage = (data.garden.stage || 0) + 1;
+      let gardenNote = "🌱 Plant grew!";
+      if (data.garden.stage >= 4) {
+        data.garden.stage = 0;
+        data.garden.harvested = (data.garden.harvested || 0) + 1;
+        gardenNote = `🌸 Full plant harvested! (${data.garden.harvested} total)`;
+      }
       persist();
-      state.timerMsg = `🔥 ${mins} min of ${t.subject} logged (+${mins * 10} XP)!`;
+      state.timerMsg = `🔥 ${mins}m ${t.subject} (+${mins * 10} XP) · ${gardenNote}`;
+      floatXpPopup(`+${mins * 10} XP ⚡`);
       const [em, ti] = pickQuip(WIN_QUIPS);
       showVibePopup(em, ti, state.timerMsg, "win");
       notifyUser("⏱️ Focus Session Complete!", state.timerMsg);
@@ -698,10 +870,15 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     if (t.end && Date.now() >= t.end) { completeTimer(); return; }
     updateTimerPill();
 
+    const rem = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : (t.pausedLeft || 0);
+    const zenClock = document.getElementById("zenClock");
+    if (zenClock && (t.end || t.pausedLeft)) {
+      zenClock.textContent = `${String(Math.floor(rem / 60)).padStart(2, "0")}:${String(Math.floor(rem % 60)).padStart(2, "0")}`;
+    }
+
     if (state.page === "timer" && (t.end || t.pausedLeft)) {
       const ringTime = document.getElementById("ringTime"), ringOuter = document.getElementById("ringOuter");
       if (ringTime && ringOuter) {
-        const rem = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : t.pausedLeft;
         const pct = Math.min(100, Math.max(0, (1 - rem / Math.max(1, t.total)) * 100));
         ringTime.textContent = `${String(Math.floor(rem / 60)).padStart(2, "0")}:${String(Math.floor(rem % 60)).padStart(2, "0")}`;
         ringOuter.style.background = `conic-gradient(${t.end ? (t.isBreak ? "var(--s)" : "var(--p)") : "#f59e0b"} ${pct}%, var(--surface-soft) 0)`;
@@ -890,6 +1067,218 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     };
   }
 
+  // ---------------- Shared Multi-Channel Lo-Fi & Ambient Mixer ----------------
+  const mixerState = { ctx: null, vols: { rain: 0, cafe: 0, fire: 0, brown: 0 }, gains: {}, srcs: [] };
+  function isMixerActive() { return Object.values(mixerState.vols).some((v) => v > 0); }
+  function updateEqVisuals() {
+    document.querySelectorAll(".eq-bars").forEach((el) => el.classList.toggle("playing", isMixerActive()));
+  }
+  function setMixerChannel(ch, val) {
+    mixerState.vols[ch] = Number(val);
+    if (!mixerState.ctx && mixerState.vols[ch] > 0) {
+      const c = mixerState.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const makeNoise = (type, freq, q) => {
+        const buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), out = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const w = Math.random() * 2 - 1;
+          if (type === "brown") { last = (last + 0.03 * w) / 1.03; out[i] = Math.max(-1, Math.min(1, last * 5)); }
+          else if (type === "fire") { out[i] = (Math.random() < 0.002 ? (Math.random() * 2 - 1) * 1.4 : w * 0.25); }
+          else out[i] = w * 0.6;
+        }
+        const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+        const flt = c.createBiquadFilter(); flt.type = type === "brown" ? "lowpass" : "bandpass";
+        flt.frequency.value = freq; if (q) flt.Q.value = q;
+        const g = c.createGain(); g.gain.value = 0;
+        src.connect(flt); flt.connect(g); g.connect(c.destination); src.start();
+        mixerState.srcs.push(src);
+        return g;
+      };
+      mixerState.gains = {
+        rain: makeNoise("rain", 1150, 0.8),
+        cafe: makeNoise("cafe", 520, 1.4),
+        fire: makeNoise("fire", 900, 0.7),
+        brown: makeNoise("brown", 320, 0.5),
+      };
+    }
+    if (mixerState.ctx && mixerState.ctx.state === "suspended") mixerState.ctx.resume();
+    if (mixerState.gains[ch]) mixerState.gains[ch].gain.value = (mixerState.vols[ch] / 100) * 0.55;
+    updateEqVisuals();
+  }
+
+  // ---------------- XP Rewards Shop ----------------
+  function openXpShopModal() {
+    const drawShop = () => {
+      const xp = computeXP(data);
+      const balance = Math.max(0, xp.total - (data.shop.spentXp || 0));
+      openModal(`
+        <div class="pop-head"><h3>🪙 XP Rewards Shop</h3><button class="btn-icon" id="shopClose">✕</button></div>
+        <div class="glass-panel" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <span>Available Balance</span><b style="font-size:20px;color:var(--s);">${balance} XP</b>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${SHOP_ITEMS.map((item) => {
+            const owned = data.shop.unlocked.includes(item.id);
+            const equipped = (item.kind === "frame" && data.shop.equippedFrame === item.id) || (item.kind === "title" && data.shop.equippedTitle === item.id) || (item.kind === "sound" && data.shop.equippedSound === item.id);
+            return `<div class="quest-row ${equipped ? "done" : ""}" style="margin-top:0;">
+              <span><b>${esc(item.label)}</b></span>
+              ${owned
+                ? `<button class="btn-soft" style="padding:5px 11px;font-size:12px;" data-eq="${esc(item.id)}">${equipped ? "✅ Equipped" : "Equip"}</button>`
+                : `<button class="btn-primary-sm" style="padding:5px 12px;font-size:12px;" data-buy="${esc(item.id)}">Buy (${item.cost} XP)</button>`}
+            </div>`;
+          }).join("")}
+        </div>
+      `);
+      document.getElementById("shopClose").onclick = closeModal;
+      document.querySelectorAll("[data-buy]").forEach((b) => {
+        b.onclick = () => {
+          const item = SHOP_ITEMS.find((x) => x.id === b.dataset.buy);
+          if (!item || balance < item.cost) return toast("Not enough XP yet — finish a sprint or task!");
+          data.shop.spentXp += item.cost;
+          data.shop.unlocked.push(item.id);
+          if (item.kind === "frame") data.shop.equippedFrame = item.id;
+          if (item.kind === "title") data.shop.equippedTitle = item.id;
+          if (item.kind === "sound") data.shop.equippedSound = item.id;
+          persist(); fireConfetti(); playBellChime(); renderChrome(); drawShop();
+        };
+      });
+      document.querySelectorAll("[data-eq]").forEach((b) => {
+        b.onclick = () => {
+          const item = SHOP_ITEMS.find((x) => x.id === b.dataset.eq);
+          if (!item) return;
+          if (item.kind === "frame") data.shop.equippedFrame = data.shop.equippedFrame === item.id ? "" : item.id;
+          if (item.kind === "title") data.shop.equippedTitle = data.shop.equippedTitle === item.id ? "" : item.id;
+          if (item.kind === "sound") data.shop.equippedSound = item.id;
+          persist(); renderChrome(); drawShop();
+        };
+      });
+    };
+    drawShop();
+  }
+
+  // ---------------- Fullscreen Zen Focus Mode ----------------
+  function openZenMode() {
+    const ov = document.getElementById("zenOverlay");
+    if (!ov) return;
+    const quotes = [
+      "Protect your attention like it's priceless.",
+      "One clean 25-minute block beats 3 hours of scrolling.",
+      "Tiny consistent reps compound into effortless wins.",
+      "Quiet the noise. Finish one thing well.",
+    ];
+    const t = state.timer;
+    const rem = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : (t.pausedLeft || 1500);
+    const fmt = `${String(Math.floor(rem / 60)).padStart(2, "0")}:${String(Math.floor(rem % 60)).padStart(2, "0")}`;
+    ov.classList.remove("hidden");
+    ov.innerHTML = `
+      <div class="welcome-pill">🧘 ZEN FOCUS MODE</div>
+      <div class="zen-ring-time" id="zenClock">${fmt}</div>
+      <div style="font-size:14px;color:var(--s);font-weight:700;">${t.end || t.pausedLeft ? esc(t.subject) : "Ready for deep focus"}</div>
+      <div class="eq-bars ${isMixerActive() ? "playing" : ""}">${Array(5).fill('<div class="eq-bar"></div>').join("")}</div>
+      <p class="zen-quote">"${quotes[Math.floor(Math.random() * quotes.length)]}"</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+        ${!(t.end || t.pausedLeft) ? `<button class="btn-primary" id="zenStart25">⚡ Start 25m Sprint</button>` : `<button class="btn-primary" id="zenPauseBtn">${t.end ? "⏸ Pause" : "▶ Resume"}</button>`}
+        <button class="btn-soft" id="zenRainBtn">${mixerState.vols.rain > 0 ? "🔇 Mute Rain" : "🌧️ Play Rain"}</button>
+        <button class="btn-soft" id="zenExitBtn">✕ Exit Zen</button>
+      </div>
+    `;
+    if (document.getElementById("zenStart25")) {
+      document.getElementById("zenStart25").onclick = () => { startTimer(allSubjects()[0], 25); openZenMode(); };
+    }
+    if (document.getElementById("zenPauseBtn")) {
+      document.getElementById("zenPauseBtn").onclick = () => {
+        if (state.timer.end) { state.timer.pausedLeft = Math.max(1, (state.timer.end - Date.now()) / 1000); state.timer.end = null; }
+        else { state.timer.end = Date.now() + state.timer.pausedLeft * 1000; state.timer.pausedLeft = null; }
+        updateTimerPill(); openZenMode();
+      };
+    }
+    document.getElementById("zenRainBtn").onclick = () => { setMixerChannel("rain", mixerState.vols.rain > 0 ? 0 : 60); openZenMode(); };
+    document.getElementById("zenExitBtn").onclick = () => ov.classList.add("hidden");
+  }
+
+  // ---------------- Study Wrapped + Weak-Spot Report ----------------
+  function getWrappedStats() {
+    const subjMap = {};
+    for (const s of data.sessions) subjMap[s.subject] = (subjMap[s.subject] || 0) + Number(s.minutes || 0);
+    const sorted = Object.entries(subjMap).sort((a, b) => b[1] - a[1]);
+    const totalMin = data.sessions.reduce((a, s) => a + Number(s.minutes || 0), 0);
+    return {
+      topSubject: sorted[0]?.[0] || "None yet",
+      topSubjectMins: sorted[0]?.[1] || 0,
+      weakestTopic: Object.entries(data.weak).sort((a, b) => b[1] - a[1])[0]?.[0] || "All clear!",
+      totalHours: (totalMin / 60).toFixed(1),
+      streak: computeStreak(data.sessions),
+      readiness: computeReadiness(data),
+      harvested: data.garden?.harvested || 0,
+    };
+  }
+
+  function openWrappedModal() {
+    const w = getWrappedStats();
+    openModal(`
+      <div class="pop-head"><h3>📊 Your Study Wrapped</h3><button class="btn-icon" id="wrClose">✕</button></div>
+      <div class="hero-shell" style="min-height:auto;padding:22px;">
+        <div class="hero-badge">✨ PERSONAL STUDY REPORT</div>
+        <h2 style="margin-top:10px;">${w.totalHours} hrs Focused</h2>
+        <div class="grid-2" style="margin-top:14px;gap:10px;">
+          <div style="background:rgba(0,0,0,0.28);padding:10px;border-radius:12px;"><small>Top Subject</small><div style="font-weight:800;font-size:15px;">${esc(w.topSubject)} (${w.topSubjectMins}m)</div></div>
+          <div style="background:rgba(0,0,0,0.28);padding:10px;border-radius:12px;"><small>Best Streak</small><div style="font-weight:800;font-size:15px;">${w.streak} days 🔥</div></div>
+          <div style="background:rgba(0,0,0,0.28);padding:10px;border-radius:12px;"><small>Exam Readiness</small><div style="font-weight:800;font-size:15px;">${w.readiness}% 🛡️</div></div>
+          <div style="background:rgba(0,0,0,0.28);padding:10px;border-radius:12px;"><small>Plants Grown</small><div style="font-weight:800;font-size:15px;">${w.harvested} 🌸</div></div>
+        </div>
+      </div>
+      <button class="btn-primary" id="dlWrappedBtn" style="width:100%;margin-top:12px;">📥 Download Shareable Card (PNG)</button>
+    `);
+    document.getElementById("wrClose").onclick = closeModal;
+    document.getElementById("dlWrappedBtn").onclick = () => {
+      const cvs = document.createElement("canvas"); cvs.width = 900; cvs.height = 520;
+      const ctx = cvs.getContext("2d"), th = THEMES[data.theme] || THEMES["Midnight Bento"];
+      const gr = ctx.createLinearGradient(0, 0, 900, 520); gr.addColorStop(0, th.p); gr.addColorStop(1, "#070a14");
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, 900, 520);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 44px sans-serif"; ctx.fillText(`${data.prefs.brandName || "StudyBuddy"} · Study Wrapped`, 50, 86);
+      ctx.fillStyle = th.s; ctx.font = "bold 62px sans-serif"; ctx.fillText(`${w.totalHours} Hours Studied`, 50, 185);
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "28px sans-serif";
+      ctx.fillText(`Top Subject: ${w.topSubject} (${w.topSubjectMins} min)`, 50, 270);
+      ctx.fillText(`Streak: ${w.streak} days   ·   Readiness: ${w.readiness}%`, 50, 330);
+      ctx.fillText(`Harvested Focus Plants: ${w.harvested}`, 50, 390);
+      const a = document.createElement("a"); a.href = cvs.toDataURL("image/png"); a.download = "study_wrapped.png"; a.click();
+      toast("📥 Downloaded Study Wrapped PNG!");
+    };
+  }
+
+  function computeGpa() {
+    if (!data.courses.length) return "0.00";
+    const scale10 = data.gpaScale === 10;
+    const pts10 = { "O": 10, "A+": 9.5, "A": 9, "B+": 8, "B": 7, "C": 6, "D": 5, "F": 0 };
+    const pts4 = { "O": 4.0, "A+": 4.0, "A": 3.7, "B+": 3.3, "B": 3.0, "C": 2.3, "D": 1.5, "F": 0 };
+    let totC = 0, totP = 0;
+    for (const c of data.courses) {
+      const cr = Number(c.credits || 3);
+      totC += cr;
+      totP += cr * ((scale10 ? pts10 : pts4)[c.grade] ?? (scale10 ? 8 : 3.0));
+    }
+    return totC ? (totP / totC).toFixed(2) : "0.00";
+  }
+
+  function openExamModal() {
+    openModal(`
+      <div class="pop-head"><h3>⏳ Add Exam Countdown</h3><button class="btn-icon" id="exClose">✕</button></div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <input id="exSubj" class="input-dark" placeholder="Subject (e.g. DBMS)"/>
+        <input id="exTitle" class="input-dark" placeholder="Exam name (e.g. Midsem / Final)"/>
+        <input id="exDate" type="datetime-local" class="input-dark" value="${todayISO(7)}T09:00"/>
+        <button class="btn-primary" id="exAddBtn">⏳ Add Countdown</button>
+      </div>
+    `);
+    document.getElementById("exClose").onclick = closeModal;
+    document.getElementById("exAddBtn").onclick = () => {
+      const title = document.getElementById("exTitle").value.trim(), subj = document.getElementById("exSubj").value.trim() || "Exam";
+      if (!title) return toast("Enter exam name.");
+      data.exams.push({ id: "ex_" + Date.now(), subject: subj, title, date: document.getElementById("exDate").value || (todayISO(7) + "T09:00") });
+      persist(); closeModal(); toast("⏳ Countdown added!"); render();
+    };
+  }
+
   // ---------------- Page 1: Bento Dashboard ----------------
   function drawHeroCanvas() {
     const cvs = document.getElementById("heroCanvas");
@@ -977,8 +1366,123 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       ["📚", "Archivist", "Save a notebook", Object.keys(data.notebooks).length >= 1],
     ];
 
+    const wOn = data.prefs.widgets || {};
+    const availXp = Math.max(0, xp.total - (data.shop?.spentXp || 0));
+    const wr = getWrappedStats();
+    const gardenIcons = ["🌱 Seed", "🌿 Sprout", "🪴 Fern", "🌳 Young Tree", "🌸 Blossom"];
+    const gIdx = Math.min(4, data.garden?.stage || 0);
+
+    const habitStreak = (h) => {
+      let c = 0, off = h.history?.[today] ? 0 : -1;
+      while (h.history?.[todayISO(off)]) { c++; off--; }
+      return c;
+    };
+
+    const fmtExamDiff = (isoStr) => {
+      const diff = new Date(isoStr) - Date.now();
+      if (isNaN(diff)) return "Date TBD";
+      if (diff <= 0) return "Today / Passed";
+      const d = Math.floor(diff / 86400000), h = Math.floor((diff % 86400000) / 3600000), m = Math.floor((diff % 3600000) / 60000);
+      return `${d}d ${h}h ${m}m left`;
+    };
+
+    const widgetBlocks = {
+      metrics: () => `
+        <div class="grid-5" id="metricsTarget" style="margin-bottom:14px;">
+          <div class="metric-card"><div class="metric-lbl">Total study</div><div class="metric-val">${(totalMin / 60).toFixed(1)} h</div></div>
+          <div class="metric-card"><div class="metric-lbl">Today</div><div class="metric-val">${todayMin} min</div></div>
+          <div class="metric-card"><div class="metric-lbl">Streak 🔥</div><div class="metric-val">${streak}d</div></div>
+          <div class="metric-card"><div class="metric-lbl">Tasks done</div><div class="metric-val">${done}/${data.tasks.length}</div></div>
+          <div class="metric-card" style="cursor:pointer;" id="xpShopDashBtn" title="Spend XP in Rewards Shop"><div class="metric-lbl">🪙 XP Balance</div><div class="metric-val">${availXp}</div></div>
+        </div>`,
+      countdown: () => `
+        <div class="glass-panel" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <b>⏳ Exam Countdowns & 🎓 GPA: <span style="color:var(--s)">${computeGpa()}/${data.gpaScale}</span></b>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-soft" style="padding:5px 10px;font-size:12px;" id="openExamModalBtn">➕ Add Exam</button>
+              <button class="btn-soft" style="padding:5px 10px;font-size:12px;" id="goGpaPlannerBtn">🎓 GPA & Syllabus</button>
+            </div>
+          </div>
+          ${data.exams.length ? `<div class="countdown-grid">${data.exams.map((ex) => `
+            <div class="countdown-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <b style="font-size:13px;">${esc(ex.subject)}</b>
+                <button class="btn-icon" style="padding:0 4px;font-size:12px;" data-exdel="${ex.id}">✕</button>
+              </div>
+              <div style="font-size:12px;color:var(--muted);">${esc(ex.title)}</div>
+              <div class="mono" style="font-size:14px;font-weight:800;color:var(--s);margin-top:2px;">${fmtExamDiff(ex.date)}</div>
+            </div>`).join("")}</div>` : `<p style="font-size:12.5px;color:var(--muted);margin-top:8px;">No exams added yet — click <b>➕ Add Exam</b> to track live countdowns!</p>`}
+        </div>`,
+      habits: () => `
+        <div class="glass-panel" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <b>✅ Daily Habits & Routines</b>
+            <button class="btn-soft" style="padding:4px 10px;font-size:12px;" id="addHabitBtn">➕ Habit</button>
+          </div>
+          <div class="habit-strip">
+            ${data.habits.map((h) => {
+              const on = Boolean(h.history?.[today]);
+              const st = habitStreak(h);
+              return `<button class="habit-chip ${on ? "done" : ""}" data-hbtog="${h.id}"><span>${on ? "✅" : "⬜"} ${esc(h.label)}</span>${st ? `<small style="opacity:0.8">🔥${st}d</small>` : ""}</button>`;
+            }).join("")}
+          </div>
+        </div>`,
+      garden: () => `
+        <div class="glass-panel" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+          <div>
+            <b>🌱 Focus Garden & Desk Pet (${esc(data.garden?.petName || "Mochi")})</b>
+            <p style="font-size:12.5px;color:var(--muted);margin-top:4px;">${data.garden?.wilted ? "🥀 Sprout wilted after early stop — finish a sprint to revive it!" : `Current Stage: <b>${gardenIcons[gIdx]}</b> (${gIdx}/4) · Harvested: <b>🌸 ×${data.garden?.harvested || 0}</b>`}</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:28px;">${data.garden?.wilted ? "🥀" : gardenIcons[gIdx].split(" ")[0]} 🐾</span>
+            <button class="btn-soft" style="padding:6px 10px;font-size:12px;" id="renamePetBtn">✏️ Rename Pet</button>
+          </div>
+        </div>`,
+      quests: () => `
+        <div class="grid-2" style="margin-bottom:14px;margin-top:0;">
+          <div class="glass-panel">
+            <b>⚔️ Daily Missions</b>
+            <div class="quest-row ${todayMin >= 25 ? "done" : ""}"><span>⏱️ Study 25+ min today</span><b>${todayMin >= 25 ? "✅ Done" : `${todayMin}/25m`}</b></div>
+            <div class="quest-row ${done >= 1 ? "done" : ""}"><span>✅ Finish 1 task</span><b>${done >= 1 ? "✅ Done" : `${done}/1`}</b></div>
+            <div class="quest-row ${data.quizzes.some((q) => q.date === today) ? "done" : ""}"><span>❓ Take 1 quiz today</span><b>${data.quizzes.some((q) => q.date === today) ? "✅ Done" : "0/1"}</b></div>
+          </div>
+          <div class="glass-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <b>🎯 Daily Goal (${todayMin}/${data.daily_goal}m)</b>
+              <input type="number" id="goalInput" min="15" max="600" step="15" value="${data.daily_goal}" class="input-dark" style="width:86px;padding:4px 8px;"/>
+            </div>
+            <div class="progress-bg" style="margin:12px 0;"><div class="progress-fill" style="width:${Math.min(100, (100 * todayMin) / data.daily_goal)}%"></div></div>
+            <div style="font-size:12.5px;color:var(--muted);">📊 <b>14-Day Trend:</b></div>
+            <div style="display:flex;align-items:flex-end;gap:5px;height:62px;margin-top:8px;">
+              ${daily14.map((d) => `<div style="flex:1;height:${Math.max(8, (100 * d.minutes) / max14)}%;background:linear-gradient(180deg,var(--s),var(--p));border-radius:4px;" title="${d.iso}: ${d.minutes}m"></div>`).join("")}
+            </div>
+          </div>
+        </div>`,
+      heatmap: () => `
+        <div class="glass-panel" id="heatmapTarget" style="margin-bottom:14px;">
+          <b>📅 12-Week Study Consistency</b>
+          <div class="hm-grid">${hmCols}</div>
+        </div>`,
+      wrapped: () => `
+        <div class="glass-panel" id="trophyTarget" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <b>📊 Study Wrapped & Trophies (${trophies.filter((t) => t[3]).length}/${trophies.length})</b>
+            <button class="btn-primary-sm" id="wrappedOpenBtn">📥 Shareable Wrapped Card</button>
+          </div>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Top Subject: <b>${esc(wr.topSubject)}</b> · Weak Spot: <b>${esc(wr.weakestTopic)}</b> · Harvested Plants: <b>${wr.harvested} 🌸</b></div>
+          <div class="badge-grid">
+            ${trophies.map(([ico, name, desc, ok]) => `<div class="trophy ${ok ? "unlocked" : "locked"}"><div>${ico} <b>${name}</b></div><div style="font-size:11.5px;color:var(--muted);margin-top:3px;">${desc}</div></div>`).join("")}
+          </div>
+        </div>`,
+    };
+
+    const widgetsHtml = (data.prefs.widgetOrder || Object.keys(WIDGET_META))
+      .filter((k) => wOn[k] !== false && widgetBlocks[k])
+      .map((k) => widgetBlocks[k]())
+      .join("");
+
     root.innerHTML = `
-      <!-- Bento Top Row: Hero + Live Readiness/Clock Card -->
       <div class="bento-hero">
         <div class="hero-shell" id="heroTarget">
           <canvas id="heroCanvas" class="hero-canvas"></canvas>
@@ -988,9 +1492,10 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
               <h2>${greeting}</h2>
               <p>${todayMin} min studied today · ${pending.length} task${pending.length === 1 ? "" : "s"} pending · ${streak}-day streak.</p>
             </div>
-            <div style="display:flex;gap:10px;pointer-events:auto;">
+            <div style="display:flex;gap:10px;pointer-events:auto;flex-wrap:wrap;">
               <button class="btn-primary-sm" id="qaFocus">⏱️ Start Sprint</button>
               <button class="btn-soft" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.28)" id="qaTask">➕ Quick Task</button>
+              <button class="btn-soft" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.28)" id="qaZen">🧘 Zen Mode</button>
             </div>
           </div>
         </div>
@@ -1015,7 +1520,6 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
 
       ${overdue.length ? `<div class="alert-banner">💀 <b>Heads up:</b> ${overdue.length} overdue task${overdue.length > 1 ? "s" : ""} waiting! Knock one out to keep your momentum going.</div>` : ""}
 
-      <!-- Easy Feature Finder Strip (Every cool feature 1 click away) -->
       <div class="finder-strip" id="finderStrip">
         <span style="font-size:12px;color:var(--muted);font-weight:700;">⚡ Quick Jump:</span>
         <button class="finder-chip" data-jump="notes:map">🕸️ Mind Map</button>
@@ -1023,8 +1527,9 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         <button class="finder-chip" data-jump="notes:vault">🎯 Mistake Vault (${data.mistake_vault.length})</button>
         <button class="finder-chip" data-jump="notes:mock">📝 Mock Exam</button>
         <button class="finder-chip" data-jump="tutor:feynman">🧠 Feynman Mode</button>
-        <button class="finder-chip" data-jump="timer:">🎧 Audio Studio</button>
-        <button class="finder-chip" data-jump="costudy:">👥 Co-Study Room</button>
+        <button class="finder-chip" data-jump="timer:">🎧 Lo-Fi Mixer</button>
+        <button class="finder-chip" data-jump="costudy:">👥 Co-Study</button>
+        <button class="finder-chip" id="customizeHomeBtn">🧩 Customize Bento</button>
       </div>
 
       ${topTask ? `
@@ -1036,45 +1541,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         <button class="btn-primary-sm" id="launchTopBtn">▶ Launch 25m</button>
       </div>` : ""}
 
-      <div class="grid-5" id="metricsTarget">
-        <div class="metric-card"><div class="metric-lbl">Total study</div><div class="metric-val">${(totalMin / 60).toFixed(1)} h</div></div>
-        <div class="metric-card"><div class="metric-lbl">Today</div><div class="metric-val">${todayMin} min</div></div>
-        <div class="metric-card"><div class="metric-lbl">Streak 🔥</div><div class="metric-val">${streak}d</div></div>
-        <div class="metric-card"><div class="metric-lbl">Tasks done</div><div class="metric-val">${done}/${data.tasks.length}</div></div>
-        <div class="metric-card"><div class="metric-lbl">Quiz avg</div><div class="metric-val">${quizPct !== null ? quizPct + "%" : "–"}</div></div>
-      </div>
-
-      <div class="grid-2">
-        <div class="glass-panel">
-          <b>⚔️ Daily Missions</b>
-          <div class="quest-row ${todayMin >= 25 ? "done" : ""}"><span>⏱️ Study 25+ min today</span><b>${todayMin >= 25 ? "✅ Done" : `${todayMin}/25m`}</b></div>
-          <div class="quest-row ${done >= 1 ? "done" : ""}"><span>✅ Finish 1 task</span><b>${done >= 1 ? "✅ Done" : `${done}/1`}</b></div>
-          <div class="quest-row ${data.quizzes.some((q) => q.date === today) ? "done" : ""}"><span>❓ Take 1 quiz today</span><b>${data.quizzes.some((q) => q.date === today) ? "✅ Done" : "0/1"}</b></div>
-        </div>
-        <div class="glass-panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <b>🎯 Daily Goal (${todayMin}/${data.daily_goal}m)</b>
-            <input type="number" id="goalInput" min="15" max="600" step="15" value="${data.daily_goal}" class="input-dark" style="width:86px;padding:4px 8px;"/>
-          </div>
-          <div class="progress-bg" style="margin:12px 0;"><div class="progress-fill" style="width:${Math.min(100, (100 * todayMin) / data.daily_goal)}%"></div></div>
-          <div style="font-size:12.5px;color:var(--muted);">📊 <b>14-Day Trend:</b></div>
-          <div style="display:flex;align-items:flex-end;gap:5px;height:62px;margin-top:8px;">
-            ${daily14.map((d) => `<div style="flex:1;height:${Math.max(8, (100 * d.minutes) / max14)}%;background:linear-gradient(180deg,var(--s),var(--p));border-radius:4px;" title="${d.iso}: ${d.minutes}m"></div>`).join("")}
-          </div>
-        </div>
-      </div>
-
-      <div class="glass-panel" id="heatmapTarget" style="margin-top:14px;">
-        <b>📅 12-Week Study Consistency</b>
-        <div class="hm-grid">${hmCols}</div>
-      </div>
-
-      <div class="glass-panel" id="trophyTarget" style="margin-top:14px;">
-        <b>🏆 Achievements (${trophies.filter((t) => t[3]).length}/${trophies.length})</b>
-        <div class="badge-grid">
-          ${trophies.map(([ico, name, desc, ok]) => `<div class="trophy ${ok ? "unlocked" : "locked"}"><div>${ico} <b>${name}</b></div><div style="font-size:11.5px;color:var(--muted);margin-top:3px;">${desc}</div></div>`).join("")}
-        </div>
-      </div>
+      ${widgetsHtml}
     `;
 
     drawHeroCanvas();
@@ -1084,8 +1551,34 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     }
     document.getElementById("qaFocus").onclick = () => openQuickFocusModal();
     document.getElementById("qaTask").onclick = () => openQuickTaskModal();
+    document.getElementById("qaZen").onclick = openZenMode;
+    document.getElementById("customizeHomeBtn").onclick = openCustomizeDrawer;
     if (topTask) document.getElementById("launchTopBtn").onclick = () => { startTimer(topTask.subject, 25); state.page = "timer"; render(); };
-    document.getElementById("goalInput").onchange = (e) => { data.daily_goal = Math.max(15, Number(e.target.value || 120)); persist(); render(); };
+    if (document.getElementById("goalInput")) document.getElementById("goalInput").onchange = (e) => { data.daily_goal = Math.max(15, Number(e.target.value || 120)); persist(); render(); };
+    if (document.getElementById("xpShopDashBtn")) document.getElementById("xpShopDashBtn").onclick = openXpShopModal;
+    if (document.getElementById("openExamModalBtn")) document.getElementById("openExamModalBtn").onclick = openExamModal;
+    if (document.getElementById("goGpaPlannerBtn")) document.getElementById("goGpaPlannerBtn").onclick = () => { state.page = "planner"; render(); };
+    if (document.getElementById("wrappedOpenBtn")) document.getElementById("wrappedOpenBtn").onclick = openWrappedModal;
+    if (document.getElementById("renamePetBtn")) document.getElementById("renamePetBtn").onclick = () => {
+      const n = prompt("Name your desk pet:", data.garden?.petName || "Mochi");
+      if (n && n.trim()) { data.garden.petName = n.trim(); persist(); render(); }
+    };
+    if (document.getElementById("addHabitBtn")) document.getElementById("addHabitBtn").onclick = () => {
+      const lbl = prompt("New daily habit (e.g. 📖 Read 10 pages):");
+      if (lbl && lbl.trim()) { data.habits.push({ id: "h_" + Date.now(), label: lbl.trim(), history: {} }); persist(); render(); }
+    };
+    root.querySelectorAll("[data-hbtog]").forEach((b) => {
+      b.onclick = () => {
+        const h = data.habits.find((x) => x.id === b.dataset.hbtog); if (!h) return;
+        h.history = h.history || {};
+        if (h.history[today]) delete h.history[today];
+        else { h.history[today] = true; floatXpPopup(`Habit Done! 🔥`); }
+        persist(); render();
+      };
+    });
+    root.querySelectorAll("[data-exdel]").forEach((b) => {
+      b.onclick = () => { data.exams = data.exams.filter((x) => x.id !== b.dataset.exdel); persist(); render(); };
+    });
     root.querySelectorAll("[data-jump]").forEach((b) => {
       b.onclick = () => {
         const [pg, sub] = b.dataset.jump.split(":");
@@ -1097,7 +1590,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     });
   }
 
-  // ---------------- Page 2: Study Planner + Auto-Timetable ----------------
+  // ---------------- Page 2: Study Planner + Timetable + Syllabus + GPA ----------------
   function renderPlanner(root) {
     const pending = data.tasks.filter((t) => !t.done).sort((a, b) => priorityScore(b) - priorityScore(a));
     const slots = ["🌅 Morning", "☀️ Afternoon", "🌙 Evening"];
@@ -1111,8 +1604,14 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       }</div>`;
     }
 
+    const sylBySubj = {};
+    for (const s of data.syllabus) {
+      if (!sylBySubj[s.subject]) sylBySubj[s.subject] = [];
+      sylBySubj[s.subject].push(s);
+    }
+
     root.innerHTML = `
-      <h2 style="margin-bottom:12px;">🗓️ Study Planner & Timetable</h2>
+      <h2 style="margin-bottom:12px;">🗓️ Study Planner, Syllabus & GPA</h2>
       <div class="glass-panel">
         <div class="grid-3">
           <input id="pSubj" class="input-dark" placeholder="Subject (e.g. DBMS)"/>
@@ -1146,6 +1645,41 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         <b>📅 Smart 7-Day Study Timetable</b>
         <div class="week-grid">${weekHtml}</div>
       </div>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="glass-panel">
+          <b>📚 Syllabus Progress Tracker</b>
+          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+            <input id="sylSubj" class="input-dark" style="flex:1;min-width:100px;" placeholder="Subject"/>
+            <input id="sylTop" class="input-dark" style="flex:2;min-width:130px;" placeholder="Chapter / Unit name"/>
+            <button class="btn-primary-sm" id="sylAddBtn">➕</button>
+          </div>
+          ${Object.entries(sylBySubj).map(([sub, items]) => {
+            const pct = Math.round((100 * items.filter((i) => i.done).length) / items.length);
+            return `<div style="margin-top:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;"><b>${esc(sub)}</b><span>${pct}% Mastered</span></div>
+              <div class="progress-bg" style="margin-bottom:6px;"><div class="progress-fill" style="width:${pct}%"></div></div>
+              ${items.map((it) => `<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:3px 0;"><label style="cursor:pointer;"><input type="checkbox" data-syltog="${it.id}" ${it.done ? "checked" : ""}/> <span style="${it.done ? "text-decoration:line-through;opacity:0.6" : ""}">${esc(it.topic)}</span></label><button class="btn-icon" style="font-size:12px;" data-syldel="${it.id}">✕</button></div>`).join("")}
+            </div>`;
+          }).join("") || `<p style="font-size:12.5px;color:var(--muted);margin-top:10px;">Add chapters to track your % syllabus mastery.</p>`}
+        </div>
+
+        <div class="glass-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <b>🎓 GPA Calculator · <span style="color:var(--s)">${computeGpa()}/${data.gpaScale}</span></b>
+            <button class="btn-soft" style="padding:4px 9px;font-size:11.5px;" id="toggleScaleBtn">${data.gpaScale}-pt Scale</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+            <input id="gpaSubj" class="input-dark" style="flex:2;min-width:110px;" placeholder="Course"/>
+            <input id="gpaCr" type="number" min="1" max="10" value="4" class="input-dark" style="width:68px;" title="Credits"/>
+            <select id="gpaGr" class="input-dark" style="width:76px;"><option>O</option><option>A+</option><option selected>A</option><option>B+</option><option>B</option><option>C</option><option>D</option></select>
+            <button class="btn-primary-sm" id="gpaAddBtn">➕</button>
+          </div>
+          <div style="margin-top:10px;">
+            ${data.courses.map((c) => `<div class="quest-row"><span><b>${esc(c.name)}</b> (${c.credits} cr)</span><span><b style="color:var(--s)">${esc(c.grade)}</b> <button class="btn-icon" style="font-size:12px;" data-gpdel="${c.id}">✕</button></span></div>`).join("") || `<p style="font-size:12.5px;color:var(--muted);">Add your semester courses to track GPA.</p>`}
+          </div>
+        </div>
+      </div>
     `;
 
     document.getElementById("pDiff").oninput = (e) => { document.getElementById("pDiffVal").textContent = e.target.value; };
@@ -1158,6 +1692,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     root.querySelectorAll("[data-pdone]").forEach((b) => {
       b.onclick = () => {
         const t = data.tasks.find((x) => x.id === b.dataset.pdone); if (t) t.done = true; persist();
+        floatXpPopup("+50 XP ✅");
         const [em, ti, su] = pickQuip(WIN_QUIPS); showVibePopup(em, ti, `${t ? t.title : "Task"} done! +50 XP — ${su}`, "win");
         playBellChime(); fireConfetti(); notifyUser("Task Completed! 💅", `${t?.title || "Task"} (+50 XP)`); render();
       };
@@ -1170,6 +1705,26 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         render();
       };
     });
+    document.getElementById("sylAddBtn").onclick = () => {
+      const topic = document.getElementById("sylTop").value.trim(); if (!topic) return toast("Enter chapter name.");
+      data.syllabus.push({ id: "sy_" + Date.now(), subject: document.getElementById("sylSubj").value.trim() || "General", topic, done: false });
+      persist(); render();
+    };
+    root.querySelectorAll("[data-syltog]").forEach((c) => {
+      c.onchange = () => { const it = data.syllabus.find((x) => x.id === c.dataset.syltog); if (it) it.done = c.checked; persist(); render(); };
+    });
+    root.querySelectorAll("[data-syldel]").forEach((b) => {
+      b.onclick = () => { data.syllabus = data.syllabus.filter((x) => x.id !== b.dataset.syldel); persist(); render(); };
+    });
+    document.getElementById("toggleScaleBtn").onclick = () => { data.gpaScale = data.gpaScale === 10 ? 4 : 10; persist(); render(); };
+    document.getElementById("gpaAddBtn").onclick = () => {
+      const name = document.getElementById("gpaSubj").value.trim(); if (!name) return toast("Enter course name.");
+      data.courses.push({ id: "c_" + Date.now(), name, credits: Number(document.getElementById("gpaCr").value || 4), grade: document.getElementById("gpaGr").value });
+      persist(); render();
+    };
+    root.querySelectorAll("[data-gpdel]").forEach((b) => {
+      b.onclick = () => { data.courses = data.courses.filter((x) => x.id !== b.dataset.gpdel); persist(); render(); };
+    });
     if (document.getElementById("exportIcsBtn")) {
       document.getElementById("exportIcsBtn").onclick = () => {
         const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//StudyBuddy//EN"];
@@ -1180,8 +1735,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     }
   }
 
-  // ---------------- Page 3: Focus Studio ----------------
-  let soundState = { ctx: null, nodes: [], gain: null, playing: false };
+  // ---------------- Page 3: Focus Studio + Multi-Channel Lo-Fi Mixer ----------------
   function renderTimer(root) {
     const subs = allSubjects(), t = state.timer;
     const rem = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : (t.pausedLeft || 0);
@@ -1189,7 +1743,10 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     const m = String(Math.floor(rem / 60)).padStart(2, "0"), s = String(Math.floor(rem % 60)).padStart(2, "0");
 
     root.innerHTML = `
-      <h2 style="margin-bottom:12px;">⏱️ Deep Focus Studio</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <h2>⏱️ Deep Focus Studio</h2>
+        <button class="pill-accent" id="zenModeBtn">🧘 Enter Fullscreen Zen Mode</button>
+      </div>
       <div class="glass-panel">
         <div class="grid-3">
           <select id="tSubj" class="input-dark">${subs.map((x) => `<option ${x === t.subject ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
@@ -1220,14 +1777,22 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       </div>
 
       <div class="glass-panel" id="audioStudioTarget" style="margin-top:14px;">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <b>🎧 Ambient Audio Studio</b>
-          <select id="sndMode" class="input-dark" style="width:210px;">
-            <option value="pad">🎹 Ambient Lo-Fi Synth Pad</option><option value="rain">🌧️ Soft Rain</option><option value="brown">🌊 Deep Brown Noise</option><option value="tone">⚡ 40Hz Focus Pulse</option>
-          </select>
-          <button class="btn-primary-sm" id="sndToggle">${soundState.playing ? "⏹ Mute" : "▶ Play Audio"}</button>
-          <button class="btn-soft" id="sndBell">🔔 Test Bell</button>
-          <label style="font-size:12px;color:var(--muted);">Vol <input id="sndVol" type="range" min="10" max="100" value="70" style="width:90px;vertical-align:middle;"/></label>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <b>🎧 Multi-Channel Ambient Mixer</b>
+            <div class="eq-bars ${isMixerActive() ? "playing" : ""}">${Array(5).fill('<div class="eq-bar"></div>').join("")}</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-soft" id="sndMuteAll">🔇 Mute All</button>
+            <button class="btn-soft" id="sndBell">🔔 Test Bell</button>
+          </div>
+        </div>
+        <div class="mixer-grid">
+          ${[["rain", "🌧️ Soft Rain"], ["cafe", "☕ Café Murmur"], ["fire", "🔥 Fireplace"], ["brown", "🌊 Brown Noise"]].map(([k, lbl]) => `
+            <div class="mixer-ch">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><b>${lbl}</b><span class="mono" id="mxv_${k}">${mixerState.vols[k]}%</span></div>
+              <input type="range" min="0" max="100" value="${mixerState.vols[k]}" data-mx="${k}" style="width:100%;"/>
+            </div>`).join("")}
         </div>
       </div>
 
@@ -1251,6 +1816,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     `;
 
     const subj = () => document.getElementById("tSubj").value;
+    document.getElementById("zenModeBtn").onclick = openZenMode;
     document.getElementById("tStartCustom").onclick = () => { startTimer(subj(), document.getElementById("tMins").value); render(); };
     document.getElementById("pre25").onclick = () => { startTimer(subj(), 25); render(); };
     document.getElementById("pre50").onclick = () => { startTimer(subj(), 50); render(); };
@@ -1259,31 +1825,25 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
 
     if (document.getElementById("tPause")) {
       document.getElementById("tPause").onclick = () => { if (t.end) { t.pausedLeft = Math.max(1, (t.end - Date.now()) / 1000); t.end = null; } else { t.end = Date.now() + t.pausedLeft * 1000; t.pausedLeft = null; } render(); };
-      document.getElementById("tStop").onclick = () => { t.end = null; t.pausedLeft = null; const [em, ti, su] = pickQuip(FLOP_QUIPS); showVibePopup(em, ti, su, "flop"); render(); };
+      document.getElementById("tStop").onclick = () => {
+        if (!t.isBreak) { data.garden.wilted = true; persist(); }
+        t.end = null; t.pausedLeft = null; const [em, ti, su] = pickQuip(FLOP_QUIPS); showVibePopup(em, ti, `${su} (Plant wilted 🌱)`, "flop"); render();
+      };
     }
     if (document.getElementById("tLogEarly")) document.getElementById("tLogEarly").onclick = () => completeTimer(Math.max(1, Math.round((t.total - rem) / 60)));
 
     document.getElementById("sndBell").onclick = playBellChime;
-    document.getElementById("sndToggle").onclick = () => {
-      if (soundState.playing) { soundState.nodes.forEach((n) => { try { n.stop && n.stop(); n.disconnect(); } catch {} }); soundState.nodes = []; soundState.playing = false; render(); return; }
-      const c = soundState.ctx || (soundState.ctx = new (window.AudioContext || window.webkitAudioContext)());
-      if (c.state === "suspended") c.resume();
-      const g = c.createGain(); g.gain.value = (Number(document.getElementById("sndVol").value) / 100) * 0.65; g.connect(c.destination);
-      soundState.gain = g; soundState.nodes.push(g);
-      const mode = document.getElementById("sndMode").value;
-      if (mode === "pad") {
-        [130.81, 196, 246.94, 293.66].forEach((f, i) => { const o = c.createOscillator(), og = c.createGain(); o.type = i === 0 ? "triangle" : "sine"; o.frequency.value = f; og.gain.value = 0.18; o.connect(og); og.connect(g); o.start(); soundState.nodes.push(o, og); });
-      } else if (mode === "tone") {
-        const o = c.createOscillator(), og = c.createGain(); o.frequency.value = 180; og.gain.value = 0.28; o.connect(og); og.connect(g); o.start(); soundState.nodes.push(o, og);
-      } else {
-        const buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), out = buf.getChannelData(0); let lastOut = 0;
-        for (let i = 0; i < buf.length; i++) { const w = Math.random() * 2 - 1; if (mode === "brown") { lastOut = (lastOut + 0.04 * w) / 1.04; out[i] = Math.max(-1, Math.min(1, lastOut * 5.2)); } else out[i] = w * 0.65; }
-        const src = c.createBufferSource(); src.buffer = buf; src.loop = true; const flt = c.createBiquadFilter(); flt.type = mode === "rain" ? "bandpass" : "lowpass"; flt.frequency.value = mode === "rain" ? 1100 : 380;
-        src.connect(flt); flt.connect(g); src.start(); soundState.nodes.push(src, flt);
-      }
-      soundState.playing = true; document.getElementById("sndToggle").textContent = "⏹ Mute";
+    document.getElementById("sndMuteAll").onclick = () => {
+      ["rain", "cafe", "fire", "brown"].forEach((k) => setMixerChannel(k, 0));
+      render();
     };
-    document.getElementById("sndVol").oninput = (e) => { if (soundState.gain) soundState.gain.gain.value = (Number(e.target.value) / 100) * 0.65; };
+    root.querySelectorAll("[data-mx]").forEach((sl) => {
+      sl.oninput = () => {
+        setMixerChannel(sl.dataset.mx, sl.value);
+        const l = document.getElementById("mxv_" + sl.dataset.mx);
+        if (l) l.textContent = sl.value + "%";
+      };
+    });
 
     let bTimer = null;
     document.getElementById("breathBtn").onclick = () => {
@@ -1625,6 +2185,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;flex-wrap:wrap;gap:8px;">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn-soft" id="loadSampleBtn">⚡ Sample Notes</button>
+            <button class="btn-soft" id="voiceNotesBtn">🎤 Voice Notes</button>
             <button class="btn-primary-sm" id="aiPolishBtn" title="Clean up notes & generate crisp definitions for flashcards/summary">✨ AI Polish & Structure</button>
           </div>
           <span style="font-size:12px;color:var(--muted);">${words} words · ${makeFlashcards(notes).length} flashcards ready</span>
@@ -1643,6 +2204,22 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     document.getElementById("nbSaveBtn").onclick = () => { const name = document.getElementById("nbSaveName").value.trim(); if (!name) return toast("Enter a notebook name."); data.notebooks[name] = state.notesText; state.activeNotebook = name; persist(); toast(`Saved "${name}"!`); render(); };
     document.getElementById("loadSampleBtn").onclick = () => { state.notesText = SAMPLE_NOTES; state.quiz = null; state.fcIdx = 0; state.fcFlip = false; render(); };
     document.getElementById("notesTextarea").oninput = (e) => { state.notesText = e.target.value; };
+    document.getElementById("voiceNotesBtn").onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return toast("Voice dictation needs Chrome / Edge SpeechRecognition.");
+      if (state._sr) { state._sr.stop(); state._sr = null; toast("🎤 Stopped recording."); document.getElementById("voiceNotesBtn").textContent = "🎤 Voice Notes"; return; }
+      const rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = "en-US";
+      let base = state.notesText ? state.notesText.trim() + "\n" : "";
+      rec.onresult = (ev) => {
+        let txt = ""; for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+        state.notesText = base + txt.trim();
+        const ta = document.getElementById("notesTextarea"); if (ta) ta.value = state.notesText;
+      };
+      rec.onend = () => { state._sr = null; const vb = document.getElementById("voiceNotesBtn"); if (vb) vb.textContent = "🎤 Voice Notes"; };
+      rec.start(); state._sr = rec;
+      document.getElementById("voiceNotesBtn").textContent = "🛑 Stop Mic";
+      toast("🎤 Listening… speak your study notes!");
+    };
     document.getElementById("aiPolishBtn").onclick = async () => {
       if (!state.notesText.trim()) return toast("Add or upload notes first!");
       const btn = document.getElementById("aiPolishBtn");
@@ -2061,12 +2638,27 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   document.getElementById("closeScratchBtn").onclick = () => scratchModal.classList.add("hidden");
   scratchTa.oninput = () => { data.scratchpad = scratchTa.value; persist(); };
 
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("button")) playUiTap();
+  });
+
+  document.addEventListener("mousemove", (e) => {
+    if (!data?.prefs?.cardTilt) return;
+    const card = e.target.closest(".glass-panel, .metric-card");
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    card.style.setProperty("--my", `${e.clientY - r.top}px`);
+  });
+
   window.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
       const topInp = document.getElementById("topSearchInput");
       if (topInp) { window.scrollTo({ top: 0, behavior: "smooth" }); topInp.focus(); }
       else openCommandPalette();
+    } else if (e.key === "Escape") {
+      document.getElementById("zenOverlay")?.classList.add("hidden");
     }
   });
 

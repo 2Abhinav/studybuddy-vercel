@@ -532,7 +532,103 @@ body[data-fx="calm"] *, body[data-fx="calm"] *::after { animation-duration: 0.01
 @keyframes sbWalk { 0% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-8px) rotate(5deg); } 100% { transform: translateY(0) rotate(-5deg); } }
 @keyframes sbStick { 0%,100% { transform: rotate(-38deg); } 50% { transform: rotate(-14deg) translateX(4px); } }
 
+/* Custom Wallpaper Layer */
+.wallpaper-layer {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-size: cover; background-position: center;
+  filter: blur(var(--wp-blur, 8px)); transform: scale(1.06);
+}
+.wallpaper-layer::after {
+  content: ""; position: absolute; inset: 0;
+  background: rgba(5, 8, 20, var(--wp-dim, 0.55));
+}
+body[data-mode="light"] .wallpaper-layer::after { background: rgba(248, 250, 252, var(--wp-dim, 0.45)); }
+
+/* 3D Mouse Spotlight Glow on Bento Cards */
+body[data-tilt="on"] .glass-panel, body[data-tilt="on"] .metric-card { position: relative; }
+body[data-tilt="on"] .glass-panel:hover, body[data-tilt="on"] .metric-card:hover {
+  background-image: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--s) 15%, transparent), transparent 72%);
+}
+
+/* Soaring +XP Floating Popup */
+.xp-float {
+  position: fixed; top: 82px; left: 50%; transform: translateX(-50%); z-index: 3000;
+  padding: 8px 18px; border-radius: 999px; font-family: var(--font-head); font-size: 15px; font-weight: 800;
+  color: #fff; background: linear-gradient(135deg, var(--p), var(--s));
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--p) 50%, transparent);
+  pointer-events: none; animation: xpFloatUp 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes xpFloatUp {
+  0% { opacity: 0; transform: translate(-50%, 16px) scale(0.8); }
+  20% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+  100% { opacity: 0; transform: translate(-50%, -44px) scale(0.95); }
+}
+
+/* Pulsing Audio Equalizer Bars */
+.eq-bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 22px; }
+.eq-bar { width: 4px; height: 6px; border-radius: 99px; background: linear-gradient(180deg, var(--s), var(--p)); transition: height 0.2s ease; }
+.eq-bars.playing .eq-bar { animation: eqPulse 0.75s ease-in-out infinite alternate; }
+.eq-bars.playing .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+.eq-bars.playing .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+.eq-bars.playing .eq-bar:nth-child(4) { animation-delay: 0.1s; }
+.eq-bars.playing .eq-bar:nth-child(5) { animation-delay: 0.25s; }
+@keyframes eqPulse { from { height: 5px; } to { height: 22px; } }
+
+/* Fullscreen Zen Focus Mode */
+.zen-overlay {
+  position: fixed; inset: 0; z-index: 4500;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 28px;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--p) 28%, #040712), #03050d 72%);
+  color: #f8fafc; animation: siteZoomIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.zen-ring-time { font-family: var(--font-head); font-size: clamp(64px, 14vw, 128px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.zen-quote { font-size: 16px; color: #cbd5e1; max-width: 520px; text-align: center; font-style: italic; }
+
+/* XP Shop Avatar Frames */
+.av-frame-fire { box-shadow: 0 0 0 2px #f97316, 0 0 14px #f97316 !important; }
+.av-frame-diamond { box-shadow: 0 0 0 2px #38bdf8, 0 0 14px #38bdf8 !important; }
+.av-frame-cyber { box-shadow: 0 0 0 2px #a3e635, 0 0 14px #22d3ee !important; }
+.av-frame-crown { box-shadow: 0 0 0 2px #fbbf24, 0 0 16px #f59e0b !important; }
+
+/* Countdowns, Habits, Garden, Mixer, Layout Rows */
+.countdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
+.countdown-card {
+  padding: 12px 14px; border-radius: 14px; background: var(--surface-soft); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.habit-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.habit-chip {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 12px;
+  background: var(--surface-soft); border: 1px solid var(--border); color: var(--text);
+  font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all 0.18s ease;
+}
+.habit-chip.done { border-color: #10b981; background: rgba(16, 185, 129, 0.16); color: #34d399; }
+.mixer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.mixer-ch { padding: 10px 12px; border-radius: 14px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 12.5px; }
+.layout-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 10px; border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 12.5px;
+}
+
+/* Mobile Bottom Tab Bar */
+.mobile-bottom-nav { display: none; }
+@media (max-width: 780px) {
+  .nav-subbar .nav-pills { display: none; }
+  .container { padding-bottom: 92px; }
+  .mobile-bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 75;
+    display: flex; justify-content: space-around; align-items: center; padding: 7px 6px;
+    background: color-mix(in srgb, var(--surface-strong) 92%, transparent);
+    backdrop-filter: blur(22px); border-top: 1px solid var(--border);
+  }
+  .mob-tab {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; border: none; background: transparent;
+    color: var(--muted); font-size: 10.5px; font-weight: 700; cursor: pointer; padding: 4px 8px; border-radius: 10px;
+  }
+  .mob-tab.active { color: var(--s); background: color-mix(in srgb, var(--p) 18%, transparent); }
+}
+
 @media (max-width: 960px) {
-  .bento-hero, .grid-5, .grid-4, .grid-6, .grid-2, .grid-3, .week-grid { grid-template-columns: 1fr; }
+  .bento-hero, .grid-5, .grid-4, .grid-6, .grid-2, .grid-3, .week-grid, .mixer-grid { grid-template-columns: 1fr; }
   .top-search-wrap { order: 3; max-width: 100%; width: 100%; }
 }
