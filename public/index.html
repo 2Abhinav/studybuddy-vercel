@@ -16,7 +16,12 @@
     <div class="bg-orb orb-3"></div>
   </div>
 
-  <!-- Sleek Sticky Top Navigation Bar -->
+  <!-- Full-Page 2-Step Welcome & Intro Overlay -->
+  <div id="welcomeOverlay" class="welcome-overlay hidden">
+    <div class="welcome-card" id="welcomeCard"></div>
+  </div>
+
+  <!-- Sleek Sticky Top Navigation Bar + Top Search + Always-On Feature Dock -->
   <header class="navbar">
     <div class="nav-inner">
       <div class="brand" id="brandHomeBtn" title="Back to Dashboard">
@@ -27,21 +32,29 @@
         </div>
       </div>
 
-      <nav class="nav-pills" id="navList"></nav>
+      <!-- Top Search Bar (Accessible Right at Top) -->
+      <div class="top-search-wrap" id="topSearchWrap">
+        <span class="search-ico">🔍</span>
+        <input type="text" id="topSearchInput" class="top-search-input" placeholder="Search tools, flashcards, mind map, notebooks…" autocomplete="off" />
+        <kbd class="search-kbd">Ctrl+K</kbd>
+        <div id="topSearchResults" class="search-dropdown hidden"></div>
+      </div>
 
       <div class="nav-actions">
-        <button class="pill-btn" id="openCmdBtn" title="Find any feature (Ctrl+K)">
-          <span>🔍 Find</span>
-          <kbd>Ctrl+K</kbd>
-        </button>
+        <button class="pill-btn" id="openCmdBtn" title="All Features Menu">✨ Features</button>
         <button class="pill-btn" id="scratchBtn" title="Quick Notes">📌</button>
         <button class="pill-btn" id="openCustomizeBtn" title="Themes, Fonts & Layout">🎨 Customize</button>
         <button class="pill-btn" id="openAuthBtn" title="Profile & Notifications">
           <span class="mini-av" id="profileAvatar">👤</span>
           <span id="profileName">Sign In</span>
         </button>
-        <button class="pill-accent" id="toggleGuideBtn">🎖️ Guide</button>
+        <button class="pill-accent" id="toggleGuideBtn">🎙️ Guide</button>
       </div>
+    </div>
+
+    <div class="nav-subbar">
+      <nav class="nav-pills" id="navList"></nav>
+      <div class="feature-dock" id="featureDock"></div>
     </div>
   </header>
 

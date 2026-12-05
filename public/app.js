@@ -63,6 +63,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   const STORAGE_KEY = "studybuddy_data_v1";
   const PROFILE_KEY = "studybuddy_profile_v1";
   const GUIDE_IMG_KEY = "studybuddy_guide_img_v1";
+  const ONBOARD_KEY = "studybuddy_onboard_v2";
 
   const state = {
     page: "dashboard",
@@ -433,7 +434,24 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     });
   }
 
-  // ---------------- Top Navbar & Customize Drawer ----------------
+  // ---------------- Top Navbar, Feature Dock & Customize Drawer ----------------
+  function getFeatureItems() {
+    return [
+      ...PAGES.map((p) => ({ label: p.label, tag: "Page", dock: false, run: () => { state.page = p.id; render(); } })),
+      { label: "⚡ 25m Study Sprint", tag: "Focus", dock: true, run: () => { startTimer(allSubjects()[0], 25); state.page = "timer"; render(); } },
+      { label: "🗓️ 7-Day Timetable", tag: "Planner", dock: true, run: () => { state.page = "planner"; render(); } },
+      { label: "🕸️ Mind Map", tag: "Notes", dock: true, run: () => { state.page = "notes"; state.notesTab = "map"; render(); } },
+      { label: "🃏 3D Flashcards", tag: "Notes", dock: true, run: () => { state.page = "notes"; state.notesTab = "cards"; render(); } },
+      { label: "🎯 Mistake Vault", tag: "Drill", dock: true, run: () => { state.page = "notes"; state.notesTab = "vault"; render(); } },
+      { label: "📝 Mock Exam", tag: "Exam", dock: true, run: () => { state.page = "notes"; state.notesTab = "mock"; render(); } },
+      { label: "🧠 Feynman AI", tag: "Tutor", dock: true, run: () => { state.page = "tutor"; state.tutorMode = "feynman"; render(); } },
+      { label: "🎨 Themes & Fonts", tag: "Style", dock: false, run: openCustomizeDrawer },
+      { label: "🎙️ Interactive Guide", tag: "Tour", dock: true, run: () => { if (!state.roamGuide) startRoamingGuide(true); else stopRoamingGuide(); } },
+      { label: "✨ Replay Welcome", tag: "Intro", dock: false, run: () => showWelcomeOverlay(true) },
+      ...Object.keys(data.notebooks).map((nb) => ({ label: `📓 ${nb}`, tag: "Notebook", dock: false, run: () => { state.activeNotebook = nb; state.notesText = data.notebooks[nb]; state.page = "notes"; render(); } })),
+    ];
+  }
+
   function renderChrome() {
     applyPreferences();
     const xp = computeXP(data);
@@ -449,7 +467,16 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       btn.onclick = () => { state.page = btn.dataset.page; render(); };
     });
 
-    document.getElementById("toggleGuideBtn").textContent = state.roamGuide ? "🛑 Hide Guide" : "🎖️ Guide";
+    const dock = document.getElementById("featureDock");
+    if (dock) {
+      const dockItems = getFeatureItems().filter((i) => i.dock);
+      dock.innerHTML = dockItems.map((i, idx) => `<button class="dock-chip" data-di="${idx}">${esc(i.label)}</button>`).join("");
+      dock.querySelectorAll(".dock-chip").forEach((btn) => {
+        btn.onclick = () => dockItems[Number(btn.dataset.di)].run();
+      });
+    }
+
+    document.getElementById("toggleGuideBtn").textContent = state.roamGuide ? "🛑 Hide Guide" : "🎙️ Guide";
 
     const todayMin = data.sessions.filter((s) => s.date === todayISO(0)).reduce((a, s) => a + Number(s.minutes || 0), 0);
     const streak = computeStreak(data.sessions);
@@ -508,6 +535,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
           <button class="btn-primary-sm" id="drBackupBtn">💾 Import / Export study_data.json</button>
           <button class="btn-soft" id="drDemoBtn">✨ Load Sample Demo Data</button>
+          <button class="btn-soft" id="drWelcomeBtn">🎬 Replay Welcome Intro</button>
         </div>
       `;
       document.getElementById("closeDrawerBtn").onclick = () => backdrop.classList.add("hidden");
@@ -525,6 +553,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       };
       document.getElementById("drBackupBtn").onclick = () => { backdrop.classList.add("hidden"); openBackupModal(); };
       document.getElementById("drDemoBtn").onclick = () => { data = demoData(); persist(); backdrop.classList.add("hidden"); showVibePopup("✨", "DEMO DATA LOADED", "Ready to explore every feature!", "win"); render(); };
+      document.getElementById("drWelcomeBtn").onclick = () => { backdrop.classList.add("hidden"); showWelcomeOverlay(true); };
     };
     drawContent();
   }
@@ -698,29 +727,49 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     document.getElementById("resetAllBtn").onclick = () => { data = ensureDefaults({}); persist(); toast("Data reset."); closeModal(); render(); };
   }
 
+  function initTopSearch() {
+    const inp = document.getElementById("topSearchInput");
+    const box = document.getElementById("topSearchResults");
+    if (!inp || !box) return;
+    let activeList = [];
+    const draw = (q) => {
+      const items = getFeatureItems();
+      activeList = items.filter((i) => !q || i.label.toLowerCase().includes(q) || i.tag.toLowerCase().includes(q));
+      box.innerHTML = activeList.slice(0, 10).map((i, idx) =>
+        `<button class="search-item" data-si="${idx}"><span>${esc(i.label)}</span><span class="search-tag">${esc(i.tag)}</span></button>`
+      ).join("") || `<div style="padding:10px;font-size:12.5px;color:var(--muted);">No matching tool or notebook.</div>`;
+      box.querySelectorAll("[data-si]").forEach((btn) => {
+        btn.onmousedown = (e) => {
+          e.preventDefault();
+          const item = activeList[Number(btn.dataset.si)];
+          box.classList.add("hidden");
+          inp.value = "";
+          if (item) item.run();
+        };
+      });
+      box.classList.remove("hidden");
+    };
+    inp.onfocus = () => draw(inp.value.trim().toLowerCase());
+    inp.oninput = () => draw(inp.value.trim().toLowerCase());
+    inp.onkeydown = (e) => {
+      if (e.key === "Enter" && activeList[0]) { e.preventDefault(); box.classList.add("hidden"); inp.value = ""; activeList[0].run(); inp.blur(); }
+      else if (e.key === "Escape") { box.classList.add("hidden"); inp.blur(); }
+    };
+    inp.onblur = () => setTimeout(() => box.classList.add("hidden"), 150);
+  }
+
   function openCommandPalette() {
-    const items = [
-      ...PAGES.map((p) => ({ label: `Go to ${p.label}`, run: () => { state.page = p.id; render(); } })),
-      { label: "⚡ Start 25m Study Sprint", run: () => { startTimer(allSubjects()[0], 25); state.page = "timer"; render(); } },
-      { label: "🕸️ Open Concept Mind Map", run: () => { state.page = "notes"; state.notesTab = "map"; render(); } },
-      { label: "🃏 Practice Flashcards (3D Flip)", run: () => { state.page = "notes"; state.notesTab = "cards"; render(); } },
-      { label: "🎯 Open Mistake Vault", run: () => { state.page = "notes"; state.notesTab = "vault"; render(); } },
-      { label: "📝 Open Multi-Notebook Mock Exam", run: () => { state.page = "notes"; state.notesTab = "mock"; render(); } },
-      { label: "🧠 Open Feynman Teach-Me Mode", run: () => { state.page = "tutor"; state.tutorMode = "feynman"; render(); } },
-      { label: "🎨 Customize Theme & Fonts", run: openCustomizeDrawer },
-      { label: "🎖️ Start Interactive Tour Guide", run: toggleRoamingGuide },
-      ...Object.keys(data.notebooks).map((nb) => ({ label: `📓 Notebook: ${nb}`, run: () => { state.activeNotebook = nb; state.notesText = data.notebooks[nb]; state.page = "notes"; render(); } })),
-    ];
+    const items = getFeatureItems();
     openModal(`
-      <div class="pop-head"><h3>🔍 Quick Feature Finder</h3><button class="btn-icon" id="cmdClose">✕</button></div>
-      <input type="text" id="cmdSearch" class="input-dark" placeholder="Search any tool, page, or notebook…" autofocus/>
-      <div id="cmdResults" style="display:flex;flex-direction:column;gap:6px;margin-top:10px;"></div>
+      <div class="pop-head"><h3>✨ All StudyBuddy Features</h3><button class="btn-icon" id="cmdClose">✕</button></div>
+      <input type="text" id="cmdSearch" class="input-dark" placeholder="Filter or tap any tool below (no typing needed)…" autofocus/>
+      <div id="cmdResults" class="grid-2" style="margin-top:10px;gap:8px;"></div>
     `);
     document.getElementById("cmdClose").onclick = closeModal;
     const inp = document.getElementById("cmdSearch"), box = document.getElementById("cmdResults");
     const draw = (q) => {
-      const list = items.filter((i) => !q || i.label.toLowerCase().includes(q));
-      box.innerHTML = list.map((i, idx) => `<button class="btn-soft" style="text-align:left" data-ci="${idx}">${esc(i.label)}</button>`).join("");
+      const list = items.filter((i) => !q || i.label.toLowerCase().includes(q) || i.tag.toLowerCase().includes(q));
+      box.innerHTML = list.map((i, idx) => `<button class="btn-soft" style="text-align:left;display:flex;justify-content:space-between;align-items:center;" data-ci="${idx}"><span>${esc(i.label)}</span><span class="search-tag">${esc(i.tag)}</span></button>`).join("");
       box.querySelectorAll("button").forEach((b) => { b.onclick = () => { closeModal(); list[Number(b.dataset.ci)].run(); }; });
     };
     inp.oninput = () => draw(inp.value.trim().toLowerCase());
@@ -1466,21 +1515,22 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     roomPollTimer = setInterval(() => { if (state.page === "costudy") syncRoom(); else { clearInterval(roomPollTimer); roomPollTimer = null; } }, 2500);
   }
 
-  // ---------------- Silky-Smooth GPU-Accelerated Roaming Guide ----------------
+  // ---------------- Silky-Smooth GPU-Accelerated Gen-Z Guide + Welcome Flow ----------------
   const ROAM_SPOTS = [
-    { page: "dashboard", sel: "#heroTarget", title: "1/7 · Live Bento Studio", text: "Welcome! Up here you have animated floating books, your XP level, and quick sprint buttons." },
-    { page: "dashboard", sel: "#finderStrip", title: "2/7 · One-Click Feature Finder", text: "Everything is super easy to find! Jump straight to Mind Maps, 3D Flashcards, or Mistake Vault right here." },
-    { page: "dashboard", sel: "#heatmapTarget", title: "3/7 · 12-Week Study Heatmap", text: "Hover over any square to check your daily study minutes and keep your streak glowing!" },
-    { page: "timer", sel: "#timerRingTarget", title: "4/7 · Deep Focus Studio", text: "Pick Sprint 25m, Deep Flow 50m, or Chill Break—plus Ambient Synth/Rain audio and Box Breathing right below." },
-    { page: "notes", sel: "#studioBar", title: "5/7 · Smart Notes Studio", text: "Turn notes, YouTube captions, or photos into Summaries, Mind Maps, 3D Flashcards, and Mistake Vault drills!" },
-    { page: "tutor", sel: "#tutorConfigTarget", title: "6/7 · Free AI & Feynman Tutor", text: "Ask questions offline or plug in a Free Gemini/Groq key—and test yourself by teaching me in Feynman Mode!" },
-    { page: "costudy", sel: "#coStudyTarget", title: "7/7 · Real-Time Study Room", text: "Invite friends with one link to share a synchronized group timer, live chat, and XP leaderboard!" },
+    { page: "dashboard", sel: "#heroTarget", title: "1/8 · Home Studio", text: "Yo! Your command hub—live XP, streaks & 1-tap sprints right here. ✨" },
+    { page: "dashboard", sel: "#topSearchWrap", title: "2/8 · Top Search + Dock", text: "Search up top or tap any tool chip below—zero digging. 🔍" },
+    { page: "dashboard", sel: "#heatmapTarget", title: "3/8 · Streak Heatmap", text: "Stack glowing squares daily. Don't let the streak flop! 🔥" },
+    { page: "planner", sel: "#pageRoot", title: "4/8 · Planner & Timetable", text: "Deadlines auto-sorted + instant 7-day schedule. Zero overwhelm. 🗓️" },
+    { page: "timer", sel: "#timerRingTarget", title: "5/8 · Focus Studio", text: "25m sprint or 50m flow + rain beats & box breathing. 🎧" },
+    { page: "notes", sel: "#studioBar", title: "6/8 · Notes & 3D Cards", text: "Drop notes or YT links -> instant mind maps, mocks & 3D cards. 🃏" },
+    { page: "tutor", sel: "#tutorConfigTarget", title: "7/8 · AI & Feynman", text: "Stuck? Ask AI—or teach it back in Feynman mode to slay exams. 🧠" },
+    { page: "costudy", sel: "#coStudyTarget", title: "8/8 · Study Room", text: "Share 1 link to sprint with friends on a synced live timer! 👥" },
   ];
 
   let roamState = { idx: 0, auto: true, voice: false, timer: null, typeTimer: null, lastX: 200 };
 
   function buildSvgFallback() {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 230"><ellipse cx="90" cy="216" rx="46" ry="9" fill="rgba(0,0,0,0.35)"/><rect x="60" y="182" width="22" height="30" rx="5" fill="#231c18"/><rect x="98" y="182" width="22" height="30" rx="5" fill="#231c18"/><ellipse cx="69" cy="213" rx="14" ry="6" fill="#0f172a"/><ellipse cx="111" cy="213" rx="14" ry="6" fill="#0f172a"/><path d="M44 126 C40 105,140 105,136 126 L142 184 C142 192,38 192,38 184 Z" fill="#2d2521" stroke="#1a1512" stroke-width="2"/><ellipse cx="42" cy="160" rx="9" ry="12" fill="#f6cfb2"/><ellipse cx="138" cy="160" rx="9" ry="12" fill="#f6cfb2"/><ellipse cx="90" cy="68" rx="44" ry="44" fill="#f6cfb2"/><path d="M46 54 C44 18,62 12,90 12 C118 12,136 18,134 54 C126 38,112 34,90 34 C68 34,54 38,46 54 Z" fill="#2a221d"/><path d="M63 54 Q71 50 79 54 M101 54 Q109 50 117 54" stroke="#1e1b18" stroke-width="3" fill="none"/><path d="M64 62 Q71 59 78 62 M102 62 Q109 59 116 62" stroke="#1e1b18" stroke-width="2.5" fill="none"/><path d="M83 88 Q90 93 97 88" stroke="#be6b5c" stroke-width="2.6" fill="none"/></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 230"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs><ellipse cx="90" cy="216" rx="46" ry="9" fill="rgba(0,0,0,0.35)"/><rect x="60" y="182" width="22" height="30" rx="6" fill="#1e293b"/><rect x="98" y="182" width="22" height="30" rx="6" fill="#1e293b"/><ellipse cx="69" cy="213" rx="14" ry="6" fill="#0f172a"/><ellipse cx="111" cy="213" rx="14" ry="6" fill="#0f172a"/><path d="M40 124 C36 102,144 102,140 124 L146 184 C146 193,34 193,34 184 Z" fill="url(#g1)" stroke="#0f172a" stroke-width="2.5"/><path d="M76 122 L90 144 L104 122" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><ellipse cx="38" cy="158" rx="9" ry="12" fill="#f6cfb2"/><ellipse cx="142" cy="158" rx="9" ry="12" fill="#f6cfb2"/><ellipse cx="90" cy="68" rx="42" ry="42" fill="#f6cfb2"/><path d="M44 64 C44 26,64 14,90 14 C116 14,136 26,136 64" fill="none" stroke="#38bdf8" stroke-width="7" stroke-linecap="round"/><rect x="34" y="54" width="14" height="28" rx="7" fill="#6366f1"/><rect x="132" y="54" width="14" height="28" rx="7" fill="#6366f1"/><path d="M48 50 C48 20,66 16,90 16 C114 16,132 20,132 50 C122 36,108 32,90 32 C72 32,58 36,48 50 Z" fill="#1e1b4b"/><rect x="57" y="55" width="28" height="16" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><rect x="95" y="55" width="28" height="16" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><line x1="85" y1="62" x2="95" y2="62" stroke="#38bdf8" stroke-width="2.5"/><path d="M80 86 Q90 95 100 86" stroke="#be6b5c" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
     return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
   }
 
@@ -1517,7 +1567,8 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     renderChrome();
   }
 
-  function startRoamingGuide() {
+  function startRoamingGuide(autoVoice = false) {
+    roamState.voice = Boolean(autoVoice);
     state.roamGuide = true; renderChrome();
     if (document.getElementById("sb-roam-root")) return;
 
@@ -1526,15 +1577,15 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     root.style.transform = `translate3d(${roamState.lastX}px, 160px, 0)`;
     root.innerHTML = `
       <div class="sb-bubble">
-        <div class="sb-b-title"><span id="sbGTitle">🎖️ Tour Guide</span><button class="btn-icon" id="sbGClose">✕</button></div>
+        <div class="sb-b-title"><span id="sbGTitle">🎙️ Focus Coach</span><button class="btn-icon" id="sbGClose">✕</button></div>
         <div class="sb-b-text" id="sbGText"></div>
         <div class="sb-dots" id="sbDots"></div>
         <div class="sb-b-ctrls">
           <button class="pill-btn" style="padding:4px 9px;font-size:11px" id="sbGPrev">◀</button>
           <button class="pill-accent" style="padding:4px 10px;font-size:11px" id="sbGAuto">⏸ Auto</button>
           <button class="pill-btn" style="padding:4px 9px;font-size:11px" id="sbGNext">Next ▶</button>
-          <button class="pill-btn" style="padding:4px 9px;font-size:11px" id="sbGVoice">🔇</button>
-          <label class="pill-btn" style="padding:4px 8px;font-size:11px;cursor:pointer;" title="Upload kim.jpg">📸<input type="file" id="sbGPhoto" accept="image/*" style="display:none"/></label>
+          <button class="pill-btn" style="padding:4px 9px;font-size:11px" id="sbGVoice">${roamState.voice ? "🔊" : "🔇"}</button>
+          <label class="pill-btn" style="padding:4px 8px;font-size:11px;cursor:pointer;" title="Upload custom guide image">📸<input type="file" id="sbGPhoto" accept="image/*" style="display:none"/></label>
         </div>
       </div>
       <div class="sb-actor" id="sbActor"><img class="sb-kim-img" id="sbKimImg" alt="Guide"/><div class="sb-stick"></div></div>
@@ -1552,14 +1603,15 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     document.getElementById("sbGPhoto").onchange = (e) => {
       const f = e.target.files[0]; if (!f) return;
       const rd = new FileReader();
-      rd.onload = () => { try { localStorage.setItem(GUIDE_IMG_KEY, rd.result); } catch {} applyTransparentSticker(rd.result, imgEl); toast("📸 Photo updated!"); };
+      rd.onload = () => { try { localStorage.setItem(GUIDE_IMG_KEY, rd.result); } catch {} applyTransparentSticker(rd.result, imgEl); toast("📸 Custom guide photo set!"); };
       rd.readAsDataURL(f);
     };
 
     const speak = (txt) => {
       if (!roamState.voice || !("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(txt); u.volume = 1; u.rate = 1.02; u.pitch = 0.92;
+      const u = new SpeechSynthesisUtterance(txt.replace(/[^\w\s.,!?'-]/g, ""));
+      u.volume = 1; u.rate = 1.05; u.pitch = 1.0;
       window.speechSynthesis.speak(u);
     };
 
@@ -1569,10 +1621,10 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       if (state.page !== spot.page) { state.page = spot.page; render(); }
       document.querySelectorAll(".sb-spotlight").forEach((el) => el.classList.remove("sb-spotlight"));
       dotsBox.querySelectorAll(".sb-dot").forEach((d, i) => d.classList.toggle("active", i === roamState.idx));
-      document.getElementById("sbGTitle").textContent = "🎖️ " + spot.title;
+      document.getElementById("sbGTitle").textContent = "🎙️ " + spot.title;
       if (roamState.typeTimer) clearInterval(roamState.typeTimer);
       const tBox = document.getElementById("sbGText"); let c = 0;
-      roamState.typeTimer = setInterval(() => { c += 3; tBox.textContent = spot.text.slice(0, c); if (c >= spot.text.length) clearInterval(roamState.typeTimer); }, 16);
+      roamState.typeTimer = setInterval(() => { c += 3; tBox.textContent = spot.text.slice(0, c); if (c >= spot.text.length) clearInterval(roamState.typeTimer); }, 15);
       speak(spot.text);
 
       requestAnimationFrame(() => {
@@ -1608,11 +1660,68 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     document.getElementById("sbGVoice").onclick = function () { roamState.voice = !roamState.voice; this.textContent = roamState.voice ? "🔊" : "🔇"; if (roamState.voice) speak(ROAM_SPOTS[roamState.idx].text); else window.speechSynthesis?.cancel(); };
 
     goSpot(0);
-    roamState.timer = setInterval(() => { if (roamState.auto && state.roamGuide) goSpot(roamState.idx + 1); }, 6200);
+    roamState.timer = setInterval(() => { if (roamState.auto && state.roamGuide) goSpot(roamState.idx + 1); }, 5600);
   }
 
   function toggleRoamingGuide() {
-    if (state.roamGuide) stopRoamingGuide(); else startRoamingGuide();
+    if (state.roamGuide) stopRoamingGuide(); else startRoamingGuide(true);
+  }
+
+  // Full-Page 2-Step Welcome -> Intro + Guide/Skip -> Cinematic Opening Animation
+  function showWelcomeOverlay(force = false) {
+    if (!force && localStorage.getItem(ONBOARD_KEY)) return;
+    const overlay = document.getElementById("welcomeOverlay");
+    const card = document.getElementById("welcomeCard");
+    if (!overlay || !card) return;
+    overlay.classList.remove("hidden", "warp-out");
+
+    const launchSite = (withGuide) => {
+      localStorage.setItem(ONBOARD_KEY, "1");
+      overlay.classList.add("warp-out");
+      document.body.classList.remove("site-reveal");
+      void document.body.offsetWidth;
+      document.body.classList.add("site-reveal");
+      fireConfetti();
+      setTimeout(() => {
+        overlay.classList.add("hidden");
+        overlay.classList.remove("warp-out");
+        if (withGuide) startRoamingGuide(true);
+      }, 680);
+    };
+
+    const drawStep1 = () => {
+      const uname = data.user?.name ? `, ${esc(data.user.name)}` : "";
+      card.innerHTML = `
+        <div class="welcome-pill">✨ NEXT-GEN STUDY OS</div>
+        <h1 class="welcome-title">Yo${uname}, welcome to StudyBuddy.</h1>
+        <p class="welcome-sub">No clutter, no overwhelm—just pure momentum, sleek dark/light vibes, and smart tools built to help you crush your semester.</p>
+        <div class="welcome-actions">
+          <button class="btn-primary" id="welNextBtn" style="padding:13px 32px;font-size:15px;">Next →</button>
+        </div>
+      `;
+      document.getElementById("welNextBtn").onclick = drawStep2;
+    };
+
+    const drawStep2 = () => {
+      card.innerHTML = `
+        <div class="welcome-pill">⚡ 10-SECOND INTRO</div>
+        <h1 class="welcome-title" style="font-size:clamp(26px,4vw,38px);">Everything you need in one place.</h1>
+        <div class="welcome-mini-grid">
+          <div class="welcome-mini"><b>🎧 Focus & Beats</b><span>25m/50m sprints, rain audio & XP leveling.</span></div>
+          <div class="welcome-mini"><b>🃏 Smart Notes Lab</b><span>Instant summaries, mind maps, 3D cards & mocks.</span></div>
+          <div class="welcome-mini"><b>🧠 AI & Study Room</b><span>Feynman mode + live synced timer with friends.</span></div>
+        </div>
+        <p class="welcome-sub" style="margin-top:4px;">Want a quick voice-guided tour through every feature, or jump straight in?</p>
+        <div class="welcome-actions">
+          <button class="btn-primary" id="welGuideBtn" style="padding:13px 26px;font-size:14.5px;">🎙️ Open with Guide</button>
+          <button class="btn-soft" id="welSkipBtn" style="padding:13px 24px;font-size:14.5px;background:rgba(255,255,255,0.08);color:#fff;">Skip →</button>
+        </div>
+      `;
+      document.getElementById("welGuideBtn").onclick = () => launchSite(true);
+      document.getElementById("welSkipBtn").onclick = () => launchSite(false);
+    };
+
+    drawStep1();
   }
 
   // ---------------- Global Listeners & Render ----------------
@@ -1621,6 +1730,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   document.getElementById("openCustomizeBtn").onclick = openCustomizeDrawer;
   document.getElementById("openAuthBtn").onclick = openAuthModal;
   document.getElementById("toggleGuideBtn").onclick = toggleRoamingGuide;
+  initTopSearch();
 
   const scratchModal = document.getElementById("scratchModal"), scratchTa = document.getElementById("scratchTextarea");
   scratchTa.value = data.scratchpad;
@@ -1629,7 +1739,12 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   scratchTa.oninput = () => { data.scratchpad = scratchTa.value; persist(); };
 
   window.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCommandPalette(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      const topInp = document.getElementById("topSearchInput");
+      if (topInp) { window.scrollTo({ top: 0, behavior: "smooth" }); topInp.focus(); }
+      else openCommandPalette();
+    }
   });
 
   function render() {
@@ -1648,4 +1763,5 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   }
 
   render();
+  showWelcomeOverlay(false);
 })();
