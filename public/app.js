@@ -308,13 +308,31 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   }
 
   function makeFlashcards(text) {
-    const sents = text.replace(/\r/g, "").split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+    const sents = text.replace(/\r/g, "").split(/(?<=[.!?])\s+|\n+/).map((s) => s.replace(/^\s*(?:[•\-\*]|\d+[\.\)])\s+/, "").trim()).filter(Boolean);
     const cards = [];
+    const seen = new Set();
+    const pushCard = (front, back) => {
+      const k = front.toLowerCase().slice(0, 40);
+      if (seen.has(k) || back.length < 10) return;
+      seen.add(k);
+      cards.push({ front, back });
+    };
     for (const s of sents) {
-      const m = s.match(/^([A-Z][^:.]{2,42}?)\s+(?:is|are|means|refers to|occurs when|uses)\s+(.{12,})$/i);
-      if (m) { cards.push({ front: `What is ${m[1].trim()}?`, back: s }); continue; }
-      const colon = s.match(/^([^:]{3,40}):\s*(.{12,})$/);
-      if (colon) cards.push({ front: colon[1].trim(), back: colon[2].trim() });
+      const m = s.match(/^([A-Z][^:.]{2,46}?)\s+(?:is|are|means|refers to|occurs when|uses|consists of)\s+(.{10,})$/i);
+      if (m) { pushCard(`What is ${m[1].trim()}?`, s); continue; }
+      const colon = s.match(/^([^:]{3,46}):\s*(.{10,})$/);
+      if (colon) { pushCard(colon[1].trim(), colon[2].trim()); continue; }
+      const dash = s.match(/^([A-Za-z0-9][^—\-]{2,40}?)\s+[—\-]\s+(.{12,})$/);
+      if (dash) { pushCard(dash[1].trim(), dash[2].trim()); }
+    }
+    if (cards.length < 4) {
+      const kws = extractKeywords(text, 12);
+      for (const s of sents) {
+        if (cards.length >= 8) break;
+        if (s.split(" ").length < 7) continue;
+        const hit = kws.find((k) => new RegExp(`\\b${k}\\b`, "i").test(s));
+        if (hit) pushCard(`Explain "${hit}"`, s);
+      }
     }
     return cards;
   }
@@ -1271,6 +1289,199 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     requestAnimationFrame(loop);
   }
 
+  // ---------------- Multi-Format Smart File Reader (PDF / Word / Image / Text + AI / OCR) ----------------
+  const _extCache = {};
+  function loadExtScript(src) {
+    if (_extCache[src]) return _extCache[src];
+    _extCache[src] = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src; s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => { delete _extCache[src]; reject(new Error("Failed to load reader library: " + src)); };
+      document.head.appendChild(s);
+    });
+    return _extCache[src];
+  }
+
+  function cleanExtractedText(raw) {
+    return String(raw || "")
+      .replace(/\r\n?/g, "\n")
+      .replace(/([a-zA-Z])-\n([a-zA-Z])/g, "$1$2")
+      .split("\n")
+      .filter((ln) => !/^\s*(?:page\s+\d+(?:\s+of\s+\d+)?|\d{1,4})\s*$/i.test(ln))
+      .reduce((acc, ln) => {
+        const t = ln.trim();
+        if (!t) { acc.push(""); return acc; }
+        const prev = acc[acc.length - 1];
+        const isList = /^(?:[•\-\*]|\d+[\.\)]|[A-Z][A-Za-z0-9\s]{1,34}:)/.test(t);
+        if (prev && !isList && !/[.!?:\)]$/.test(prev)) acc[acc.length - 1] = prev + " " + t;
+        else acc.push(t);
+        return acc;
+      }, [])
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
+  async function tryAiCall(payload) {
+    const order = payload.imageBase64
+      ? (state.apiKeys.claude && !state.apiKeys.gemini ? ["claude", "gemini"] : ["gemini", "claude"])
+      : [state.aiProvider !== "offline" ? state.aiProvider : "gemini", "groq", "claude"];
+    for (const prov of [...new Set(order)]) {
+      try {
+        const r = await fetch("/api/ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload, provider: prov, apiKey: state.apiKeys[prov] || "" }),
+        });
+        const out = await r.json();
+        if (r.ok && out.text) return out.text.trim();
+      } catch {}
+    }
+    return null;
+  }
+
+  async function polishWithAiIfAvailable(rawText, setStatus) {
+    const cleaned = cleanExtractedText(rawText);
+    if (!cleaned || cleaned.length < 30) return cleaned;
+    setStatus("🧠 Structuring study notes…");
+    const aiText = await tryAiCall({
+      prompt: `Clean and organize these study notes cleanly for flashcards, summaries, and quizzes. Fix any OCR/PDF errors, keep all facts and formulas, and write clear "Term: definition" or "X is Y" lines:\n\n${cleaned.slice(0, 12000)}`,
+      systemOverride: "You clean raw document/OCR text into accurate, structured student notes without adding fluff.",
+    });
+    return aiText || cleaned;
+  }
+
+  function compressDataUrl(dataUrl, maxDim = 1800) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const cvs = document.createElement("canvas");
+        cvs.width = Math.max(1, Math.round(img.width * scale));
+        cvs.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = cvs.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, cvs.width, cvs.height);
+        ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
+        resolve(cvs.toDataURL("image/jpeg", 0.88).split(",")[1]);
+      };
+      img.onerror = () => resolve(dataUrl.split(",")[1] || "");
+      img.src = dataUrl;
+    });
+  }
+
+  async function ocrOffline(source, setStatus) {
+    setStatus("🔎 Loading offline OCR engine…");
+    await loadExtScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
+    const res = await window.Tesseract.recognize(source, "eng", {
+      logger: (m) => {
+        if (m.status === "recognizing text") setStatus(`🔎 Reading text (OCR ${Math.round((m.progress || 0) * 100)}%)…`);
+      },
+    });
+    return res?.data?.text || "";
+  }
+
+  async function readImageSmart(fileOrDataUrl, setStatus) {
+    const dataUrl = typeof fileOrDataUrl === "string"
+      ? fileOrDataUrl
+      : await new Promise((res) => { const rd = new FileReader(); rd.onload = () => res(rd.result); rd.readAsDataURL(fileOrDataUrl); });
+    setStatus("🤖 Reading image with AI Vision…");
+    const b64 = await compressDataUrl(dataUrl);
+    const aiText = await tryAiCall({ imageBase64: b64, imageMime: "image/jpeg" });
+    if (aiText) return aiText;
+    return await ocrOffline(dataUrl, setStatus);
+  }
+
+  async function extractPdfSmart(file, setStatus) {
+    setStatus("📕 Loading PDF reader…");
+    await loadExtScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const buf = await file.arrayBuffer();
+    const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+    const total = Math.min(pdf.numPages, 35);
+    const pageTexts = [];
+    let scannedPages = 0;
+
+    for (let p = 1; p <= total; p++) {
+      setStatus(`📕 Reading PDF page ${p}/${total}…`);
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      const lines = {};
+      for (const item of tc.items || []) {
+        const y = Math.round((item.transform?.[5] || 0) / 4) * 4;
+        if (!lines[y]) lines[y] = [];
+        lines[y].push({ x: item.transform?.[4] || 0, str: item.str || "" });
+      }
+      const txt = Object.keys(lines)
+        .sort((a, b) => Number(b) - Number(a))
+        .map((y) => lines[y].sort((a, b) => a.x - b.x).map((i) => i.str).join(" ").replace(/\s+/g, " ").trim())
+        .filter(Boolean)
+        .join("\n");
+
+      if (txt.replace(/\s+/g, "").length >= 25) {
+        pageTexts.push(txt);
+      } else {
+        scannedPages++;
+        if (scannedPages <= 8) {
+          setStatus(`🖼️ Scanning image page ${p}/${total}…`);
+          const vp = page.getViewport({ scale: 2.0 });
+          const cvs = document.createElement("canvas");
+          cvs.width = vp.width; cvs.height = vp.height;
+          await page.render({ canvasContext: cvs.getContext("2d"), viewport: vp }).promise;
+          const imgTxt = await readImageSmart(cvs.toDataURL("image/jpeg", 0.9), setStatus);
+          if (imgTxt.trim()) pageTexts.push(imgTxt.trim());
+        }
+      }
+    }
+
+    let combined = pageTexts.join("\n\n");
+    if (!combined.trim() && file.size <= 3.5 * 1024 * 1024) {
+      setStatus("🤖 Sending PDF directly to AI…");
+      const b64 = await new Promise((res) => { const rd = new FileReader(); rd.onload = () => res(rd.result.split(",")[1]); rd.readAsDataURL(file); });
+      const aiPdf = await tryAiCall({ imageBase64: b64, imageMime: "application/pdf" });
+      if (aiPdf) combined = aiPdf;
+    }
+    return await polishWithAiIfAvailable(combined, setStatus);
+  }
+
+  async function extractAnyFile(file, setStatus) {
+    const name = file.name.toLowerCase();
+    const type = (file.type || "").toLowerCase();
+
+    if (type.startsWith("image/") || /\.(png|jpe?g|webp|bmp|gif|tiff?)$/.test(name)) {
+      return cleanExtractedText(await readImageSmart(file, setStatus));
+    }
+    if (type === "application/pdf" || /\.pdf$/.test(name)) {
+      return await extractPdfSmart(file, setStatus);
+    }
+    if (/\.docx$/.test(name) || type.includes("wordprocessingml")) {
+      setStatus("📘 Reading Word (.docx) document…");
+      await loadExtScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js");
+      const res = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+      return await polishWithAiIfAvailable(res.value || "", setStatus);
+    }
+    if (/\.doc$/.test(name) || type === "application/msword") {
+      setStatus("📘 Extracting legacy Word (.doc) text…");
+      const raw = new TextDecoder("utf-8", { fatal: false }).decode(await file.arrayBuffer());
+      const runs = raw.match(/[A-Za-z0-9][A-Za-z0-9 ,.;:()'"\-/\n]{12,}/g) || [];
+      return await polishWithAiIfAvailable(runs.join("\n"), setStatus);
+    }
+    if (/\.rtf$/.test(name)) {
+      const rtf = await file.text();
+      const plain = rtf.replace(/\\par[d]?/g, "\n").replace(/\{\*?\\[^}]+\}|\\[a-z]+\d*\s?|[{}]/g, "");
+      return await polishWithAiIfAvailable(plain, setStatus);
+    }
+    if (/\.html?$/.test(name)) {
+      const doc = new DOMParser().parseFromString(await file.text(), "text/html");
+      return cleanExtractedText(doc.body?.innerText || doc.body?.textContent || "");
+    }
+    setStatus("📄 Reading text file…");
+    return cleanExtractedText(await file.text());
+  }
+
+  // ---------------- Page 4: Smart Notes Studio ----------------
   function renderNotes(root) {
     const nbNames = ["(Unsaved scratchpad)", ...Object.keys(data.notebooks).sort()];
     const tools = [
@@ -1337,11 +1548,24 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
           <button class="btn-primary-sm" id="nbSaveBtn">💾 Save Notebook</button>
         </div>
         <div class="grid-2" style="margin-top:10px;">
-          <div><label style="font-size:12px;color:var(--muted);font-weight:700;">📄 Upload TXT / MD or Photo OCR</label><input type="file" id="noteFileUp" accept=".txt,.md,.png,.jpg,.jpeg" class="input-dark" style="margin-top:4px;"/></div>
+          <div>
+            <label style="font-size:12px;color:var(--muted);font-weight:700;">📎 Upload PDF, Word, Image, or Text (All Formats · AI + OCR)</label>
+            <label class="dropzone" id="noteDropZone">
+              <span id="noteReadStatus" style="font-size:12.5px;color:var(--muted);font-weight:600;">Drop PDF / DOCX / Photo / TXT or click to browse…</span>
+              <span class="pill-btn" style="padding:4px 10px;">Browse</span>
+              <input type="file" id="noteFileUp" accept=".pdf,.doc,.docx,.txt,.md,.rtf,.csv,.tsv,.json,.html,.htm,.log,.png,.jpg,.jpeg,.webp,.bmp,.gif,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*,text/*" style="display:none;"/>
+            </label>
+          </div>
           <div><label style="font-size:12px;color:var(--muted);font-weight:700;">🎬 Import YouTube Captions</label><div style="display:flex;gap:6px;margin-top:4px;"><input id="ytUrlInp" class="input-dark" placeholder="https://youtube.com/watch?v=..."/><button class="btn-soft" id="ytFetchBtn">⬇ Fetch</button></div></div>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;"><button class="btn-soft" id="loadSampleBtn">⚡ Use Sample OS Notes</button><span style="font-size:12px;color:var(--muted);">${words} words</span></div>
-        <textarea id="notesTextarea" rows="6" placeholder="Paste your lecture notes here…">${esc(notes)}</textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-soft" id="loadSampleBtn">⚡ Sample Notes</button>
+            <button class="btn-primary-sm" id="aiPolishBtn" title="Clean up notes & generate crisp definitions for flashcards/summary">✨ AI Polish & Structure</button>
+          </div>
+          <span style="font-size:12px;color:var(--muted);">${words} words · ${makeFlashcards(notes).length} flashcards ready</span>
+        </div>
+        <textarea id="notesTextarea" rows="6" placeholder="Paste lecture notes or upload any PDF / Word / Photo / TXT above…">${esc(notes)}</textarea>
       </div>
 
       <div class="section-title">🚀 Study Tools</div>
@@ -1353,24 +1577,55 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
 
     document.getElementById("nbSelect").onchange = (e) => { state.activeNotebook = e.target.value; if (data.notebooks[state.activeNotebook]) state.notesText = data.notebooks[state.activeNotebook]; render(); };
     document.getElementById("nbSaveBtn").onclick = () => { const name = document.getElementById("nbSaveName").value.trim(); if (!name) return toast("Enter a notebook name."); data.notebooks[name] = state.notesText; state.activeNotebook = name; persist(); toast(`Saved "${name}"!`); render(); };
-    document.getElementById("loadSampleBtn").onclick = () => { state.notesText = SAMPLE_NOTES; state.quiz = null; render(); };
+    document.getElementById("loadSampleBtn").onclick = () => { state.notesText = SAMPLE_NOTES; state.quiz = null; state.fcIdx = 0; state.fcFlip = false; render(); };
     document.getElementById("notesTextarea").oninput = (e) => { state.notesText = e.target.value; };
+    document.getElementById("aiPolishBtn").onclick = async () => {
+      if (!state.notesText.trim()) return toast("Add or upload notes first!");
+      const btn = document.getElementById("aiPolishBtn");
+      btn.disabled = true; btn.textContent = "🧠 Polishing…";
+      state.notesText = await polishWithAiIfAvailable(state.notesText, (msg) => { btn.textContent = msg; });
+      state.quiz = null; state.fcIdx = 0; state.fcFlip = false;
+      toast(`✨ Polished! ${makeFlashcards(state.notesText).length} flashcards & summary ready.`);
+      render();
+    };
     document.getElementById("ytFetchBtn").onclick = async () => {
       const url = document.getElementById("ytUrlInp").value.trim(); if (!url) return toast("Paste a YouTube URL.");
       toast("Fetching captions…"); const r = await fetch(`/api/youtube?url=${encodeURIComponent(url)}`); const res = await r.json();
-      if (!r.ok) return toast("❌ " + (res.error || "Failed")); state.notesText = res.transcript; toast("🎬 Imported transcript!"); render();
+      if (!r.ok) return toast("❌ " + (res.error || "Failed")); state.notesText = res.transcript; state.quiz = null; toast("🎬 Imported transcript!"); render();
     };
-    document.getElementById("noteFileUp").onchange = async (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      if (/\.(txt|md)$/i.test(f.name)) { state.notesText = await f.text(); toast("Loaded file!"); render(); }
-      else {
-        const key = state.apiKeys.gemini || state.apiKeys.claude, prov = state.apiKeys.gemini ? "gemini" : "claude";
-        if (!key) return toast("Add a free Gemini key in AI Tutor first for Photo OCR!");
-        const b64 = await new Promise((res) => { const rd = new FileReader(); rd.onload = () => res(rd.result.split(",")[1]); rd.readAsDataURL(f); });
-        toast("Reading photo…");
-        const out = await (await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: prov, apiKey: key, imageBase64: b64, imageMime: f.type || "image/jpeg" }) })).json();
-        if (out.text) { state.notesText = out.text; toast("📷 Photo transcribed!"); render(); } else toast("❌ " + (out.error || "OCR failed"));
+
+    const handleFileUpload = async (f) => {
+      if (!f) return;
+      const stEl = document.getElementById("noteReadStatus");
+      const setStatus = (msg) => { if (stEl) stEl.textContent = msg; };
+      try {
+        const text = await extractAnyFile(f, setStatus);
+        if (!text || !text.trim()) {
+          setStatus("⚠️ Could not find readable text in this file.");
+          return toast("⚠️ No readable text found in file.");
+        }
+        state.notesText = text;
+        state.quiz = null;
+        state.fcIdx = 0;
+        state.fcFlip = false;
+        const wc = text.trim().split(/\s+/).length;
+        const fcCount = makeFlashcards(text).length;
+        toast(`✅ Read ${f.name}: ${wc} words · ${fcCount} flashcards ready!`);
+        render();
+      } catch (err) {
+        setStatus("❌ Failed to read file");
+        toast("❌ " + (err?.message || "Could not read file."));
       }
+    };
+
+    const fileInput = document.getElementById("noteFileUp");
+    const dropZone = document.getElementById("noteDropZone");
+    fileInput.onchange = (e) => handleFileUpload(e.target.files[0]);
+    dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add("dragover"); };
+    dropZone.ondragleave = () => dropZone.classList.remove("dragover");
+    dropZone.ondrop = (e) => {
+      e.preventDefault(); dropZone.classList.remove("dragover");
+      if (e.dataTransfer?.files?.[0]) handleFileUpload(e.dataTransfer.files[0]);
     };
     root.querySelectorAll("[data-st]").forEach((b) => { b.onclick = () => { state.notesTab = b.dataset.st; render(); }; });
     if (state.notesTab === "map" && words >= 30) drawConceptMapCanvas(extractKeywords(notes, 10));

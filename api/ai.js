@@ -18,6 +18,10 @@ module.exports = async (req, res) => {
       imageMime = "image/jpeg",
     } = body;
 
+    const visionPrompt =
+      prompt ||
+      "Extract and organize ALL study content from this image or document with 100% accuracy. Fix broken line wraps, preserve formulas and headings, and format key definitions clearly as 'Term: definition' or complete 'X is Y' sentences so summaries and flashcards work cleanly. Do not add commentary.";
+
     const systemText =
       systemOverride ||
       `You are StudyBuddy, a concise, accurate study tutor. Ground your answers in the student's notes below when relevant.\n\nSTUDENT NOTES:\n${String(notes).slice(0, 14000)}`;
@@ -40,7 +44,7 @@ module.exports = async (req, res) => {
           role: "user",
           parts: [
             { inline_data: { mime_type: imageMime, data: imageBase64 } },
-            { text: prompt || "Transcribe all readable study notes, headings, and formulas cleanly." },
+            { text: visionPrompt },
           ],
         });
       }
@@ -109,8 +113,10 @@ module.exports = async (req, res) => {
         messages.push({
           role: "user",
           content: [
-            { type: "image", source: { type: "base64", media_type: imageMime, data: imageBase64 } },
-            { type: "text", text: prompt || "Transcribe all readable study notes, headings, and formulas cleanly." },
+            imageMime === "application/pdf"
+              ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: imageBase64 } }
+              : { type: "image", source: { type: "base64", media_type: imageMime, data: imageBase64 } },
+            { type: "text", text: visionPrompt },
           ],
         });
       }
