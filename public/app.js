@@ -2559,34 +2559,53 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     const overlay = document.getElementById("welcomeOverlay");
     if (!overlay) return;
     document.body.classList.add("splash-active");
-    overlay.classList.remove("hidden", "warp-out");
+    overlay.classList.remove("hidden", "warp-out", "launch-a");
     overlay.innerHTML = `
       <div class="astrivo-stage">
         <div class="astro-ring astro-ring-1"></div>
         <div class="astro-ring astro-ring-2"></div>
         <div class="astro-ring astro-ring-3"></div>
-        <img src="/astrivo-logo.jpg" alt="${APP_NAME}" class="splash-logo-img" />
+        <div class="splash-logo-wrap">
+          <img src="/astrivo-logo.jpg" alt="${APP_NAME}" class="splash-logo-img" />
+          <div class="splash-fly-a" aria-hidden="true">
+            <svg viewBox="0 0 100 100">
+              <defs>
+                <linearGradient id="flyAGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#38bdf8"/>
+                  <stop offset="60%" stop-color="#6366f1"/>
+                  <stop offset="100%" stop-color="#a855f7"/>
+                </linearGradient>
+              </defs>
+              <polygon points="50,8 86,86 64,86 50,52 36,86 14,86" fill="url(#flyAGrad)" stroke="#e0f2fe" stroke-width="2"/>
+              <polygon points="50,56 62,84 38,84" fill="#ffffff"/>
+            </svg>
+            <div class="splash-a-trail"></div>
+          </div>
+        </div>
         <div class="astrivo-hero-word">${APP_NAME.toUpperCase()}</div>
         <div class="astrivo-sub-word">YOUR STUDY UNIVERSE</div>
       </div>
     `;
-    const delay = data.prefs.fx ? 1850 : 350;
+    const delay = data.prefs.fx ? 1650 : 300;
     setTimeout(() => {
-      document.body.classList.remove("splash-active", "site-reveal");
-      void document.body.offsetWidth;
-      document.body.classList.add("site-reveal");
-      overlay.classList.add("warp-out");
+      overlay.classList.add("launch-a");
       setTimeout(() => {
-        overlay.classList.add("hidden");
-        overlay.classList.remove("warp-out");
-        overlay.innerHTML = `<div class="welcome-card" id="welcomeCard"></div>`;
+        document.body.classList.remove("splash-active", "site-reveal");
+        void document.body.offsetWidth;
+        document.body.classList.add("site-reveal");
+        overlay.classList.add("warp-out");
         setTimeout(() => {
-          document.body.classList.remove("site-reveal");
-          playBellChime();
-          fireConfetti();
-          if (withGuide) startRoamingGuide(true);
-        }, 280);
-      }, 640);
+          overlay.classList.add("hidden");
+          overlay.classList.remove("warp-out", "launch-a");
+          overlay.innerHTML = `<div class="welcome-card" id="welcomeCard"></div>`;
+          setTimeout(() => {
+            document.body.classList.remove("site-reveal");
+            playBellChime();
+            fireConfetti();
+            if (withGuide) startRoamingGuide(true);
+          }, 260);
+        }, 620);
+      }, data.prefs.fx ? 360 : 50);
     }, delay);
   }
 

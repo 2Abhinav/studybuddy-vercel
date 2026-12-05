@@ -102,13 +102,6 @@ body[data-mode="light"] .bg-orb { opacity: 0.2; }
 }
 .brand-logo-img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 11px; }
 .welcome-logo-img { width: 100%; height: 100%; object-fit: cover; border-radius: 16px; display: block; }
-.splash-logo-img {
-  position: relative; z-index: 2; width: 96px; height: 96px; object-fit: cover; border-radius: 24px;
-  border: 2px solid color-mix(in srgb, var(--s) 65%, transparent);
-  box-shadow: 0 0 42px color-mix(in srgb, var(--s) 55%, transparent);
-  margin-bottom: 18px; will-change: transform, opacity;
-  animation: splashLogoIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
 @keyframes splashLogoIn {
   from { opacity: 0; transform: translate3d(0, 22px, 0) scale3d(0.6, 0.6, 1); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
@@ -140,6 +133,47 @@ body[data-mode="light"] .bg-orb { opacity: 0.2; }
 .astro-ring-2::after { content: "●"; position: absolute; bottom: -7px; right: 28%; color: var(--a); font-size: 12px; }
 .astro-ring-3 { width: 520px; height: 520px; border-style: dotted; border-color: color-mix(in srgb, var(--p) 30%, transparent); animation: orbitSpin 10s linear infinite, astroPulse 1.6s ease-out 0.18s both; }
 .astro-ring-3::after { content: "✦"; position: absolute; top: 22%; left: -6px; color: #fff; font-size: 13px; }
+.splash-logo-wrap {
+  position: relative; z-index: 4; width: 98px; height: 98px; margin-bottom: 18px;
+  display: flex; align-items: center; justify-content: center;
+}
+.splash-logo-img {
+  width: 98px; height: 98px; object-fit: cover; border-radius: 24px;
+  border: 2px solid color-mix(in srgb, var(--s) 65%, transparent);
+  box-shadow: 0 0 42px color-mix(in srgb, var(--s) 55%, transparent);
+  will-change: transform, opacity;
+  animation: splashLogoIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.splash-fly-a {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  pointer-events: none; z-index: 6; will-change: transform, opacity; opacity: 0;
+}
+.splash-fly-a svg { width: 58px; height: 58px; overflow: visible; }
+.splash-a-trail {
+  position: absolute; top: 76%; left: 50%; width: 10px; height: 90px; transform: translateX(-50%);
+  border-radius: 999px; opacity: 0;
+  background: linear-gradient(180deg, #ffffff, var(--s) 35%, var(--a) 72%, transparent);
+}
+.welcome-overlay.launch-a .splash-fly-a {
+  opacity: 1;
+  animation: astrivoAFlyUp 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.welcome-overlay.launch-a .splash-a-trail {
+  animation: trailStreak 0.65s ease-out forwards;
+}
+.welcome-overlay.launch-a .splash-logo-img {
+  opacity: 0.72; transform: scale3d(0.94, 0.94, 1); transition: opacity 0.25s ease, transform 0.25s ease;
+}
+@keyframes astrivoAFlyUp {
+  0% { opacity: 0.95; transform: translate3d(0, 2px, 0) scale3d(0.95, 0.95, 1); }
+  22% { opacity: 1; transform: translate3d(0, 8px, 0) scale3d(1.08, 0.9, 1); }
+  100% { opacity: 0; transform: translate3d(0, -68vh, 0) scale3d(1.55, 1.85, 1); }
+}
+@keyframes trailStreak {
+  0% { opacity: 0; transform: translateX(-50%) scaleY(0.2); }
+  30% { opacity: 0.95; transform: translateX(-50%) scaleY(1.2); }
+  100% { opacity: 0; transform: translateX(-50%) scaleY(2.2); }
+}
 .astrivo-hero-word {
   position: relative; z-index: 2; font-family: "Syne", var(--font-head);
   font-size: clamp(54px, 12vw, 122px); font-weight: 800; line-height: 1; letter-spacing: 0.08em;
