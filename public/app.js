@@ -1,5 +1,7 @@
-/* StudyBuddy · Flow Studio (Bento UI + 6 Themes + Customize Drawer + Smooth GPU Guide) */
+/* Astrivo · Flow Studio (Bento UI + 12 Themes + Nova AI + Smooth GPU Guide) */
 (() => {
+  const APP_NAME = "Astrivo";
+  const TUTOR_NAME = "Nova";
   const THEMES = {
     "Midnight Bento": { mode: "dark", bg: "#070a14", p: "#6366f1", s: "#38bdf8", a: "#a855f7" },
     "Aurora Mint": { mode: "dark", bg: "#04100f", p: "#10b981", s: "#2dd4bf", a: "#38bdf8" },
@@ -45,7 +47,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     { id: "planner", label: "🗓️ Planner" },
     { id: "timer", label: "⏱️ Focus Studio" },
     { id: "notes", label: "📝 Smart Notes" },
-    { id: "tutor", label: "🤖 AI Tutor" },
+    { id: "tutor", label: "🤖 Nova AI" },
     { id: "costudy", label: "👥 Study Room" },
   ];
 
@@ -168,7 +170,6 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
           bgfx: out.prefs.bgfx || "orbs",
           density: out.prefs.density || "cozy",
           accent: String(out.prefs.accent || ""),
-          brandName: String(out.prefs.brandName || "StudyBuddy"),
           showDock: out.prefs.showDock !== false,
           wallpaper: String(out.prefs.wallpaper || ""),
           wpBlur: Number(out.prefs.wpBlur ?? 8),
@@ -179,7 +180,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
           widgets: { metrics: true, countdown: true, habits: true, garden: true, quests: true, heatmap: true, wrapped: true, ...(out.prefs.widgets || {}) },
           widgetOrder: wOrder,
         }
-      : { font: "modern", radius: 20, fx: true, bgfx: "orbs", density: "cozy", accent: "", brandName: "StudyBuddy", showDock: true, wallpaper: "", wpBlur: 8, wpDim: 0.55, autoTheme: false, uiSounds: true, cardTilt: true, widgets: { metrics: true, countdown: true, habits: true, garden: true, quests: true, heatmap: true, wrapped: true }, widgetOrder: defOrder };
+      : { font: "modern", radius: 20, fx: true, bgfx: "orbs", density: "cozy", accent: "", showDock: true, wallpaper: "", wpBlur: 8, wpDim: 0.55, autoTheme: false, uiSounds: true, cardTilt: true, widgets: { metrics: true, countdown: true, habits: true, garden: true, quests: true, heatmap: true, wrapped: true }, widgetOrder: defOrder };
     out.user = out.user && typeof out.user === "object"
       ? {
           name: String(out.user.name || ""),
@@ -355,10 +356,9 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       }
     }
 
-    const appTitle = data.prefs.brandName || "StudyBuddy";
     const bt = document.querySelector(".brand-title");
-    if (bt) bt.textContent = appTitle;
-    document.title = `${appTitle} · Flow Studio`;
+    if (bt) bt.textContent = APP_NAME;
+    document.title = `${APP_NAME} · Flow Studio`;
   }
 
   // ---------------- Core Study Algorithms ----------------
@@ -658,13 +658,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         </div>
         <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">12 themes, wallpapers, bento widget layout, fonts & tactile FX.</p>
 
-        <b style="font-size:12px;color:var(--muted);">APP BRAND NAME</b>
-        <div style="display:flex;gap:8px;margin-top:6px;">
-          <input id="brandNameInp" class="input-dark" value="${esc(data.prefs.brandName || "StudyBuddy")}" placeholder="e.g. Sesh, Kairo, StudyBuddy"/>
-          <button class="btn-soft" id="brandResetBtn" title="Reset name">↺</button>
-        </div>
-
-        <div style="margin-top:16px;">
+        <div>
           <b style="font-size:12px;color:var(--muted);">12 COLOR THEMES (DARK & LIGHT)</b>
           <div class="theme-swatch-grid">
             ${Object.entries(THEMES).map(([name, th]) => `
@@ -756,8 +750,6 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         </div>
       `;
       document.getElementById("closeDrawerBtn").onclick = () => backdrop.classList.add("hidden");
-      document.getElementById("brandNameInp").oninput = (e) => { data.prefs.brandName = e.target.value.trim() || "StudyBuddy"; persist(); applyPreferences(); };
-      document.getElementById("brandResetBtn").onclick = () => { data.prefs.brandName = "StudyBuddy"; persist(); applyPreferences(); drawContent(); };
       panel.querySelectorAll("[data-th]").forEach((b) => { b.onclick = () => { data.theme = b.dataset.th; data.prefs.accent = ""; persist(); render(); drawContent(); }; });
       document.getElementById("autoThemeToggle").onchange = (e) => { data.prefs.autoTheme = e.target.checked; persist(); render(); drawContent(); };
       document.getElementById("accentColorPicker").oninput = (e) => { data.prefs.accent = e.target.value; persist(); applyPreferences(); };
@@ -932,10 +924,10 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     document.getElementById("authTestBtn").onclick = async () => {
       const email = document.getElementById("authEmail").value.trim(), name = document.getElementById("authName").value.trim() || "Bestie";
       if ("Notification" in window && Notification.permission !== "granted") await Notification.requestPermission().catch(() => {});
-      if ("Notification" in window && Notification.permission === "granted") new Notification("StudyBuddy", { body: `Hey ${name}, alerts are live! ⚡` });
+      if ("Notification" in window && Notification.permission === "granted") new Notification(APP_NAME, { body: `Hey ${name}, alerts are live! ⚡` });
       showVibePopup("🔔", "ALERTS ARE WORKING", email ? `Testing alert for ${email}` : "Browser notification fired!", "win");
       if (email) {
-        const r = await fetch("/api/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, name, subject: "StudyBuddy Test Alert ⚡", message: "Your StudyBuddy notifications are active!" }) });
+        const r = await fetch("/api/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, name, subject: `${APP_NAME} Test Alert ⚡`, message: `Your ${APP_NAME} notifications are active!` }) });
         const res = await r.json(); toast(res.sent ? `📧 Email sent to ${email}!` : res.message || "Alert fired!");
       }
     };
@@ -1019,7 +1011,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   function openCommandPalette() {
     const items = getFeatureItems();
     openModal(`
-      <div class="pop-head"><h3>✨ All StudyBuddy Features</h3><button class="btn-icon" id="cmdClose">✕</button></div>
+      <div class="pop-head"><h3>✨ All ${APP_NAME} Features</h3><button class="btn-icon" id="cmdClose">✕</button></div>
       <input type="text" id="cmdSearch" class="input-dark" placeholder="Filter or tap any tool below (no typing needed)…" autofocus/>
       <div id="cmdResults" class="grid-2" style="margin-top:10px;gap:8px;"></div>
     `);
@@ -1235,7 +1227,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       const ctx = cvs.getContext("2d"), th = THEMES[data.theme] || THEMES["Midnight Bento"];
       const gr = ctx.createLinearGradient(0, 0, 900, 520); gr.addColorStop(0, th.p); gr.addColorStop(1, "#070a14");
       ctx.fillStyle = gr; ctx.fillRect(0, 0, 900, 520);
-      ctx.fillStyle = "#fff"; ctx.font = "bold 44px sans-serif"; ctx.fillText(`${data.prefs.brandName || "StudyBuddy"} · Study Wrapped`, 50, 86);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 44px sans-serif"; ctx.fillText(`${APP_NAME} · Study Wrapped`, 50, 86);
       ctx.fillStyle = th.s; ctx.font = "bold 62px sans-serif"; ctx.fillText(`${w.totalHours} Hours Studied`, 50, 185);
       ctx.fillStyle = "#e2e8f0"; ctx.font = "28px sans-serif";
       ctx.fillText(`Top Subject: ${w.topSubject} (${w.topSubjectMins} min)`, 50, 270);
@@ -1727,10 +1719,10 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     });
     if (document.getElementById("exportIcsBtn")) {
       document.getElementById("exportIcsBtn").onclick = () => {
-        const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//StudyBuddy//EN"];
-        for (const t of pending) { const d = t.due.replace(/-/g, ""); lines.push("BEGIN:VEVENT", `UID:${t.id}@studybuddy`, `DTSTART:${d}T180000`, `DTEND:${d}T190000`, `SUMMARY:[${t.subject}] ${t.title}`, "END:VEVENT"); }
+        const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Astrivo//EN"];
+        for (const t of pending) { const d = t.due.replace(/-/g, ""); lines.push("BEGIN:VEVENT", `UID:${t.id}@astrivo`, `DTSTART:${d}T180000`, `DTEND:${d}T190000`, `SUMMARY:[${t.subject}] ${t.title}`, "END:VEVENT"); }
         lines.push("END:VCALENDAR");
-        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" })); a.download = "studybuddy_roadmap.ics"; a.click(); toast("Exported calendar (.ics)!");
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" })); a.download = "astrivo_roadmap.ics"; a.click(); toast("Exported calendar (.ics)!");
       };
     }
   }
@@ -2159,7 +2151,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       }
     } else if (state.notesTab === "quiz") {
       bodyHtml = `<div class="glass-panel"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;"><select id="qSpeed" class="input-dark" style="width:160px;"><option value="0">Untimed</option><option value="60">⏱️ 60s Speed Mode</option><option value="120">⏱️ 120s Exam Mode</option></select><button class="btn-primary" id="genQuizBtn">🎲 Generate Smart Quiz</button><span id="quizTimerBox" class="mono" style="font-weight:700;color:#f59e0b;"></span></div>${
-        state.quiz ? state.quiz.map((q, i) => `<div style="padding:10px 0;border-bottom:1px solid var(--border);"><div><b>Q${i + 1}.</b> ${esc(q.question)}</div><div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:7px;">${q.options.map((o) => `<label style="cursor:pointer;"><input type="radio" name="qz_${i}" value="${esc(o)}" ${state.quizAnswers[i] === o ? "checked" : ""} ${state.quizDone ? "disabled" : ""}/> ${esc(o)}</label>`).join("")}</div>${state.quizDone && state.quizAnswers[i] !== q.answer ? `<div style="color:#f43f5e;font-size:12.5px;margin-top:5px;">Answer: <b>${esc(q.answer)}</b> <button class="btn-soft" style="padding:2px 8px;font-size:11px;margin-left:6px;" data-askmiss="${i}">🤖 Ask Tutor</button></div>` : ""}</div>`).join("") + (!state.quizDone ? `<button class="btn-primary" id="submitQuizBtn" style="margin-top:12px;">Submit Answers</button>` : `<h3 style="color:#10b981;margin-top:10px;">Score: ${state.quiz.filter((q, i) => state.quizAnswers[i] === q.answer).length}/${state.quiz.length}</h3>`) : `<p style="color:var(--muted);font-size:13px;">Smart distractors built directly from your notes' domain terms.</p>`
+        state.quiz ? state.quiz.map((q, i) => `<div style="padding:10px 0;border-bottom:1px solid var(--border);"><div><b>Q${i + 1}.</b> ${esc(q.question)}</div><div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:7px;">${q.options.map((o) => `<label style="cursor:pointer;"><input type="radio" name="qz_${i}" value="${esc(o)}" ${state.quizAnswers[i] === o ? "checked" : ""} ${state.quizDone ? "disabled" : ""}/> ${esc(o)}</label>`).join("")}</div>${state.quizDone && state.quizAnswers[i] !== q.answer ? `<div style="color:#f43f5e;font-size:12.5px;margin-top:5px;">Answer: <b>${esc(q.answer)}</b> <button class="btn-soft" style="padding:2px 8px;font-size:11px;margin-left:6px;" data-askmiss="${i}">🤖 Ask ${TUTOR_NAME}</button></div>` : ""}</div>`).join("") + (!state.quizDone ? `<button class="btn-primary" id="submitQuizBtn" style="margin-top:12px;">Submit Answers</button>` : `<h3 style="color:#10b981;margin-top:10px;">Score: ${state.quiz.filter((q, i) => state.quizAnswers[i] === q.answer).length}/${state.quiz.length}</h3>`) : `<p style="color:var(--muted);font-size:13px;">Smart distractors built directly from your notes' domain terms.</p>`
       }</div>`;
     }
 
@@ -2308,25 +2300,25 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     }
   }
 
-  // ---------------- Page 5: AI & Feynman Tutor ----------------
+  // ---------------- Page 5: Nova AI & Feynman Tutor ----------------
   function renderTutor(root) {
     const nbChoices = [["active", "Active Smart Notes"], ["all", "All Saved Notebooks"], ...Object.keys(data.notebooks).map((k) => [`nb:${k}`, `Notebook: ${k}`])];
     state.tutorCtx = state.tutorCtx || "active"; state.tutorMode = state.tutorMode || "qa";
     root.innerHTML = `
-      <h2 style="margin-bottom:10px;">🤖 Ask the Tutor</h2>
+      <h2 style="margin-bottom:10px;">🤖 Ask ${TUTOR_NAME} (AI Tutor)</h2>
       <div class="glass-panel" id="tutorConfigTarget">
         <div class="grid-3">
-          <select id="tProv" class="input-dark"><option value="offline" ${state.aiProvider === "offline" ? "selected" : ""}>Offline (Smart Built-in)</option><option value="gemini" ${state.aiProvider === "gemini" ? "selected" : ""}>Google Gemini (Free API)</option><option value="groq" ${state.aiProvider === "groq" ? "selected" : ""}>Groq Llama 3.3 (Free API)</option><option value="claude" ${state.aiProvider === "claude" ? "selected" : ""}>Claude (Anthropic)</option></select>
-          <select id="tStyle" class="input-dark"><option value="qa" ${state.tutorMode === "qa" ? "selected" : ""}>💬 Q&A Tutor</option><option value="feynman" ${state.tutorMode === "feynman" ? "selected" : ""}>🧠 Feynman Mode (Teach Me)</option></select>
+          <select id="tProv" class="input-dark"><option value="offline" ${state.aiProvider === "offline" ? "selected" : ""}>${TUTOR_NAME} Offline (Built-in)</option><option value="gemini" ${state.aiProvider === "gemini" ? "selected" : ""}>${TUTOR_NAME} · Gemini (Free API)</option><option value="groq" ${state.aiProvider === "groq" ? "selected" : ""}>${TUTOR_NAME} · Groq Llama 3.3</option><option value="claude" ${state.aiProvider === "claude" ? "selected" : ""}>${TUTOR_NAME} · Claude</option></select>
+          <select id="tStyle" class="input-dark"><option value="qa" ${state.tutorMode === "qa" ? "selected" : ""}>💬 Q&A with ${TUTOR_NAME}</option><option value="feynman" ${state.tutorMode === "feynman" ? "selected" : ""}>🧠 Feynman Mode (Teach ${TUTOR_NAME})</option></select>
           <select id="tCtx" class="input-dark">${nbChoices.map(([v, l]) => `<option value="${esc(v)}" ${state.tutorCtx === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
         </div>
         ${state.aiProvider !== "offline" ? `<div style="margin-top:10px;"><input id="tApiKey" type="password" class="input-dark" value="${esc(state.apiKeys[state.aiProvider] || "")}" placeholder="Paste ${state.aiProvider.toUpperCase()} API key (${state.aiProvider === "gemini" ? "Free: aistudio.google.com/apikey" : state.aiProvider === "groq" ? "Free: console.groq.com/keys" : "Anthropic key"})"/></div>` : ""}
       </div>
       <div class="glass-panel" style="margin-top:12px;">
         <div id="chatLog" style="display:flex;flex-direction:column;gap:10px;max-height:360px;overflow-y:auto;margin-bottom:12px;">
-          ${(state.tutorMode === "feynman" ? state.feynmanChat : state.chat).map((m) => `<div style="padding:10px 14px;border-radius:14px;background:${m.role === "user" ? "color-mix(in srgb, var(--p) 18%, var(--surface-soft))" : "var(--surface-soft)"};border:1px solid var(--border);white-space:pre-wrap;font-size:13.5px;line-height:1.5;"><b>${m.role === "user" ? "You" : "StudyBuddy"}:</b>\n${esc(m.content)}</div>`).join("") || `<p style="color:var(--muted);font-size:13px;">${state.tutorMode === "feynman" ? "Explain a concept in plain English — I'll score coverage and point out gaps!" : "Ask anything about your notes, or say 'summarize'!"}</p>`}
+          ${(state.tutorMode === "feynman" ? state.feynmanChat : state.chat).map((m) => `<div style="padding:10px 14px;border-radius:14px;background:${m.role === "user" ? "color-mix(in srgb, var(--p) 18%, var(--surface-soft))" : "var(--surface-soft)"};border:1px solid var(--border);white-space:pre-wrap;font-size:13.5px;line-height:1.5;"><b>${m.role === "user" ? "You" : `🤖 ${TUTOR_NAME}`}:</b>\n${esc(m.content)}</div>`).join("") || `<p style="color:var(--muted);font-size:13px;">${state.tutorMode === "feynman" ? `Explain a concept in plain English — ${TUTOR_NAME} will score coverage and spot gaps!` : `Ask ${TUTOR_NAME} anything about your notes, or say 'summarize'!`}</p>`}
         </div>
-        <div style="display:flex;gap:8px;"><button class="btn-soft" id="micBtn" title="Speak">🎙️</button><input id="tutorInput" class="input-dark" placeholder="${state.tutorMode === "feynman" ? "Teach me a concept…" : "Ask about your notes…"}"/> <button class="btn-primary-sm" id="tutorSendBtn">Send</button></div>
+        <div style="display:flex;gap:8px;"><button class="btn-soft" id="micBtn" title="Speak">🎙️</button><input id="tutorInput" class="input-dark" placeholder="${state.tutorMode === "feynman" ? `Teach ${TUTOR_NAME} a concept…` : `Ask ${TUTOR_NAME} about your notes…`}"/> <button class="btn-primary-sm" id="tutorSendBtn">Send</button></div>
       </div>
     `;
     document.getElementById("tProv").onchange = (e) => { state.aiProvider = e.target.value; render(); };
@@ -2418,7 +2410,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     { page: "planner", sel: "#pageRoot", title: "4/8 · Planner & Timetable", text: "Deadlines auto-sorted + instant 7-day schedule. Zero overwhelm. 🗓️" },
     { page: "timer", sel: "#timerRingTarget", title: "5/8 · Focus Studio", text: "25m sprint or 50m flow + rain beats & box breathing. 🎧" },
     { page: "notes", sel: "#studioBar", title: "6/8 · Notes & 3D Cards", text: "Drop notes or YT links -> instant mind maps, mocks & 3D cards. 🃏" },
-    { page: "tutor", sel: "#tutorConfigTarget", title: "7/8 · AI & Feynman", text: "Stuck? Ask AI—or teach it back in Feynman mode to slay exams. 🧠" },
+    { page: "tutor", sel: "#tutorConfigTarget", title: "7/8 · Nova AI & Feynman", text: "Stuck? Ask Nova—or teach it back in Feynman mode to slay exams. 🧠" },
     { page: "costudy", sel: "#coStudyTarget", title: "8/8 · Study Room", text: "Share 1 link to sprint with friends on a synced live timer! 👥" },
   ];
 
@@ -2588,7 +2580,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       const uname = isSignedIn ? `, ${esc(data.user.name.trim())}` : "";
       card.innerHTML = `
         <div class="welcome-orb">⚡</div>
-        <div class="welcome-pill">STUDYBUDDY OS</div>
+        <div class="welcome-pill">ASTRIVO OS</div>
         <h1 class="welcome-title">Yo${uname}, ready to cook?</h1>
         <p class="welcome-sub">Sprints, 3D flashcards & AI notes — zero clutter.</p>
         <div class="welcome-actions">

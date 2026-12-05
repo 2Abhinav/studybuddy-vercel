@@ -24,7 +24,7 @@ module.exports = async (req, res) => {
 
     const systemText =
       systemOverride ||
-      `You are StudyBuddy, a concise, accurate study tutor. Ground your answers in the student's notes below when relevant.\n\nSTUDENT NOTES:\n${String(notes).slice(0, 14000)}`;
+      `You are Nova, Astrivo's concise, accurate AI study tutor. Ground your answers in the student's notes below when relevant.\n\nSTUDENT NOTES:\n${String(notes).slice(0, 14000)}`;
 
     if (provider === "gemini") {
       const key = (apiKey || process.env.GEMINI_API_KEY || "").trim();
