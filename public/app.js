@@ -2554,42 +2554,44 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     if (state.roamGuide) stopRoamingGuide(); else startRoamingGuide(true);
   }
 
-  // Short & Cool 2-Step Welcome (Shows on refresh if not signed in; skipped if signed in)
+  // Full-Screen ASTRIVO Intro Splash (Always plays on load; Welcome steps only when not signed in)
+  function playAstrivoSplash(withGuide = false) {
+    const overlay = document.getElementById("welcomeOverlay");
+    if (!overlay) return;
+    overlay.classList.remove("hidden", "warp-out");
+    overlay.innerHTML = `
+      <div class="astrivo-stage">
+        <div class="astro-ring astro-ring-1"></div>
+        <div class="astro-ring astro-ring-2"></div>
+        <img src="/astrivo-logo.jpg" alt="${APP_NAME}" class="splash-logo-img" />
+        <div class="astrivo-hero-word">${APP_NAME.toUpperCase()}</div>
+        <div class="astrivo-sub-word">YOUR STUDY UNIVERSE</div>
+      </div>
+    `;
+    const delay = data.prefs.fx ? 1250 : 280;
+    setTimeout(() => {
+      document.body.classList.remove("site-reveal");
+      void document.body.offsetWidth;
+      document.body.classList.add("site-reveal");
+      overlay.classList.add("warp-out");
+      requestAnimationFrame(() => { playBellChime(); fireConfetti(); });
+      setTimeout(() => {
+        overlay.classList.add("hidden");
+        overlay.classList.remove("warp-out");
+        document.body.classList.remove("site-reveal");
+        overlay.innerHTML = `<div class="welcome-card" id="welcomeCard"></div>`;
+        if (withGuide) startRoamingGuide(true);
+      }, 480);
+    }, delay);
+  }
+
   function showWelcomeOverlay(force = false) {
     const isSignedIn = Boolean(data.user && data.user.name && data.user.name.trim());
-    if (!force && isSignedIn) return;
+    if (!force && isSignedIn) { playAstrivoSplash(false); return; }
     const overlay = document.getElementById("welcomeOverlay");
     const card = document.getElementById("welcomeCard");
     if (!overlay || !card) return;
     overlay.classList.remove("hidden", "warp-out");
-
-    const launchSite = (withGuide) => {
-      overlay.classList.remove("warp-out");
-      overlay.innerHTML = `
-        <div class="astrivo-stage">
-          <div class="astro-ring astro-ring-1"></div>
-          <div class="astro-ring astro-ring-2"></div>
-          <img src="/astrivo-logo.jpg" alt="${APP_NAME}" class="splash-logo-img" />
-          <div class="astrivo-hero-word">${APP_NAME.toUpperCase()}</div>
-          <div class="astrivo-sub-word">YOUR STUDY UNIVERSE</div>
-        </div>
-      `;
-      const delay = data.prefs.fx ? 1250 : 280;
-      setTimeout(() => {
-        document.body.classList.remove("site-reveal");
-        void document.body.offsetWidth;
-        document.body.classList.add("site-reveal");
-        overlay.classList.add("warp-out");
-        requestAnimationFrame(() => { playBellChime(); fireConfetti(); });
-        setTimeout(() => {
-          overlay.classList.add("hidden");
-          overlay.classList.remove("warp-out");
-          document.body.classList.remove("site-reveal");
-          overlay.innerHTML = `<div class="welcome-card" id="welcomeCard"></div>`;
-          if (withGuide) startRoamingGuide(true);
-        }, 480);
-      }, delay);
-    };
 
     const drawStep1 = () => {
       const uname = isSignedIn ? `, ${esc(data.user.name.trim())}` : "";
@@ -2624,8 +2626,8 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
           <button class="btn-soft" id="welSkipBtn" style="padding:11px 20px;font-size:13.5px;background:rgba(255,255,255,0.08);color:#fff;">Skip →</button>
         </div>
       `;
-      document.getElementById("welGuideBtn").onclick = () => launchSite(true);
-      document.getElementById("welSkipBtn").onclick = () => launchSite(false);
+      document.getElementById("welGuideBtn").onclick = () => playAstrivoSplash(true);
+      document.getElementById("welSkipBtn").onclick = () => playAstrivoSplash(false);
     };
 
     drawStep1();
