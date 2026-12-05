@@ -128,41 +128,56 @@ body[data-mode="light"] .bg-orb { opacity: 0.2; }
 /* Big-Screen Fullscreen Astrivo Splash Animation (100% GPU Composited, Zero Lag) */
 .astrivo-stage {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; width: 100%; min-height: 360px; contain: layout style;
+  text-align: center; width: 100%; min-height: 380px; contain: layout style;
 }
 .astro-ring {
-  position: absolute; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--s) 42%, transparent);
+  position: absolute; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--s) 45%, transparent);
   pointer-events: none; will-change: transform, opacity;
 }
-.astro-ring-1 { width: 300px; height: 300px; border-style: dashed; animation: orbitSpin 5s linear infinite, astroPulse 0.9s ease-out both; }
+.astro-ring-1 { width: 290px; height: 290px; border-style: dashed; animation: orbitSpin 4.5s linear infinite, astroPulse 1.3s ease-out both; }
 .astro-ring-1::after { content: "✦"; position: absolute; top: -10px; left: 50%; color: var(--s); font-size: 18px; }
-.astro-ring-2 { width: 410px; height: 410px; border-color: color-mix(in srgb, var(--a) 34%, transparent); animation: orbitSpin 7.5s linear infinite reverse, astroPulse 1s ease-out 0.08s both; }
+.astro-ring-2 { width: 410px; height: 410px; border-color: color-mix(in srgb, var(--a) 36%, transparent); animation: orbitSpin 7s linear infinite reverse, astroPulse 1.45s ease-out 0.1s both; }
 .astro-ring-2::after { content: "●"; position: absolute; bottom: -7px; right: 28%; color: var(--a); font-size: 12px; }
+.astro-ring-3 { width: 520px; height: 520px; border-style: dotted; border-color: color-mix(in srgb, var(--p) 30%, transparent); animation: orbitSpin 10s linear infinite, astroPulse 1.6s ease-out 0.18s both; }
+.astro-ring-3::after { content: "✦"; position: absolute; top: 22%; left: -6px; color: #fff; font-size: 13px; }
 .astrivo-hero-word {
   position: relative; z-index: 2; font-family: "Syne", var(--font-head);
-  font-size: clamp(50px, 11vw, 112px); font-weight: 800; line-height: 1; letter-spacing: 0.08em;
+  font-size: clamp(54px, 12vw, 122px); font-weight: 800; line-height: 1; letter-spacing: 0.08em;
   background: linear-gradient(110deg, #ffffff 15%, var(--s) 48%, var(--a) 78%, #ffffff);
   background-size: 220% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   will-change: transform, opacity;
-  animation: astrivoHeroAnim 1.05s cubic-bezier(0.16, 1, 0.3, 1) both, astrivoShimmer 3s linear infinite;
+  animation: astrivoHeroAnim 1.45s cubic-bezier(0.16, 1, 0.3, 1) both, astrivoShimmer 2.8s linear infinite;
 }
 .astrivo-sub-word {
-  position: relative; z-index: 2; margin-top: 12px; font-size: 13px; font-weight: 800;
-  letter-spacing: 0.38em; color: var(--s); opacity: 0; will-change: transform, opacity;
-  animation: astroSubFade 0.65s ease 0.32s forwards;
+  position: relative; z-index: 2; margin-top: 14px; font-size: 14px; font-weight: 800;
+  letter-spacing: 0.42em; color: var(--s); opacity: 0; will-change: transform, opacity;
+  animation: astroSubFade 0.85s ease 0.45s forwards;
 }
 @keyframes astrivoHeroAnim {
-  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale3d(1.45, 1.45, 1); }
+  0% { opacity: 0; transform: translate3d(0, 20px, 0) scale3d(1.85, 1.85, 1); }
+  55% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(0.96, 0.96, 1); }
   100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
 }
 @keyframes astroPulse {
-  0% { opacity: 0; transform: scale3d(0.45, 0.45, 1); }
-  100% { opacity: 0.85; transform: scale3d(1, 1, 1); }
+  0% { opacity: 0; transform: scale3d(0.25, 0.25, 1); }
+  70% { opacity: 1; transform: scale3d(1.04, 1.04, 1); }
+  100% { opacity: 0.88; transform: scale3d(1, 1, 1); }
 }
 @keyframes astroSubFade {
-  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
   to { opacity: 0.95; transform: translate3d(0, 0, 0); }
 }
+
+/* Pause heavy background blur/paint during fullscreen splash & reveal so transition runs at locked 120fps */
+body.splash-active .ambient-layer,
+body.splash-active .navbar,
+body.splash-active .container,
+body.splash-active #mobileBottomNav { visibility: hidden; }
+body.splash-active .bg-orb { animation-play-state: paused !important; }
+body.site-reveal .navbar,
+body.site-reveal .glass-panel,
+body.site-reveal .metric-card,
+body.site-reveal .btn-soft { backdrop-filter: none !important; }
 
 /* Prominent Top Search Bar */
 .top-search-wrap {
@@ -273,18 +288,18 @@ body[data-mode="light"] .bg-orb { opacity: 0.2; }
 }
 @keyframes welcomeWarpOut {
   0% { opacity: 1; transform: scale3d(1, 1, 1); }
-  100% { opacity: 0; transform: scale3d(1.09, 1.09, 1); }
+  100% { opacity: 0; transform: scale3d(1.12, 1.12, 1); }
 }
 @keyframes siteZoomIn {
-  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale3d(0.96, 0.96, 1); }
+  0% { opacity: 0; transform: translate3d(0, 22px, 0) scale3d(0.94, 0.94, 1); }
   100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
 }
 @keyframes navDropIn {
-  from { opacity: 0; transform: translate3d(0, -18px, 0); }
+  from { opacity: 0; transform: translate3d(0, -22px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-body.site-reveal .navbar { will-change: transform, opacity; animation: navDropIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
-body.site-reveal .container { will-change: transform, opacity; animation: siteZoomIn 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both; }
+body.site-reveal .navbar { will-change: transform, opacity; animation: navDropIn 0.62s cubic-bezier(0.16, 1, 0.3, 1) both; }
+body.site-reveal .container { will-change: transform, opacity; animation: siteZoomIn 0.68s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both; }
 
 .nav-pills {
   display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
