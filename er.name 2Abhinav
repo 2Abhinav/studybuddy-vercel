@@ -1,0 +1,11 @@
+[33mcommit 142f280c6666827b1a455cf09c7716f404ff0f95[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: AMAN <amanayansh90@gmail.com>
+Date:   Sat Dec 5 12:08:17 2026 +0530
+
+    Add Gen-Z lock-in mode, vibe popups, sign-in alerts, and UI polish
+
+ api/notify.js     |  47 [32m++++++++[m
+ public/app.js     | 221 [32m++++++++++++++++++++++++++++++[m[31m----[m
+ public/index.html |  32 [32m++++[m[31m-[m
+ public/styles.css | 347 [32m++++++++++++++++++++++++++++++++++[m[31m--------------------[m
+ 4 files changed, 488 insertions(+), 159 deletions(-)

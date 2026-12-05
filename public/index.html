@@ -3,81 +3,63 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StudyBuddy · Lock-In Command Center</title>
+  <title>StudyBuddy · Flow Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <!-- Ambient Floating Aurora Orbs -->
-  <div class="bg-orb orb-1"></div>
-  <div class="bg-orb orb-2"></div>
-  <div class="bg-orb orb-3"></div>
-
-  <div class="app-shell">
-    <!-- Clean Comfortable Sidebar -->
-    <aside class="sidebar" id="sidebar">
-      <div class="brand">
-        <span class="brand-ico">📚</span>
-        <div>
-          <h1>StudyBuddy</h1>
-          <p>Lock-In Era ⚡</p>
-        </div>
-      </div>
-
-      <!-- Sign-In / Profile Card -->
-      <button class="profile-chip" id="openAuthBtn">
-        <div class="profile-avatar" id="profileAvatar">👤</div>
-        <div class="profile-meta">
-          <div class="profile-name" id="profileName">Sign In for Alerts</div>
-          <div class="profile-sub" id="profileSub">Add name & email for ntfns 🔔</div>
-        </div>
-      </button>
-
-      <div class="xp-box" id="sidebarXp"></div>
-
-      <button class="cmd-btn" id="openCmdBtn">
-        <span>⌨️ Command Palette</span>
-        <kbd>Ctrl+K</kbd>
-      </button>
-
-      <nav class="nav-list" id="navList"></nav>
-
-      <div class="side-due" id="sideDue"></div>
-
-      <div class="side-footer">
-        <label class="side-label">🎨 Vibe Theme</label>
-        <select id="themeSelect" class="input-dark"></select>
-        <div class="side-btn-row">
-          <button class="btn-soft" id="openBackupBtn">💾 Backup</button>
-          <button class="btn-soft" id="loadDemoBtn">✨ Demo</button>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="main-area">
-      <!-- Top Utility Bar -->
-      <header class="topbar">
-        <button class="btn-soft mobile-nav-btn" id="mobileMenuBtn">☰ Menu</button>
-        <div id="globalTimerPill" class="live-pill hidden"></div>
-        <div class="topbar-actions">
-          <span class="sync-badge" id="syncBadge" title="Storage status">💾 Local</span>
-          <button class="btn-soft" id="toggleFxBtn">✨ FX: ON</button>
-          <button class="btn-soft" id="scratchBtn">📌 Scratchpad</button>
-          <button class="btn-primary-sm" id="toggleGuideBtn">🎖️ Interactive Guide</button>
-        </div>
-      </header>
-
-      <div id="streakAlert" class="alert-banner hidden"></div>
-
-      <!-- Dynamic Page Container -->
-      <section id="pageRoot" class="page-root"></section>
-    </main>
+  <div class="ambient-layer">
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
   </div>
 
-  <!-- Gen-Z Vibe Popup (Task Win / Slump Alert) -->
+  <!-- Sleek Sticky Top Navigation Bar -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand" id="brandHomeBtn" title="Back to Dashboard">
+        <div class="brand-logo">📚</div>
+        <div>
+          <div class="brand-title">StudyBuddy</div>
+          <div class="brand-sub" id="brandXpLine">Lvl 1 · Novice</div>
+        </div>
+      </div>
+
+      <nav class="nav-pills" id="navList"></nav>
+
+      <div class="nav-actions">
+        <button class="pill-btn" id="openCmdBtn" title="Find any feature (Ctrl+K)">
+          <span>🔍 Find</span>
+          <kbd>Ctrl+K</kbd>
+        </button>
+        <button class="pill-btn" id="scratchBtn" title="Quick Notes">📌</button>
+        <button class="pill-btn" id="openCustomizeBtn" title="Themes, Fonts & Layout">🎨 Customize</button>
+        <button class="pill-btn" id="openAuthBtn" title="Profile & Notifications">
+          <span class="mini-av" id="profileAvatar">👤</span>
+          <span id="profileName">Sign In</span>
+        </button>
+        <button class="pill-accent" id="toggleGuideBtn">🎖️ Guide</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Mini Timer Pill (Appears when active across pages) -->
+  <div id="globalTimerPill" class="floating-timer hidden"></div>
+
+  <!-- Main Bento Container -->
+  <main class="container">
+    <div id="streakAlert" class="alert-banner hidden"></div>
+    <section id="pageRoot" class="page-root"></section>
+  </main>
+
+  <!-- Slide-Over Customize Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden">
+    <aside class="drawer-panel" id="customizeDrawer"></aside>
+  </div>
+
+  <!-- Gen-Z / Motivational Vibe Popup -->
   <div id="vibePopup" class="vibe-popup hidden"></div>
 
   <!-- Scratchpad Popover -->
@@ -86,15 +68,15 @@
       <b>📌 Quick Scratchpad</b>
       <button class="btn-icon" id="closeScratchBtn">✕</button>
     </div>
-    <textarea id="scratchTextarea" rows="6" placeholder="Jot formulas, links, or reminders… (auto-saved)"></textarea>
+    <textarea id="scratchTextarea" rows="6" placeholder="Jot formulas, links, or quick thoughts… (auto-saved)"></textarea>
   </div>
 
-  <!-- Command Palette / Sign-In / Backup Modal -->
+  <!-- Modal Root (Command Palette, Sign-In, Backup, Quick Add) -->
   <div id="modalBackdrop" class="modal-backdrop hidden">
     <div class="modal-card" id="modalCard"></div>
   </div>
 
-  <!-- Toast Container -->
+  <!-- Toast Root -->
   <div id="toastRoot" class="toast-root"></div>
 
   <!-- Confetti Canvas -->
