@@ -1534,6 +1534,12 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       </div>` : ""}
 
       ${widgetsHtml}
+
+      <footer class="dev-credits">
+        <span>Built with ✨ by</span>
+        <span class="dev-badge">👑 Main Lead Dev · Abhinav</span>
+        <span class="dev-badge">⚡ Co-Devs · Mrityunjay · Agrima · Aman</span>
+      </footer>
     `;
 
     drawHeroCanvas();

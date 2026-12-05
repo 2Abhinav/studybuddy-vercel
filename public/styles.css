@@ -754,6 +754,19 @@ body[data-tilt="on"] .glass-panel:hover, body[data-tilt="on"] .metric-card:hover
   .mob-tab.active { color: var(--s); background: color-mix(in srgb, var(--p) 18%, transparent); }
 }
 
+.dev-credits {
+  margin-top: 22px; padding: 14px 18px; border-radius: 16px; text-align: center;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+  font-size: 12.5px; color: var(--muted);
+}
+.dev-badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px;
+  background: color-mix(in srgb, var(--p) 16%, var(--surface-soft));
+  border: 1px solid color-mix(in srgb, var(--s) 36%, var(--border));
+  color: var(--text); font-weight: 800; font-size: 12px;
+}
+
 @media (max-width: 960px) {
   .bento-hero, .grid-5, .grid-4, .grid-6, .grid-2, .grid-3, .week-grid, .mixer-grid { grid-template-columns: 1fr; }
   .top-search-wrap { order: 3; max-width: 100%; width: 100%; }
