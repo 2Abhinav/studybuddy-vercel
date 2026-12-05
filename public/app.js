@@ -63,7 +63,6 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   const STORAGE_KEY = "studybuddy_data_v1";
   const PROFILE_KEY = "studybuddy_profile_v1";
   const GUIDE_IMG_KEY = "studybuddy_guide_img_v1";
-  const ONBOARD_KEY = "studybuddy_onboard_v2";
 
   const state = {
     page: "dashboard",
@@ -1667,16 +1666,16 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     if (state.roamGuide) stopRoamingGuide(); else startRoamingGuide(true);
   }
 
-  // Full-Page 2-Step Welcome -> Intro + Guide/Skip -> Cinematic Opening Animation
+  // Short & Cool 2-Step Welcome (Shows on refresh if not signed in; skipped if signed in)
   function showWelcomeOverlay(force = false) {
-    if (!force && localStorage.getItem(ONBOARD_KEY)) return;
+    const isSignedIn = Boolean(data.user && data.user.name && data.user.name.trim());
+    if (!force && isSignedIn) return;
     const overlay = document.getElementById("welcomeOverlay");
     const card = document.getElementById("welcomeCard");
     if (!overlay || !card) return;
     overlay.classList.remove("hidden", "warp-out");
 
     const launchSite = (withGuide) => {
-      localStorage.setItem(ONBOARD_KEY, "1");
       overlay.classList.add("warp-out");
       document.body.classList.remove("site-reveal");
       void document.body.offsetWidth;
@@ -1690,31 +1689,36 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     };
 
     const drawStep1 = () => {
-      const uname = data.user?.name ? `, ${esc(data.user.name)}` : "";
+      const uname = isSignedIn ? `, ${esc(data.user.name.trim())}` : "";
       card.innerHTML = `
-        <div class="welcome-pill">✨ NEXT-GEN STUDY OS</div>
-        <h1 class="welcome-title">Yo${uname}, welcome to StudyBuddy.</h1>
-        <p class="welcome-sub">No clutter, no overwhelm—just pure momentum, sleek dark/light vibes, and smart tools built to help you crush your semester.</p>
+        <div class="welcome-orb">⚡</div>
+        <div class="welcome-pill">STUDYBUDDY OS</div>
+        <h1 class="welcome-title">Yo${uname}, ready to cook?</h1>
+        <p class="welcome-sub">Sprints, 3D flashcards & AI notes — zero clutter.</p>
         <div class="welcome-actions">
-          <button class="btn-primary" id="welNextBtn" style="padding:13px 32px;font-size:15px;">Next →</button>
+          <button class="btn-primary" id="welNextBtn" style="padding:11px 28px;font-size:14px;">Next →</button>
         </div>
+        ${!isSignedIn ? `<button class="welcome-link" id="welSignBtn">Sign in so I skip this next time →</button>` : ""}
       `;
       document.getElementById("welNextBtn").onclick = drawStep2;
+      if (document.getElementById("welSignBtn")) {
+        document.getElementById("welSignBtn").onclick = () => { overlay.classList.add("hidden"); openAuthModal(); };
+      }
     };
 
     const drawStep2 = () => {
       card.innerHTML = `
-        <div class="welcome-pill">⚡ 10-SECOND INTRO</div>
-        <h1 class="welcome-title" style="font-size:clamp(26px,4vw,38px);">Everything you need in one place.</h1>
-        <div class="welcome-mini-grid">
-          <div class="welcome-mini"><b>🎧 Focus & Beats</b><span>25m/50m sprints, rain audio & XP leveling.</span></div>
-          <div class="welcome-mini"><b>🃏 Smart Notes Lab</b><span>Instant summaries, mind maps, 3D cards & mocks.</span></div>
-          <div class="welcome-mini"><b>🧠 AI & Study Room</b><span>Feynman mode + live synced timer with friends.</span></div>
+        <div class="welcome-pill">🚀 QUICK VIBE CHECK</div>
+        <h1 class="welcome-title" style="font-size:28px;">All your study tools, 1 tap.</h1>
+        <div class="welcome-tags">
+          <span class="welcome-tag">⏱️ Focus & Beats</span>
+          <span class="welcome-tag">🃏 3D Cards & Maps</span>
+          <span class="welcome-tag">🧠 AI & Co-Study</span>
         </div>
-        <p class="welcome-sub" style="margin-top:4px;">Want a quick voice-guided tour through every feature, or jump straight in?</p>
+        <p class="welcome-sub">Want the 15-sec tour guide or dive right in?</p>
         <div class="welcome-actions">
-          <button class="btn-primary" id="welGuideBtn" style="padding:13px 26px;font-size:14.5px;">🎙️ Open with Guide</button>
-          <button class="btn-soft" id="welSkipBtn" style="padding:13px 24px;font-size:14.5px;background:rgba(255,255,255,0.08);color:#fff;">Skip →</button>
+          <button class="btn-primary" id="welGuideBtn" style="padding:11px 22px;font-size:13.5px;">🎙️ Guide Me</button>
+          <button class="btn-soft" id="welSkipBtn" style="padding:11px 20px;font-size:13.5px;background:rgba(255,255,255,0.08);color:#fff;">Skip →</button>
         </div>
       `;
       document.getElementById("welGuideBtn").onclick = () => launchSite(true);
