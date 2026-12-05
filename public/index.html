@@ -3,10 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StudyBuddy · Smart Study Command Center</title>
+  <title>StudyBuddy · Lock-In Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <!-- Ambient Floating Aurora Orbs -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
   <div class="app-shell">
     <!-- Clean Comfortable Sidebar -->
     <aside class="sidebar" id="sidebar">
@@ -14,9 +22,18 @@
         <span class="brand-ico">📚</span>
         <div>
           <h1>StudyBuddy</h1>
-          <p>Smart Study Command Center</p>
+          <p>Lock-In Era ⚡</p>
         </div>
       </div>
+
+      <!-- Sign-In / Profile Card -->
+      <button class="profile-chip" id="openAuthBtn">
+        <div class="profile-avatar" id="profileAvatar">👤</div>
+        <div class="profile-meta">
+          <div class="profile-name" id="profileName">Sign In for Alerts</div>
+          <div class="profile-sub" id="profileSub">Add name & email for ntfns 🔔</div>
+        </div>
+      </button>
 
       <div class="xp-box" id="sidebarXp"></div>
 
@@ -30,10 +47,10 @@
       <div class="side-due" id="sideDue"></div>
 
       <div class="side-footer">
-        <label class="side-label">🎨 Theme</label>
+        <label class="side-label">🎨 Vibe Theme</label>
         <select id="themeSelect" class="input-dark"></select>
         <div class="side-btn-row">
-          <button class="btn-soft" id="openBackupBtn">💾 Backup / Import</button>
+          <button class="btn-soft" id="openBackupBtn">💾 Backup</button>
           <button class="btn-soft" id="loadDemoBtn">✨ Demo</button>
         </div>
       </div>
@@ -46,7 +63,7 @@
         <button class="btn-soft mobile-nav-btn" id="mobileMenuBtn">☰ Menu</button>
         <div id="globalTimerPill" class="live-pill hidden"></div>
         <div class="topbar-actions">
-          <span class="sync-badge" id="syncBadge" title="Data storage status">💾 Saved locally</span>
+          <span class="sync-badge" id="syncBadge" title="Storage status">💾 Local</span>
           <button class="btn-soft" id="toggleFxBtn">✨ FX: ON</button>
           <button class="btn-soft" id="scratchBtn">📌 Scratchpad</button>
           <button class="btn-primary-sm" id="toggleGuideBtn">🎖️ Interactive Guide</button>
@@ -60,6 +77,9 @@
     </main>
   </div>
 
+  <!-- Gen-Z Vibe Popup (Task Win / Slump Alert) -->
+  <div id="vibePopup" class="vibe-popup hidden"></div>
+
   <!-- Scratchpad Popover -->
   <div id="scratchModal" class="popover-panel hidden">
     <div class="pop-head">
@@ -69,7 +89,7 @@
     <textarea id="scratchTextarea" rows="6" placeholder="Jot formulas, links, or reminders… (auto-saved)"></textarea>
   </div>
 
-  <!-- Command Palette / Generic Modal -->
+  <!-- Command Palette / Sign-In / Backup Modal -->
   <div id="modalBackdrop" class="modal-backdrop hidden">
     <div class="modal-card" id="modalCard"></div>
   </div>

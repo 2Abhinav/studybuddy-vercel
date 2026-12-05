@@ -35,11 +35,30 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   const PAGES = [
     { id: "dashboard", label: "📊 Dashboard" },
     { id: "planner", label: "🗓️ Study Planner" },
-    { id: "timer", label: "⏱️ Focus Timer" },
+    { id: "timer", label: "🔒 Lock In Timer" },
     { id: "notes", label: "📝 Smart Notes" },
     { id: "tutor", label: "🤖 Ask the Tutor" },
     { id: "costudy", label: "👥 Co-Study Room" },
   ];
+
+  const WIN_QUIPS = [
+    ["💅", "ATE AND LEFT NO CRUMBS", "Pure academic weapon behavior. +XP secured!"],
+    ["🔥", "NO CAP, YOU SLAYED THAT", "Main character energy unlocked FR FR."],
+    ["🐐", "LOWKEY GOATED FOR THIS", "Keep cooking, bestie. Next deadline doesn't stand a chance."],
+    ["⚡", "LOCKED IN & UNSTOPPABLE", "Certified scholar arc. Touch some grass soon tho."],
+    ["🏆", "W IN THE CHAT", "High-key valid productivity right there."],
+  ];
+
+  const FLOP_QUIPS = [
+    ["💀", "BRUH… DON'T LET THIS FLOP", "Delulu is not the solulu — lock in for 15 mins rn!"],
+    ["😭", "OH NAUR, GIVING PROCRASTINATION", "Academic comeback starts in 3… 2… 1… Lock in!"],
+    ["🍳", "WE MIGHT BE COOKED IF WE SKIP", "Lock back in before the deadline catches you lacking!"],
+    ["👀", "BRO REALLY BAILED MID-ARC?", "Even 10 mins beats zero. Hit Lock In!"],
+  ];
+
+  function pickQuip(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
 
   const STORAGE_KEY = "studybuddy_data_v1";
   const PROFILE_KEY = "studybuddy_profile_v1";
@@ -90,6 +109,14 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     out.daily_goal = Number(out.daily_goal || 120);
     out.scratchpad = String(out.scratchpad || "");
     out.theme = THEMES[out.theme] ? out.theme : "Cyber Indigo";
+    out.user = out.user && typeof out.user === "object"
+      ? {
+          name: String(out.user.name || ""),
+          email: String(out.user.email || ""),
+          notifyDesktop: out.user.notifyDesktop !== false,
+          notifyEmail: out.user.notifyEmail !== false,
+        }
+      : { name: "", email: "", notifyDesktop: true, notifyEmail: true };
     return out;
   }
 
@@ -123,6 +150,29 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     el.textContent = msg;
     root.appendChild(el);
     setTimeout(() => el.remove(), 3400);
+  }
+
+  let vibeTimer = null;
+  function showVibePopup(emoji, title, sub, kind = "win") {
+    const el = document.getElementById("vibePopup");
+    if (!el) return;
+    el.className = `vibe-popup ${kind}`;
+    el.innerHTML = `<span class="vibe-emoji">${emoji}</span><div><div class="vibe-title">${esc(title)}</div><div class="vibe-sub">${esc(sub)}</div></div>`;
+    if (vibeTimer) clearTimeout(vibeTimer);
+    vibeTimer = setTimeout(() => el.classList.add("hidden"), 4200);
+  }
+
+  async function notifyUser(subject, body) {
+    if (data.user.notifyDesktop && "Notification" in window && Notification.permission === "granted") {
+      try { new Notification(subject, { body }); } catch {}
+    }
+    if (data.user.notifyEmail && data.user.email) {
+      fetch("/api/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: data.user.email, name: data.user.name || "Bestie", subject, message: body }),
+      }).catch(() => {});
+    }
   }
 
   function fireConfetti() {
@@ -442,6 +492,11 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   // ---------------- Sidebar & Global UI ----------------
   function renderChrome() {
     applyTheme(data.theme);
+    const u = data.user || {};
+    document.getElementById("profileAvatar").textContent = u.name ? u.name[0].toUpperCase() : "👤";
+    document.getElementById("profileName").textContent = u.name ? `Yo, ${u.name}` : "Sign In for Alerts";
+    document.getElementById("profileSub").textContent = u.email ? `🔔 ${u.email}` : "Add name & email for ntfns";
+
     const xp = computeXP(data);
     document.getElementById("sidebarXp").innerHTML = `
       <div class="xp-top"><span>⚡ Lvl ${xp.level} · ${xp.rank}</span><span style="color:var(--s)">${xp.total} XP</span></div>
@@ -507,16 +562,21 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     const m = String(Math.floor(rem / 60)).padStart(2, "0");
     const s = String(rem % 60).padStart(2, "0");
     pill.innerHTML = `
-      <span>${t.end ? (t.isBreak ? "☕ Break" : "🟢 Focusing") : "⏸️ Paused"}: <b>${esc(t.subject)}</b> · ⏱️ ${m}:${s}</span>
+      <span>${t.end ? (t.isBreak ? "☕ Touching Grass" : "🔒 LOCKED IN") : "⏸️ Chilling"}: <b>${esc(t.subject)}</b> · ${m}:${s}</span>
       <button class="btn-soft" style="padding:3px 8px;font-size:11px" id="pillPauseBtn">${t.end ? "Pause" : "Resume"}</button>
-      <button class="btn-soft" style="padding:3px 8px;font-size:11px" id="pillStopBtn">Stop</button>
+      <button class="btn-soft" style="padding:3px 8px;font-size:11px" id="pillStopBtn">Bail</button>
     `;
     document.getElementById("pillPauseBtn").onclick = () => {
       if (t.end) { t.pausedLeft = Math.max(1, (t.end - Date.now()) / 1000); t.end = null; }
       else { t.end = Date.now() + t.pausedLeft * 1000; t.pausedLeft = null; }
       updateTimerPill();
     };
-    document.getElementById("pillStopBtn").onclick = () => { t.end = null; t.pausedLeft = null; updateTimerPill(); if (state.page === "timer") render(); };
+    document.getElementById("pillStopBtn").onclick = () => {
+      t.end = null; t.pausedLeft = null; updateTimerPill();
+      const [em, ti, su] = pickQuip(FLOP_QUIPS);
+      showVibePopup(em, ti, su, "flop");
+      if (state.page === "timer") render();
+    };
   }
 
   function startTimer(subject, minutes, isBreak = false) {
@@ -529,12 +589,16 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   function completeTimer(loggedMins = null) {
     const t = state.timer;
     if (t.isBreak) {
-      state.timerMsg = "☕ Break complete! Ready for the next sprint.";
+      state.timerMsg = "☕ Break over bestie! Time to lock back in.";
+      showVibePopup("☕", "BACK TO THE GRIND", "Break finished — hit Lock In!", "win");
     } else {
       const mins = Math.max(1, Math.round(loggedMins ?? t.minutes));
       data.sessions.push({ date: todayISO(0), subject: t.subject, minutes: mins });
       persist();
-      state.timerMsg = `🎉 ${mins} min of ${t.subject} logged (+${mins * 10} XP)!`;
+      state.timerMsg = `🔥 ${mins} min of ${t.subject} locked in (+${mins * 10} XP)!`;
+      const [em, ti] = pickQuip(WIN_QUIPS);
+      showVibePopup(em, ti, state.timerMsg, "win");
+      notifyUser("🔒 Lock-In Complete!", state.timerMsg);
     }
     state.timer = { end: null, pausedLeft: null, total: 0, minutes: 0, subject: "General", isBreak: false };
     playBellChime();
@@ -597,6 +661,83 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     document.getElementById("modalBackdrop").classList.add("hidden");
   }
   document.getElementById("modalBackdrop").onclick = (e) => { if (e.target.id === "modalBackdrop") closeModal(); };
+
+  function openAuthModal() {
+    const u = data.user || {};
+    openModal(`
+      <div class="pop-head">
+        <h3>🔔 Sign In & Notification Alerts</h3>
+        <button class="btn-icon" id="authClose">✕</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">
+        Add your name & email to personalize your Lock-In dashboard and receive deadline / streak notifications.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <label class="side-label">Your Name</label>
+        <input id="authName" class="input-dark" value="${esc(u.name || "")}" placeholder="e.g. Aman"/>
+        <label class="side-label">Email for Notifications</label>
+        <input id="authEmail" type="email" class="input-dark" value="${esc(u.email || "")}" placeholder="e.g. aman@gmail.com"/>
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="authDesk" ${u.notifyDesktop !== false ? "checked" : ""}/> Enable Desktop Push Notifications
+        </label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="authMail" ${u.notifyEmail !== false ? "checked" : ""}/> Enable Email Reminders (via Vercel /api/notify)
+        </label>
+        <div class="grid-2" style="margin-top:4px;">
+          <button class="btn-primary" id="authSaveBtn">✅ Save & Sign In</button>
+          <button class="btn-soft" id="authTestBtn">🔔 Test Notification</button>
+        </div>
+        ${u.name || u.email ? `<button class="btn-soft" style="color:#fda4af" id="authSignOut">Sign Out</button>` : ""}
+      </div>
+    `);
+    document.getElementById("authClose").onclick = closeModal;
+    document.getElementById("authSaveBtn").onclick = async () => {
+      const name = document.getElementById("authName").value.trim();
+      const email = document.getElementById("authEmail").value.trim();
+      const notifyDesktop = document.getElementById("authDesk").checked;
+      const notifyEmail = document.getElementById("authMail").checked;
+      if (!name) return toast("Enter your name bestie!");
+      data.user = { name, email, notifyDesktop, notifyEmail };
+      state.memberName = name;
+      localStorage.setItem("sb_mname", name);
+      if (notifyDesktop && "Notification" in window && Notification.permission === "default") {
+        await Notification.requestPermission().catch(() => {});
+      }
+      persist();
+      closeModal();
+      showVibePopup("⚡", `WELCOME BACK, ${name.toUpperCase()}`, "Notifications locked in & profile saved!", "win");
+      render();
+    };
+    document.getElementById("authTestBtn").onclick = async () => {
+      const email = document.getElementById("authEmail").value.trim();
+      const name = document.getElementById("authName").value.trim() || "Bestie";
+      if ("Notification" in window && Notification.permission !== "granted") {
+        await Notification.requestPermission().catch(() => {});
+      }
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("StudyBuddy · Lock In!", { body: `Yo ${name}, notifications are working! ⚡` });
+      }
+      showVibePopup("🔔", "NOTIFICATIONS ARE LIVE", email ? `Testing alert for ${email}` : "Desktop alert fired!", "win");
+      if (email) {
+        const r = await fetch("/api/notify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, name, subject: "StudyBuddy Test Alert ⚡", message: "Your StudyBuddy notifications are locked in!" }),
+        });
+        const res = await r.json();
+        toast(res.sent ? `📧 Test email sent to ${email}!` : res.message || "Browser notification tested!");
+      }
+    };
+    if (document.getElementById("authSignOut")) {
+      document.getElementById("authSignOut").onclick = () => {
+        data.user = { name: "", email: "", notifyDesktop: true, notifyEmail: true };
+        persist();
+        closeModal();
+        toast("Signed out.");
+        render();
+      };
+    }
+  }
 
   function openBackupModal() {
     openModal(`
@@ -857,7 +998,9 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     const xp = computeXP(data);
     const readiness = computeReadiness(data);
     const hr = new Date().getHours();
-    const greeting = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+    const who = esc(data.user?.name || "Academic Weapon");
+    const greeting = hr < 12 ? `Wakey wakey, ${who} ☀️` : hr < 18 ? `Locked in mode, ${who} 🔥` : `Night-owl arc, ${who} 🦉`;
+    const overdue = pending.filter((t) => t.due < today);
 
     const topTask = pending.length ? [...pending].sort((a, b) => priorityScore(b) - priorityScore(a))[0] : null;
     const daily14 = minutesPerDay(data.sessions, 14);
@@ -907,18 +1050,20 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         <div class="hero-hud">
           <div>
             <div class="hero-badge"><span class="live-dot"></span> TODAY · LVL ${xp.level} ${xp.rank.toUpperCase()} · READINESS ${readiness}%</div>
-            <h2>${greeting}, Scholar 👋</h2>
-            <p>${todayMin} minutes logged today, ${pending.length} task${pending.length === 1 ? "" : "s"} left, and a ${streak}-day streak.</p>
+            <h2>${greeting}</h2>
+            <p>${todayMin} minutes locked in today, ${pending.length} task${pending.length === 1 ? "" : "s"} left, and a ${streak}-day streak.</p>
           </div>
           <div class="clock-card">
             <div class="clock-time" id="heroClock">${new Date().toLocaleTimeString()}</div>
-            <div class="clock-hint">COMMAND CENTER ⚡</div>
+            <div class="clock-hint">LOCK IN ERA ⚡</div>
           </div>
         </div>
       </div>` : ""}
 
+      ${overdue.length ? `<div class="alert-banner">💀 <b>Bruh… ${overdue.length} overdue task${overdue.length > 1 ? "s" : ""}!</b> Don't let this arc flop — hit Lock In below!</div>` : ""}
+
       <div class="grid-4" id="quickActions">
-        <button class="btn-primary" id="qaFocus">⏱️ Start Focus</button>
+        <button class="btn-primary" id="qaFocus">🔒 Lock In Now</button>
         <button class="btn-soft" id="qaTask">🗓️ Quick Task</button>
         <button class="btn-soft" id="qaNotes">📝 Smart Notes</button>
         <button class="btn-soft" id="qaRoom">👥 Co-Study Room</button>
@@ -1107,12 +1252,25 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         const t = data.tasks.find((x) => x.id === b.dataset.pdone);
         if (t) t.done = true;
         persist();
-        toast("Completed! +50 XP");
+        const [em, ti, su] = pickQuip(WIN_QUIPS);
+        showVibePopup(em, ti, `${t ? t.title : "Task"} done! +50 XP — ${su}`, "win");
+        playBellChime();
+        fireConfetti();
+        notifyUser("Task Slayed! 💅", `${t ? t.title : "Task"} completed (+50 XP)`);
         render();
       };
     });
     root.querySelectorAll("[data-pdel]").forEach((b) => {
-      b.onclick = () => { data.tasks = data.tasks.filter((x) => x.id !== b.dataset.pdel); persist(); render(); };
+      b.onclick = () => {
+        const t = data.tasks.find((x) => x.id === b.dataset.pdel);
+        data.tasks = data.tasks.filter((x) => x.id !== b.dataset.pdel);
+        persist();
+        if (t && !t.done) {
+          const [em, ti, su] = pickQuip(FLOP_QUIPS);
+          showVibePopup(em, ti, `Skipped "${t.title}" — ${su}`, "flop");
+        }
+        render();
+      };
     });
     const icsBtn = document.getElementById("exportIcsBtn");
     if (icsBtn) {
@@ -1143,31 +1301,31 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     const s = String(Math.floor(rem % 60)).padStart(2, "0");
 
     root.innerHTML = `
-      <h2 style="margin-bottom:12px;">⏱️ Focus Timer (Pomodoro)</h2>
+      <h2 style="margin-bottom:12px;">🔒 Lock-In Timer</h2>
       <div class="glass-panel">
         <div class="grid-3">
           <select id="tSubj" class="input-dark">${subs.map((x) => `<option ${x === t.subject ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
           <input id="tMins" type="number" min="1" max="120" value="25" class="input-dark"/>
-          <button class="btn-primary" id="tStartCustom">▶ Start Custom</button>
+          <button class="btn-primary" id="tStartCustom">🔒 Lock In Custom</button>
         </div>
         <div class="grid-4" style="margin-top:12px;">
-          <button class="btn-soft" id="pre25">⚡ Sprint 25m</button>
-          <button class="btn-soft" id="pre50">🔥 Deep Work 50m</button>
-          <button class="btn-soft" id="pre90">🧠 Flow 90m</button>
-          <button class="btn-soft" id="preBrk">☕ Break 5m</button>
+          <button class="btn-soft" id="pre25">⚡ 25m Lock-In</button>
+          <button class="btn-soft" id="pre50">🔥 50m Monk Mode</button>
+          <button class="btn-soft" id="pre90">🧠 90m God Mode</button>
+          <button class="btn-soft" id="preBrk">☕ Touch Grass (5m)</button>
         </div>
 
         <div class="ring-wrap" id="timerRingTarget">
           <div class="ring-outer" id="ringOuter" style="background:conic-gradient(${t.end ? (t.isBreak ? "var(--s)" : "var(--p)") : "#f59e0b"} ${pct}%, rgba(148,163,184,0.14) 0)">
             <div class="ring-inner">
               <div class="ring-time" id="ringTime">${m}:${s}</div>
-              <div class="ring-sub">${t.end ? (t.isBreak ? "☕ Break" : `Focusing · ${esc(t.subject)}`) : t.pausedLeft ? "⏸️ Paused" : "Pick a preset"}</div>
+              <div class="ring-sub">${t.end ? (t.isBreak ? "☕ Touching Grass" : `🔒 LOCKED IN · ${esc(t.subject)}`) : t.pausedLeft ? "⏸️ Chilling" : "Pick a mode to lock in"}</div>
             </div>
           </div>
         </div>
 
         <div style="display:flex;justify-content:center;gap:10px;">
-          ${t.end || t.pausedLeft ? `<button class="btn-soft" id="tPause">${t.end ? "⏸ Pause" : "▶ Resume"}</button><button class="btn-soft" id="tStop">⏹ Stop</button>` : ""}
+          ${t.end || t.pausedLeft ? `<button class="btn-soft" id="tPause">${t.end ? "⏸ Chill" : "🔒 Resume Lock-In"}</button><button class="btn-soft" id="tStop">💀 Bail</button>` : ""}
           ${(t.end || t.pausedLeft) && !t.isBreak ? `<button class="btn-primary-sm" id="tLogEarly">✓ Log Elapsed</button>` : ""}
         </div>
         ${state.timerMsg ? `<p style="text-align:center;color:#34d399;margin-top:10px;font-weight:700;">${esc(state.timerMsg)}</p>` : ""}
@@ -1223,7 +1381,12 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         else { t.end = Date.now() + t.pausedLeft * 1000; t.pausedLeft = null; }
         render();
       };
-      document.getElementById("tStop").onclick = () => { t.end = null; t.pausedLeft = null; render(); };
+      document.getElementById("tStop").onclick = () => {
+        t.end = null; t.pausedLeft = null;
+        const [em, ti, su] = pickQuip(FLOP_QUIPS);
+        showVibePopup(em, ti, su, "flop");
+        render();
+      };
     }
     if (document.getElementById("tLogEarly")) {
       document.getElementById("tLogEarly").onclick = () => {
@@ -1323,6 +1486,14 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     state.quizDone = true;
     state.quizDeadline = null;
     if (added) toast(`🎯 ${added} missed question(s) added to Mistake Vault!`);
+    if (score / Math.max(1, state.quiz.length) >= 0.6) {
+      const [em, ti] = pickQuip(WIN_QUIPS);
+      showVibePopup(em, ti, `Scored ${score}/${state.quiz.length} on that quiz!`, "win");
+      fireConfetti();
+    } else {
+      const [em, ti, su] = pickQuip(FLOP_QUIPS);
+      showVibePopup(em, ti, `Scored ${score}/${state.quiz.length} — hit Mistake Vault! ${su}`, "flop");
+    }
     render();
   }
 
@@ -2039,9 +2210,10 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   }
 
   // ---------------- Global Listeners & Render Loop ----------------
+  document.getElementById("openAuthBtn").onclick = openAuthModal;
   document.getElementById("openCmdBtn").onclick = openCommandPalette;
   document.getElementById("openBackupBtn").onclick = openBackupModal;
-  document.getElementById("loadDemoBtn").onclick = () => { data = demoData(); persist(); toast("✨ Demo data loaded!"); render(); };
+  document.getElementById("loadDemoBtn").onclick = () => { data = demoData(); persist(); showVibePopup("✨", "DEMO DATA LOADED", "Go explore the Lock-In dashboard!", "win"); render(); };
   document.getElementById("toggleFxBtn").onclick = () => { state.liveFx = !state.liveFx; render(); };
   document.getElementById("toggleGuideBtn").onclick = toggleRoamingGuide;
   document.getElementById("mobileMenuBtn").onclick = () => document.getElementById("sidebar").classList.toggle("open");
@@ -2064,6 +2236,9 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     renderChrome();
     updateTimerPill();
     const root = document.getElementById("pageRoot");
+    root.classList.remove("anim-enter");
+    void root.offsetWidth;
+    root.classList.add("anim-enter");
     if (state.page === "dashboard") renderDashboard(root);
     else if (state.page === "planner") renderPlanner(root);
     else if (state.page === "timer") renderTimer(root);
