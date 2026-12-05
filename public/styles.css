@@ -97,9 +97,21 @@ body[data-mode="light"] .bg-orb { opacity: 0.2; }
 .brand-orbit-2 { inset: -8px; border-style: dotted; border-color: color-mix(in srgb, var(--a) 55%, transparent); animation-duration: 9s; animation-direction: reverse; }
 .brand-orbit-2::after { background: var(--a); box-shadow: 0 0 10px var(--a); width: 5px; height: 5px; }
 .brand-logo {
-  width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
-  font-size: 20px; background: linear-gradient(135deg, var(--p), var(--s), var(--a)); color: #fff;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--p) 45%, transparent); z-index: 1;
+  width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background: #070b1a; box-shadow: 0 6px 18px color-mix(in srgb, var(--p) 45%, transparent); z-index: 1;
+}
+.brand-logo-img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 11px; }
+.welcome-logo-img { width: 100%; height: 100%; object-fit: cover; border-radius: 16px; display: block; }
+.splash-logo-img {
+  position: relative; z-index: 2; width: 96px; height: 96px; object-fit: cover; border-radius: 24px;
+  border: 2px solid color-mix(in srgb, var(--s) 65%, transparent);
+  box-shadow: 0 0 42px color-mix(in srgb, var(--s) 55%, transparent);
+  margin-bottom: 18px; will-change: transform, opacity;
+  animation: splashLogoIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes splashLogoIn {
+  from { opacity: 0; transform: translate3d(0, 22px, 0) scale3d(0.6, 0.6, 1); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
 }
 .brand-title {
   font-family: "Syne", var(--font-head); font-size: 25px; font-weight: 800; letter-spacing: 0.03em; line-height: 1.05;
@@ -113,45 +125,43 @@ body[data-mode="light"] .bg-orb { opacity: 0.2; }
 @keyframes astrivoShimmer { to { background-position: 240% center; } }
 @keyframes sparkSpin { 0%, 100% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.3); } }
 
-/* Big-Screen Fullscreen Astrivo Splash Animation */
+/* Big-Screen Fullscreen Astrivo Splash Animation (100% GPU Composited, Zero Lag) */
 .astrivo-stage {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; width: 100%; min-height: 340px;
+  text-align: center; width: 100%; min-height: 360px; contain: layout style;
 }
 .astro-ring {
   position: absolute; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--s) 42%, transparent);
-  pointer-events: none;
+  pointer-events: none; will-change: transform, opacity;
 }
-.astro-ring-1 { width: 280px; height: 280px; border-style: dashed; animation: orbitSpin 4s linear infinite, astroPulse 1.4s ease-out both; }
-.astro-ring-1::after { content: "✦"; position: absolute; top: -10px; left: 50%; color: var(--s); font-size: 18px; text-shadow: 0 0 14px var(--s); }
-.astro-ring-2 { width: 390px; height: 390px; border-color: color-mix(in srgb, var(--a) 34%, transparent); animation: orbitSpin 6s linear infinite reverse, astroPulse 1.5s ease-out 0.1s both; }
-.astro-ring-2::after { content: "●"; position: absolute; bottom: -7px; right: 28%; color: var(--a); font-size: 12px; text-shadow: 0 0 16px var(--a); }
+.astro-ring-1 { width: 300px; height: 300px; border-style: dashed; animation: orbitSpin 5s linear infinite, astroPulse 0.9s ease-out both; }
+.astro-ring-1::after { content: "✦"; position: absolute; top: -10px; left: 50%; color: var(--s); font-size: 18px; }
+.astro-ring-2 { width: 410px; height: 410px; border-color: color-mix(in srgb, var(--a) 34%, transparent); animation: orbitSpin 7.5s linear infinite reverse, astroPulse 1s ease-out 0.08s both; }
+.astro-ring-2::after { content: "●"; position: absolute; bottom: -7px; right: 28%; color: var(--a); font-size: 12px; }
 .astrivo-hero-word {
   position: relative; z-index: 2; font-family: "Syne", var(--font-head);
-  font-size: clamp(54px, 12vw, 124px); font-weight: 800; line-height: 1;
+  font-size: clamp(50px, 11vw, 112px); font-weight: 800; line-height: 1; letter-spacing: 0.08em;
   background: linear-gradient(110deg, #ffffff 15%, var(--s) 48%, var(--a) 78%, #ffffff);
   background-size: 220% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 38px color-mix(in srgb, var(--p) 65%, transparent));
-  animation: astrivoHeroAnim 1.45s cubic-bezier(0.16, 1, 0.3, 1) both, astrivoShimmer 2.8s linear infinite;
+  will-change: transform, opacity;
+  animation: astrivoHeroAnim 1.05s cubic-bezier(0.16, 1, 0.3, 1) both, astrivoShimmer 3s linear infinite;
 }
 .astrivo-sub-word {
-  position: relative; z-index: 2; margin-top: 14px; font-size: 14px; font-weight: 800;
-  letter-spacing: 0.42em; color: var(--s); opacity: 0;
-  animation: astroSubFade 0.8s ease 0.45s forwards;
+  position: relative; z-index: 2; margin-top: 12px; font-size: 13px; font-weight: 800;
+  letter-spacing: 0.38em; color: var(--s); opacity: 0; will-change: transform, opacity;
+  animation: astroSubFade 0.65s ease 0.32s forwards;
 }
 @keyframes astrivoHeroAnim {
-  0% { opacity: 0; transform: scale(2.1) translateY(18px); letter-spacing: 0.42em; filter: blur(18px); }
-  55% { opacity: 1; transform: scale(0.96) translateY(0); letter-spacing: 0.05em; filter: blur(0); }
-  100% { opacity: 1; transform: scale(1); letter-spacing: 0.08em; filter: drop-shadow(0 0 38px color-mix(in srgb, var(--s) 60%, transparent)); }
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale3d(1.45, 1.45, 1); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
 }
 @keyframes astroPulse {
-  0% { opacity: 0; transform: scale(0.3) rotate(0deg); }
-  60% { opacity: 1; }
-  100% { opacity: 0.85; transform: scale(1) rotate(180deg); }
+  0% { opacity: 0; transform: scale3d(0.45, 0.45, 1); }
+  100% { opacity: 0.85; transform: scale3d(1, 1, 1); }
 }
 @keyframes astroSubFade {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 0.95; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 0.95; transform: translate3d(0, 0, 0); }
 }
 
 /* Prominent Top Search Bar */
@@ -203,15 +213,15 @@ body[data-mode="light"] .bg-orb { opacity: 0.2; }
 }
 .dock-chip:hover { color: var(--text); border-color: var(--s); transform: translateY(-1px); background: color-mix(in srgb, var(--p) 18%, var(--surface-soft)); }
 
-/* Full-Page 2-Step Welcome & Cinematic Opening Animation */
+/* Full-Page 2-Step Welcome & Zero-Lag GPU Opening Animation */
 .welcome-overlay {
   position: fixed; inset: 0; z-index: 5000;
   display: flex; align-items: center; justify-content: center; padding: 24px;
-  background: radial-gradient(circle at 22% 20%, color-mix(in srgb, var(--p) 32%, #050814), #050814 68%);
-  backdrop-filter: blur(26px);
+  background: radial-gradient(circle at 22% 20%, color-mix(in srgb, var(--p) 28%, #040712), #040712 72%);
+  will-change: transform, opacity; transform: translate3d(0, 0, 0);
 }
 .welcome-overlay.warp-out {
-  animation: welcomeWarpOut 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: welcomeWarpOut 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   pointer-events: none;
 }
 .welcome-card {
@@ -258,25 +268,23 @@ body[data-mode="light"] .bg-orb { opacity: 0.2; }
 .welcome-link:hover { color: var(--s); }
 
 @keyframes welcomeCardIn {
-  from { opacity: 0; transform: translateY(28px) scale(0.94); filter: blur(8px); }
-  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  from { opacity: 0; transform: translate3d(0, 24px, 0) scale3d(0.95, 0.95, 1); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
 }
 @keyframes welcomeWarpOut {
-  0% { opacity: 1; transform: scale(1); filter: blur(0); }
-  45% { opacity: 0.88; transform: scale(1.07); filter: blur(2px); }
-  100% { opacity: 0; transform: scale(1.22); filter: blur(18px); }
+  0% { opacity: 1; transform: scale3d(1, 1, 1); }
+  100% { opacity: 0; transform: scale3d(1.09, 1.09, 1); }
 }
 @keyframes siteZoomIn {
-  0% { opacity: 0; transform: scale(0.9) translateY(26px); filter: blur(10px); }
-  65% { opacity: 1; transform: scale(1.012) translateY(-3px); filter: blur(0); }
-  100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale3d(0.96, 0.96, 1); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
 }
 @keyframes navDropIn {
-  from { opacity: 0; transform: translateY(-28px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, -18px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-body.site-reveal .navbar { animation: navDropIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) both; }
-body.site-reveal .container { animation: siteZoomIn 0.78s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both; }
+body.site-reveal .navbar { will-change: transform, opacity; animation: navDropIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+body.site-reveal .container { will-change: transform, opacity; animation: siteZoomIn 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both; }
 
 .nav-pills {
   display: flex; align-items: center; gap: 4px; flex-wrap: wrap;

@@ -2569,31 +2569,32 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         <div class="astrivo-stage">
           <div class="astro-ring astro-ring-1"></div>
           <div class="astro-ring astro-ring-2"></div>
+          <img src="/astrivo-logo.jpg" alt="${APP_NAME}" class="splash-logo-img" />
           <div class="astrivo-hero-word">${APP_NAME.toUpperCase()}</div>
           <div class="astrivo-sub-word">YOUR STUDY UNIVERSE</div>
         </div>
       `;
-      const delay = data.prefs.fx ? 1550 : 350;
+      const delay = data.prefs.fx ? 1250 : 280;
       setTimeout(() => {
-        overlay.classList.add("warp-out");
         document.body.classList.remove("site-reveal");
         void document.body.offsetWidth;
         document.body.classList.add("site-reveal");
-        playBellChime();
-        fireConfetti();
+        overlay.classList.add("warp-out");
+        requestAnimationFrame(() => { playBellChime(); fireConfetti(); });
         setTimeout(() => {
           overlay.classList.add("hidden");
           overlay.classList.remove("warp-out");
+          document.body.classList.remove("site-reveal");
           overlay.innerHTML = `<div class="welcome-card" id="welcomeCard"></div>`;
           if (withGuide) startRoamingGuide(true);
-        }, 680);
+        }, 480);
       }, delay);
     };
 
     const drawStep1 = () => {
       const uname = isSignedIn ? `, ${esc(data.user.name.trim())}` : "";
       card.innerHTML = `
-        <div class="welcome-orb">⚡</div>
+        <div class="welcome-orb" style="padding:0;overflow:hidden;background:#070b1a;"><img src="/astrivo-logo.jpg" alt="${APP_NAME}" class="welcome-logo-img" /></div>
         <div class="welcome-pill">ASTRIVO OS</div>
         <h1 class="welcome-title">Yo${uname}, ready to cook?</h1>
         <p class="welcome-sub">Sprints, 3D flashcards & AI notes — zero clutter.</p>
