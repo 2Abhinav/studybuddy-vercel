@@ -357,7 +357,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     }
 
     const bt = document.querySelector(".brand-title");
-    if (bt) bt.textContent = APP_NAME;
+    if (bt && bt.firstChild && bt.firstChild.nodeType === 3) bt.firstChild.nodeValue = APP_NAME;
     document.title = `${APP_NAME} · Flow Studio`;
   }
 
@@ -2564,16 +2564,30 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     overlay.classList.remove("hidden", "warp-out");
 
     const launchSite = (withGuide) => {
-      overlay.classList.add("warp-out");
-      document.body.classList.remove("site-reveal");
-      void document.body.offsetWidth;
-      document.body.classList.add("site-reveal");
-      fireConfetti();
+      overlay.classList.remove("warp-out");
+      overlay.innerHTML = `
+        <div class="astrivo-stage">
+          <div class="astro-ring astro-ring-1"></div>
+          <div class="astro-ring astro-ring-2"></div>
+          <div class="astrivo-hero-word">${APP_NAME.toUpperCase()}</div>
+          <div class="astrivo-sub-word">YOUR STUDY UNIVERSE</div>
+        </div>
+      `;
+      const delay = data.prefs.fx ? 1550 : 350;
       setTimeout(() => {
-        overlay.classList.add("hidden");
-        overlay.classList.remove("warp-out");
-        if (withGuide) startRoamingGuide(true);
-      }, 680);
+        overlay.classList.add("warp-out");
+        document.body.classList.remove("site-reveal");
+        void document.body.offsetWidth;
+        document.body.classList.add("site-reveal");
+        playBellChime();
+        fireConfetti();
+        setTimeout(() => {
+          overlay.classList.add("hidden");
+          overlay.classList.remove("warp-out");
+          overlay.innerHTML = `<div class="welcome-card" id="welcomeCard"></div>`;
+          if (withGuide) startRoamingGuide(true);
+        }, 680);
+      }, delay);
     };
 
     const drawStep1 = () => {
