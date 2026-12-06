@@ -114,7 +114,51 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
     sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/>',
     send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+    camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+    github: '<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>',
+    instagram: '<rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>',
+    linkedin: '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/>',
+    facebook: '<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>',
   };
+
+  const DEFAULT_TEAM = [
+    {
+      id: "abhinav",
+      role: "Lead Developer",
+      name: "Abhinav",
+      initials: "AB",
+      photo: "",
+      about: "Lead architect behind Astrivo — designing the AI study engine, full-stack sync APIs, and core learning workflows.",
+      socials: { github: "", instagram: "", linkedin: "", facebook: "" },
+    },
+    {
+      id: "mrityunjay",
+      role: "Co-Developer",
+      name: "Mrityunjay",
+      initials: "MJ",
+      photo: "",
+      about: "Co-developer contributing to frontend engineering, planner tools, and collaborative study workflows.",
+      socials: { github: "", instagram: "", linkedin: "", facebook: "" },
+    },
+    {
+      id: "aman",
+      role: "Co-Developer",
+      name: "Aman",
+      initials: "AM",
+      photo: "",
+      about: "Co-developer focused on product experience, testing, UI refinement, and responsive reliability.",
+      socials: { github: "", instagram: "", linkedin: "", facebook: "" },
+    },
+    {
+      id: "agrima",
+      role: "Co-Developer",
+      name: "Agrima",
+      initials: "AG",
+      photo: "",
+      about: "Co-developer supporting study tools, analytics workflows, and documentation quality.",
+      socials: { github: "", instagram: "", linkedin: "", facebook: "" },
+    },
+  ];
 
   function icon(name, size = 16) {
     const path = ICONS[name] || ICONS.sparkles;
@@ -169,6 +213,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
           notifyEmail: out.user.notifyEmail !== false,
         }
       : { name: "", email: "", notifyDesktop: true, notifyEmail: true };
+    out.team_profiles = out.team_profiles && typeof out.team_profiles === "object" ? out.team_profiles : {};
     return out;
   }
 
@@ -1396,6 +1441,8 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
           </section>
         </div>
       </div>
+
+      ${renderTeamSectionHtml()}
     `;
 
     document.getElementById("ovAddTaskBtn").onclick = () => openQuickTaskModal(null);
@@ -1441,6 +1488,184 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     root.querySelectorAll("[data-ovnb]").forEach((btn) => {
       btn.onclick = () => { state.activeNotebook = btn.dataset.ovnb; state.notesText = data.notebooks[state.activeNotebook] || ""; state.page = "notes"; render(); };
     });
+    root.querySelectorAll("[data-teamedit]").forEach((btn) => {
+      btn.onclick = () => openTeamEditModal(btn.dataset.teamedit);
+    });
+  }
+
+  function getTeamProfiles() {
+    return DEFAULT_TEAM.map((base) => {
+      const ov = data.team_profiles?.[base.id] || {};
+      return {
+        ...base,
+        photo: typeof ov.photo === "string" ? ov.photo : base.photo,
+        about: typeof ov.about === "string" && ov.about.trim() ? ov.about : base.about,
+        socials: { ...base.socials, ...(ov.socials || {}) },
+      };
+    });
+  }
+
+  function safeHref(url) {
+    const u = String(url || "").trim();
+    if (!u) return "";
+    if (/^https?:\/\//i.test(u)) return u;
+    return "https://" + u;
+  }
+
+  function renderSocialRow(member) {
+    const platforms = [
+      ["github", "GitHub"],
+      ["instagram", "Instagram"],
+      ["linkedin", "LinkedIn"],
+      ["facebook", "Facebook"],
+    ];
+    return `<div class="social-row">
+      ${platforms.map(([k, lbl]) => {
+        const href = safeHref(member.socials?.[k]);
+        if (href) {
+          return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" class="social-pill linked" title="${esc(member.name)} on ${lbl}">${icon(k, 13)} ${lbl}</a>`;
+        }
+        return `<button type="button" class="social-pill" data-teamedit="${esc(member.id)}" title="Add ${lbl} link for ${esc(member.name)}">${icon(k, 13)} ${lbl}</button>`;
+      }).join("")}
+    </div>`;
+  }
+
+  function renderPhotoSlot(member, small = false) {
+    const has = Boolean(member.photo);
+    return `<div class="team-photo-slot ${small ? "sm" : ""} ${has ? "has-photo" : ""}">
+      ${has
+        ? `<img src="${esc(member.photo)}" alt="${esc(member.name)}" />`
+        : `${icon("camera", small ? 14 : 17)}<span class="team-photo-initials">${esc(member.initials)}</span>${small ? "" : `<span class="team-photo-hint">Photo</span>`}`}
+    </div>`;
+  }
+
+  function renderTeamSectionHtml() {
+    const team = getTeamProfiles();
+    const lead = team[0];
+    const coDevs = team.slice(1);
+    return `
+      <section class="team-section" aria-label="About the Development Team">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;">
+          <div>
+            <h2 style="font-size:18px;font-weight:600;letter-spacing:-0.015em;">About the Developers</h2>
+            <p class="muted-label">Built and maintained by the Astrivo engineering team</p>
+          </div>
+        </div>
+
+        <!-- Lead Developer Featured Card -->
+        <div class="card">
+          <div class="team-lead-card">
+            ${renderPhotoSlot(lead, false)}
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                <div>
+                  <span class="badge badge-accent" style="margin-bottom:6px;">${esc(lead.role)}</span>
+                  <h3 style="font-size:18px;font-weight:600;letter-spacing:-0.01em;">${esc(lead.name)}</h3>
+                </div>
+                <button class="btn btn-sm" data-teamedit="${esc(lead.id)}">${icon("edit", 13)} Edit Photo & Links</button>
+              </div>
+              <div style="margin-top:8px;">
+                <div class="muted-label" style="font-weight:600;margin-bottom:3px;">About Me</div>
+                <p style="font-size:13.5px;color:var(--text-secondary);line-height:1.6;">${esc(lead.about)}</p>
+              </div>
+              ${renderSocialRow(lead)}
+            </div>
+          </div>
+        </div>
+
+        <!-- Co-Developers Grid -->
+        <div>
+          <div class="section-heading" style="margin-bottom:10px;color:var(--text-secondary);">Co-Developers</div>
+          <div class="grid-3">
+            ${coDevs.map((m) => `
+              <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                      ${renderPhotoSlot(m, true)}
+                      <div>
+                        <span class="badge" style="margin-bottom:4px;">${esc(m.role)}</span>
+                        <h3 class="card-title">${esc(m.name)}</h3>
+                      </div>
+                    </div>
+                    <button class="icon-btn" data-teamedit="${esc(m.id)}" title="Edit ${esc(m.name)}">${icon("edit", 14)}</button>
+                  </div>
+                  <div style="margin-top:12px;">
+                    <div class="muted-label" style="font-weight:600;margin-bottom:3px;">About Me</div>
+                    <p style="font-size:13px;color:var(--text-secondary);line-height:1.55;">${esc(m.about)}</p>
+                  </div>
+                </div>
+                ${renderSocialRow(m)}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function openTeamEditModal(memberId) {
+    const member = getTeamProfiles().find((m) => m.id === memberId);
+    if (!member) return;
+    openModal(`
+      <div class="modal-head">
+        <div>
+          <div class="card-title">${esc(member.name)} — ${esc(member.role)}</div>
+          <div class="muted-label">Update photo, About Me bio, and social account URLs</div>
+        </div>
+        <button class="icon-btn" id="tmClose">${icon("x", 16)}</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:11px;">
+        <div>
+          <label class="field-label">Upload Photo (optional) or paste Image URL</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input id="tmPhotoUrl" class="input" value="${esc(member.photo || "")}" placeholder="/images/${esc(member.id)}.jpg or https://..." />
+            <label class="btn" style="flex-shrink:0;">Upload<input type="file" id="tmPhotoFile" accept="image/*" style="display:none;" /></label>
+          </div>
+        </div>
+        <div>
+          <label class="field-label">About Me</label>
+          <textarea id="tmAbout" class="textarea" rows="3">${esc(member.about)}</textarea>
+        </div>
+        <div class="grid-2">
+          <div><label class="field-label">GitHub URL</label><input id="tmGit" class="input" value="${esc(member.socials.github || "")}" placeholder="https://github.com/..." /></div>
+          <div><label class="field-label">Instagram URL</label><input id="tmInsta" class="input" value="${esc(member.socials.instagram || "")}" placeholder="https://instagram.com/..." /></div>
+          <div><label class="field-label">LinkedIn URL</label><input id="tmLinked" class="input" value="${esc(member.socials.linkedin || "")}" placeholder="https://linkedin.com/in/..." /></div>
+          <div><label class="field-label">Facebook URL</label><input id="tmFb" class="input" value="${esc(member.socials.facebook || "")}" placeholder="https://facebook.com/..." /></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+          <button class="btn" id="tmCancel">Cancel</button>
+          <button class="btn btn-primary" id="tmSave">Save Profile</button>
+        </div>
+      </div>
+    `);
+    document.getElementById("tmClose").onclick = closeModal;
+    document.getElementById("tmCancel").onclick = closeModal;
+    document.getElementById("tmPhotoFile").onchange = (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        compressDataUrl(rd.result, 480).then((compressed) => {
+          document.getElementById("tmPhotoUrl").value = compressed;
+          toast("Photo ready — click Save Profile.");
+        });
+      };
+      rd.readAsDataURL(f);
+    };
+    document.getElementById("tmSave").onclick = () => {
+      data.team_profiles = data.team_profiles || {};
+      data.team_profiles[member.id] = {
+        photo: document.getElementById("tmPhotoUrl").value.trim(),
+        about: document.getElementById("tmAbout").value.trim() || member.about,
+        socials: {
+          github: document.getElementById("tmGit").value.trim(),
+          instagram: document.getElementById("tmInsta").value.trim(),
+          linkedin: document.getElementById("tmLinked").value.trim(),
+          facebook: document.getElementById("tmFb").value.trim(),
+        },
+      };
+      persist(); closeModal(); toast(`Updated ${member.name}'s profile.`); render();
+    };
   }
 
   // ---------------- Page 2: Planner (Day / Week / Month + Syllabus & GPA) ----------------
