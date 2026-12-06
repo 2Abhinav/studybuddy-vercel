@@ -23,44 +23,37 @@
     <div class="welcome-card" id="welcomeCard"></div>
   </div>
 
-  <!-- Sleek Sticky Top Navigation Bar + Top Search + Always-On Feature Dock -->
+  <!-- Sleek Single-Row Top Navigation Bar -->
   <header class="navbar">
     <div class="nav-inner">
       <div class="brand" id="brandHomeBtn" title="Back to Dashboard">
         <div class="brand-logo-wrap">
           <div class="brand-orbit"></div>
-          <div class="brand-orbit brand-orbit-2"></div>
           <div class="brand-logo"><img src="/astrivo-logo.jpg" alt="Astrivo" class="brand-logo-img" /></div>
         </div>
         <div>
-          <div class="brand-title">Astrivo<span class="brand-spark">✦</span></div>
+          <div class="brand-title">Astrivo</div>
           <div class="brand-sub" id="brandXpLine">Lvl 1 · Novice</div>
         </div>
       </div>
 
-      <!-- Top Search Bar (Accessible Right at Top) -->
-      <div class="top-search-wrap" id="topSearchWrap">
-        <span class="search-ico">🔍</span>
-        <input type="text" id="topSearchInput" class="top-search-input" placeholder="Search tools, flashcards, mind map, notebooks…" autocomplete="off" />
-        <kbd class="search-kbd">Ctrl+K</kbd>
-        <div id="topSearchResults" class="search-dropdown hidden"></div>
-      </div>
+      <nav class="nav-pills" id="navList"></nav>
 
       <div class="nav-actions">
-        <button class="pill-btn" id="openCmdBtn" title="All Features Menu">✨ Features</button>
+        <div class="top-search-wrap" id="topSearchWrap">
+          <span class="search-ico">🔍</span>
+          <input type="text" id="topSearchInput" class="top-search-input" placeholder="Find tool… (Ctrl+K)" autocomplete="off" />
+          <div id="topSearchResults" class="search-dropdown hidden"></div>
+        </div>
+        <button class="pill-btn" id="openCmdBtn" title="All Features & Shortcuts">✨ Tools</button>
         <button class="pill-btn" id="scratchBtn" title="Quick Notes">📌</button>
-        <button class="pill-btn" id="openCustomizeBtn" title="Themes, Fonts & Layout">🎨 Customize</button>
-        <button class="pill-btn" id="openAuthBtn" title="Profile & Notifications">
+        <button class="pill-btn" id="openCustomizeBtn" title="Themes & Style">🎨</button>
+        <button class="pill-btn" id="openAuthBtn" title="Profile & Alerts">
           <span class="mini-av" id="profileAvatar">👤</span>
           <span id="profileName">Sign In</span>
         </button>
         <button class="pill-accent" id="toggleGuideBtn">🎙️ Guide</button>
       </div>
-    </div>
-
-    <div class="nav-subbar">
-      <nav class="nav-pills" id="navList"></nav>
-      <div class="feature-dock" id="featureDock"></div>
     </div>
   </header>
 

@@ -45,10 +45,10 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   const PAGES = [
     { id: "dashboard", label: "📊 Home" },
     { id: "planner", label: "🗓️ Planner" },
-    { id: "timer", label: "⏱️ Focus Studio" },
-    { id: "notes", label: "📝 Smart Notes" },
+    { id: "timer", label: "⏱️ Focus" },
+    { id: "notes", label: "📝 Notes" },
     { id: "tutor", label: "🤖 Nova AI" },
-    { id: "costudy", label: "👥 Study Room" },
+    { id: "costudy", label: "👥 Room" },
   ];
 
   const WIN_QUIPS = [
@@ -74,6 +74,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
 
   const state = {
     page: "dashboard",
+    dashTab: "heatmap",
     notesTab: "summary",
     notesText: "",
     activeNotebook: "(Unsaved scratchpad)",
@@ -724,7 +725,6 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
           <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="fxToggle" ${data.prefs.fx ? "checked" : ""}/> ✨ Enable Animations & Confetti</label>
           <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="soundFxToggle" ${data.prefs.uiSounds ? "checked" : ""}/> 🔊 Tactile UI Click Sounds</label>
           <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="tiltToggle" ${data.prefs.cardTilt ? "checked" : ""}/> ✨ 3D Mouse Spotlight Glow</label>
-          <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="dockToggle" ${data.prefs.showDock !== false ? "checked" : ""}/> ⚡ Show Top Quick-Tools Dock</label>
         </div>
 
         <hr style="border-color:var(--border);margin:16px 0;"/>
@@ -772,7 +772,6 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       document.getElementById("fxToggle").onchange = (e) => { data.prefs.fx = e.target.checked; persist(); applyPreferences(); };
       document.getElementById("soundFxToggle").onchange = (e) => { data.prefs.uiSounds = e.target.checked; persist(); };
       document.getElementById("tiltToggle").onchange = (e) => { data.prefs.cardTilt = e.target.checked; persist(); applyPreferences(); };
-      document.getElementById("dockToggle").onchange = (e) => { data.prefs.showDock = e.target.checked; persist(); renderChrome(); };
       panel.querySelectorAll("[data-wtog]").forEach((chk) => {
         chk.onchange = () => { data.prefs.widgets[chk.dataset.wtog] = chk.checked; persist(); if (state.page === "dashboard") render(); };
       });
@@ -1378,101 +1377,31 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       return `${d}d ${h}h ${m}m left`;
     };
 
-    const widgetBlocks = {
-      metrics: () => `
-        <div class="grid-5" id="metricsTarget" style="margin-bottom:14px;">
-          <div class="metric-card"><div class="metric-lbl">Total study</div><div class="metric-val">${(totalMin / 60).toFixed(1)} h</div></div>
-          <div class="metric-card"><div class="metric-lbl">Today</div><div class="metric-val">${todayMin} min</div></div>
-          <div class="metric-card"><div class="metric-lbl">Streak 🔥</div><div class="metric-val">${streak}d</div></div>
-          <div class="metric-card"><div class="metric-lbl">Tasks done</div><div class="metric-val">${done}/${data.tasks.length}</div></div>
-          <div class="metric-card" style="cursor:pointer;" id="xpShopDashBtn" title="Spend XP in Rewards Shop"><div class="metric-lbl">🪙 XP Balance</div><div class="metric-val">${availXp}</div></div>
-        </div>`,
-      countdown: () => `
-        <div class="glass-panel" style="margin-bottom:14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <b>⏳ Exam Countdowns & 🎓 GPA: <span style="color:var(--s)">${computeGpa()}/${data.gpaScale}</span></b>
-            <div style="display:flex;gap:8px;">
-              <button class="btn-soft" style="padding:5px 10px;font-size:12px;" id="openExamModalBtn">➕ Add Exam</button>
-              <button class="btn-soft" style="padding:5px 10px;font-size:12px;" id="goGpaPlannerBtn">🎓 GPA & Syllabus</button>
-            </div>
-          </div>
-          ${data.exams.length ? `<div class="countdown-grid">${data.exams.map((ex) => `
-            <div class="countdown-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <b style="font-size:13px;">${esc(ex.subject)}</b>
-                <button class="btn-icon" style="padding:0 4px;font-size:12px;" data-exdel="${ex.id}">✕</button>
-              </div>
-              <div style="font-size:12px;color:var(--muted);">${esc(ex.title)}</div>
-              <div class="mono" style="font-size:14px;font-weight:800;color:var(--s);margin-top:2px;">${fmtExamDiff(ex.date)}</div>
-            </div>`).join("")}</div>` : `<p style="font-size:12.5px;color:var(--muted);margin-top:8px;">No exams added yet — click <b>➕ Add Exam</b> to track live countdowns!</p>`}
-        </div>`,
-      habits: () => `
-        <div class="glass-panel" style="margin-bottom:14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <b>✅ Daily Habits & Routines</b>
-            <button class="btn-soft" style="padding:4px 10px;font-size:12px;" id="addHabitBtn">➕ Habit</button>
-          </div>
-          <div class="habit-strip">
-            ${data.habits.map((h) => {
-              const on = Boolean(h.history?.[today]);
-              const st = habitStreak(h);
-              return `<button class="habit-chip ${on ? "done" : ""}" data-hbtog="${h.id}"><span>${on ? "✅" : "⬜"} ${esc(h.label)}</span>${st ? `<small style="opacity:0.8">🔥${st}d</small>` : ""}</button>`;
-            }).join("")}
-          </div>
-        </div>`,
-      garden: () => `
-        <div class="glass-panel" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
-          <div>
-            <b>🌱 Focus Garden & Desk Pet (${esc(data.garden?.petName || "Mochi")})</b>
-            <p style="font-size:12.5px;color:var(--muted);margin-top:4px;">${data.garden?.wilted ? "🥀 Sprout wilted after early stop — finish a sprint to revive it!" : `Current Stage: <b>${gardenIcons[gIdx]}</b> (${gIdx}/4) · Harvested: <b>🌸 ×${data.garden?.harvested || 0}</b>`}</p>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:28px;">${data.garden?.wilted ? "🥀" : gardenIcons[gIdx].split(" ")[0]} 🐾</span>
-            <button class="btn-soft" style="padding:6px 10px;font-size:12px;" id="renamePetBtn">✏️ Rename Pet</button>
-          </div>
-        </div>`,
-      quests: () => `
-        <div class="grid-2" style="margin-bottom:14px;margin-top:0;">
-          <div class="glass-panel">
-            <b>⚔️ Daily Missions</b>
-            <div class="quest-row ${todayMin >= 25 ? "done" : ""}"><span>⏱️ Study 25+ min today</span><b>${todayMin >= 25 ? "✅ Done" : `${todayMin}/25m`}</b></div>
-            <div class="quest-row ${done >= 1 ? "done" : ""}"><span>✅ Finish 1 task</span><b>${done >= 1 ? "✅ Done" : `${done}/1`}</b></div>
-            <div class="quest-row ${data.quizzes.some((q) => q.date === today) ? "done" : ""}"><span>❓ Take 1 quiz today</span><b>${data.quizzes.some((q) => q.date === today) ? "✅ Done" : "0/1"}</b></div>
-          </div>
-          <div class="glass-panel">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <b>🎯 Daily Goal (${todayMin}/${data.daily_goal}m)</b>
-              <input type="number" id="goalInput" min="15" max="600" step="15" value="${data.daily_goal}" class="input-dark" style="width:86px;padding:4px 8px;"/>
-            </div>
-            <div class="progress-bg" style="margin:12px 0;"><div class="progress-fill" style="width:${Math.min(100, (100 * todayMin) / data.daily_goal)}%"></div></div>
-            <div style="font-size:12.5px;color:var(--muted);">📊 <b>14-Day Trend:</b></div>
-            <div style="display:flex;align-items:flex-end;gap:5px;height:62px;margin-top:8px;">
-              ${daily14.map((d) => `<div style="flex:1;height:${Math.max(8, (100 * d.minutes) / max14)}%;background:linear-gradient(180deg,var(--s),var(--p));border-radius:4px;" title="${d.iso}: ${d.minutes}m"></div>`).join("")}
-            </div>
-          </div>
-        </div>`,
-      heatmap: () => `
-        <div class="glass-panel" id="heatmapTarget" style="margin-bottom:14px;">
-          <b>📅 12-Week Study Consistency</b>
-          <div class="hm-grid">${hmCols}</div>
-        </div>`,
-      wrapped: () => `
-        <div class="glass-panel" id="trophyTarget" style="margin-bottom:14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-            <b>📊 Study Wrapped & Trophies (${trophies.filter((t) => t[3]).length}/${trophies.length})</b>
-            <button class="btn-primary-sm" id="wrappedOpenBtn">📥 Shareable Wrapped Card</button>
-          </div>
-          <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Top Subject: <b>${esc(wr.topSubject)}</b> · Weak Spot: <b>${esc(wr.weakestTopic)}</b> · Harvested Plants: <b>${wr.harvested} 🌸</b></div>
-          <div class="badge-grid">
-            ${trophies.map(([ico, name, desc, ok]) => `<div class="trophy ${ok ? "unlocked" : "locked"}"><div>${ico} <b>${name}</b></div><div style="font-size:11.5px;color:var(--muted);margin-top:3px;">${desc}</div></div>`).join("")}
-          </div>
-        </div>`,
-    };
+    const sortedExams = [...data.exams].sort((a, b) => new Date(a.date) - new Date(b.date));
+    const dashTabs = [
+      ...(wOn.heatmap !== false ? [["heatmap", "📅 Consistency"]] : []),
+      ["trophies", `🏆 Achievements (${trophies.filter((t) => t[3]).length}/${trophies.length})`],
+      ...(wOn.wrapped !== false ? [["wrapped", "📊 Study Wrapped"]] : []),
+    ];
+    if (!dashTabs.some(([k]) => k === state.dashTab) && dashTabs[0]) state.dashTab = dashTabs[0][0];
 
-    const widgetsHtml = (data.prefs.widgetOrder || Object.keys(WIDGET_META))
-      .filter((k) => wOn[k] !== false && widgetBlocks[k])
-      .map((k) => widgetBlocks[k]())
-      .join("");
+    let tabBodyHtml = "";
+    if (state.dashTab === "heatmap") {
+      tabBodyHtml = `<div id="heatmapTarget"><div class="hm-grid">${hmCols}</div></div>`;
+    } else if (state.dashTab === "trophies") {
+      tabBodyHtml = `<div class="badge-grid" id="trophyTarget">${trophies.map(([ico, name, desc, ok]) => `<div class="trophy ${ok ? "unlocked" : "locked"}"><div>${ico} <b>${name}</b></div><div style="font-size:11.5px;color:var(--muted);margin-top:3px;">${desc}</div></div>`).join("")}</div>`;
+    } else {
+      tabBodyHtml = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+          <div style="display:flex;gap:24px;flex-wrap:wrap;">
+            <div><small style="color:var(--muted);display:block;">TOTAL FOCUS</small><b style="font-size:20px;">${wr.totalHours} hrs</b></div>
+            <div><small style="color:var(--muted);display:block;">TOP SUBJECT</small><b style="font-size:20px;color:var(--s);">${esc(wr.topSubject)}</b></div>
+            <div><small style="color:var(--muted);display:block;">WEAK SPOT</small><b style="font-size:20px;">${esc(wr.weakestTopic)}</b></div>
+            <div><small style="color:var(--muted);display:block;">HARVESTED</small><b style="font-size:20px;">${wr.harvested} 🌸</b></div>
+          </div>
+          <button class="btn-primary-sm" id="wrappedOpenBtn">📥 Shareable Card</button>
+        </div>`;
+    }
 
     root.innerHTML = `
       <div class="bento-hero">
@@ -1482,63 +1411,125 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
             <div>
               <div class="hero-badge"><span class="live-dot"></span> ${new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · LVL ${xp.level} ${xp.rank.toUpperCase()}</div>
               <h2>${greeting}</h2>
-              <p>${todayMin} min studied today · ${pending.length} task${pending.length === 1 ? "" : "s"} pending · ${streak}-day streak.</p>
+              <p>${todayMin}m studied today · ${pending.length} task${pending.length === 1 ? "" : "s"} remaining · ${streak}-day streak</p>
             </div>
             <div style="display:flex;gap:10px;pointer-events:auto;flex-wrap:wrap;">
-              <button class="btn-primary-sm" id="qaFocus">⏱️ Start Sprint</button>
-              <button class="btn-soft" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.28)" id="qaTask">➕ Quick Task</button>
-              <button class="btn-soft" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.28)" id="qaZen">🧘 Zen Mode</button>
+              <button class="btn-primary-sm" id="qaFocus">▶ Start Focus</button>
+              <button class="btn-soft" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.2)" id="qaTask">➕ Quick Task</button>
+              <button class="btn-soft" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.2)" id="qaZen">🧘 Zen Mode</button>
             </div>
           </div>
         </div>
 
         <div class="glass-panel" style="display:flex;flex-direction:column;justify-content:space-between;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:12px;color:var(--muted);font-weight:700;">LIVE CLOCK</span>
-            <span class="clock-time" id="heroClock" style="font-size:18px;color:var(--s);">${new Date().toLocaleTimeString()}</span>
+            <span style="font-size:11.5px;color:var(--muted);font-weight:700;letter-spacing:0.04em;">READINESS</span>
+            <span class="clock-time" id="heroClock" style="font-size:15px;color:var(--s);">${new Date().toLocaleTimeString()}</span>
           </div>
-          <div style="text-align:center;margin:8px 0;">
-            <div style="font-size:12px;color:var(--muted);font-weight:700;">🛡️ EXAM READINESS</div>
-            <div class="metric-val" style="font-size:42px;">${readiness}%</div>
+          <div style="text-align:center;margin:6px 0;">
+            <div class="metric-val" style="font-size:44px;">${readiness}%</div>
+            <div style="font-size:12px;color:var(--muted);">Exam Readiness</div>
           </div>
           <div>
-            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;">
-              <span>XP Progress</span><b>${xp.inLvl}/500</b>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+              <span style="color:var(--muted);">XP to Lvl ${xp.level + 1}</span><b>${xp.inLvl}/500</b>
             </div>
             <div class="progress-bg"><div class="progress-fill" style="width:${Math.round(xp.pct * 100)}%"></div></div>
           </div>
         </div>
       </div>
 
-      ${overdue.length ? `<div class="alert-banner">💀 <b>Heads up:</b> ${overdue.length} overdue task${overdue.length > 1 ? "s" : ""} waiting! Knock one out to keep your momentum going.</div>` : ""}
+      ${overdue.length ? `<div class="alert-banner">💀 <b>Heads up:</b> ${overdue.length} overdue task${overdue.length > 1 ? "s" : ""} waiting. Knock one out to keep your streak clean.</div>` : ""}
 
-      <div class="finder-strip" id="finderStrip">
-        <span style="font-size:12px;color:var(--muted);font-weight:700;">⚡ Quick Jump:</span>
-        <button class="finder-chip" data-jump="notes:map">🕸️ Mind Map</button>
-        <button class="finder-chip" data-jump="notes:cards">🃏 3D Flashcards</button>
-        <button class="finder-chip" data-jump="notes:vault">🎯 Mistake Vault (${data.mistake_vault.length})</button>
-        <button class="finder-chip" data-jump="notes:mock">📝 Mock Exam</button>
-        <button class="finder-chip" data-jump="tutor:feynman">🧠 Feynman Mode</button>
-        <button class="finder-chip" data-jump="timer:">🎧 Lo-Fi Mixer</button>
-        <button class="finder-chip" data-jump="costudy:">👥 Co-Study</button>
-        <button class="finder-chip" id="customizeHomeBtn">🧩 Customize Bento</button>
-      </div>
-
-      ${topTask ? `
-      <div class="glass-panel" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
-        <div>
-          <div style="font-size:11.5px;color:var(--s);font-weight:800;">🎯 RECOMMENDED NEXT STEP</div>
-          <div style="font-size:15px;font-weight:700;margin-top:2px;">${esc(topTask.subject)} – ${esc(topTask.title)} <span style="color:var(--muted);font-weight:500;">(due ${topTask.due})</span></div>
-        </div>
-        <button class="btn-primary-sm" id="launchTopBtn">▶ Launch 25m</button>
+      ${wOn.metrics !== false ? `
+      <div class="grid-4" id="metricsTarget" style="margin-bottom:18px;">
+        <div class="metric-card"><div class="metric-lbl">Today</div><div class="metric-val">${todayMin}m</div></div>
+        <div class="metric-card"><div class="metric-lbl">Streak</div><div class="metric-val">${streak}d 🔥</div></div>
+        <div class="metric-card"><div class="metric-lbl">Tasks Done</div><div class="metric-val">${done}/${data.tasks.length}</div></div>
+        <div class="metric-card" style="cursor:pointer;" id="xpShopDashBtn" title="Spend XP in Rewards Shop"><div class="metric-lbl">XP Shop 🪙</div><div class="metric-val">${availXp}</div></div>
       </div>` : ""}
 
-      ${widgetsHtml}
+      <div class="grid-2" style="margin-top:0;margin-bottom:18px;">
+        ${(wOn.quests !== false || wOn.habits !== false) ? `
+        <div class="glass-panel">
+          ${topTask ? `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <div>
+                <div style="font-size:11px;color:var(--s);font-weight:700;letter-spacing:0.04em;">NEXT PRIORITY</div>
+                <div style="font-size:14.5px;font-weight:700;margin-top:2px;">${esc(topTask.subject)} · ${esc(topTask.title)} <span style="color:var(--muted);font-weight:500;">(${topTask.due})</span></div>
+              </div>
+              <button class="btn-primary-sm" id="launchTopBtn">▶ 25m</button>
+            </div>
+            <hr class="quiet-divider"/>` : ""}
+
+          ${wOn.quests !== false ? `
+            <b style="font-size:13.5px;">⚔️ Daily Missions</b>
+            <div class="quest-row ${todayMin >= 25 ? "done" : ""}"><span>Study 25+ min</span><b>${todayMin >= 25 ? "✅" : `${todayMin}/25m`}</b></div>
+            <div class="quest-row ${done >= 1 ? "done" : ""}"><span>Finish 1 task</span><b>${done >= 1 ? "✅" : `${done}/1`}</b></div>
+            <div class="quest-row ${data.quizzes.some((q) => q.date === today) ? "done" : ""}"><span>Take 1 quiz</span><b>${data.quizzes.some((q) => q.date === today) ? "✅" : "0/1"}</b></div>` : ""}
+
+          ${wOn.habits !== false ? `
+            <hr class="quiet-divider"/>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b style="font-size:13.5px;">✅ Daily Habits</b>
+              <button class="btn-icon" style="font-size:12px;" id="addHabitBtn">➕ Add</button>
+            </div>
+            <div class="habit-strip">
+              ${data.habits.map((h) => {
+                const on = Boolean(h.history?.[today]);
+                const st = habitStreak(h);
+                return `<button class="habit-chip ${on ? "done" : ""}" data-hbtog="${h.id}"><span>${on ? "✓" : "○"} ${esc(h.label)}</span>${st ? `<small style="opacity:0.75">🔥${st}</small>` : ""}</button>`;
+              }).join("")}
+            </div>` : ""}
+        </div>` : ""}
+
+        ${(wOn.quests !== false || wOn.countdown !== false || wOn.garden !== false) ? `
+        <div class="glass-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <b style="font-size:13.5px;">🎯 Daily Goal (${todayMin}/${data.daily_goal}m)</b>
+            <input type="number" id="goalInput" min="15" max="600" step="15" value="${data.daily_goal}" class="input-dark" style="width:78px;padding:4px 8px;font-size:12.5px;"/>
+          </div>
+          <div class="progress-bg" style="margin:10px 0 12px;"><div class="progress-fill" style="width:${Math.min(100, (100 * todayMin) / data.daily_goal)}%"></div></div>
+          <div style="display:flex;align-items:flex-end;gap:4px;height:44px;">
+            ${daily14.map((d) => `<div style="flex:1;height:${Math.max(10, (100 * d.minutes) / max14)}%;background:linear-gradient(180deg,var(--s),var(--p));border-radius:3px;opacity:0.85;" title="${d.iso}: ${d.minutes}m"></div>`).join("")}
+          </div>
+
+          ${wOn.countdown !== false ? `
+            <hr class="quiet-divider"/>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b style="font-size:13.5px;">⏳ Upcoming Exams · GPA ${computeGpa()}/${data.gpaScale}</b>
+              <div style="display:flex;gap:4px;">
+                <button class="btn-icon" style="font-size:12px;" id="openExamModalBtn">➕ Exam</button>
+                <button class="btn-icon" style="font-size:12px;" id="goGpaPlannerBtn">🎓 GPA</button>
+              </div>
+            </div>
+            ${sortedExams.length ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">${sortedExams.slice(0, 2).map((ex) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:7px 10px;border-radius:10px;background:var(--surface-soft);">
+                <span><b>${esc(ex.subject)}</b> · ${esc(ex.title)}</span>
+                <span><b class="mono" style="color:var(--s)">${fmtExamDiff(ex.date)}</b> <button class="btn-icon" style="padding:0 3px;font-size:11px;" data-exdel="${ex.id}">✕</button></span>
+              </div>`).join("")}</div>` : `<p style="font-size:12px;color:var(--muted);margin-top:6px;">No exams added yet.</p>`}` : ""}
+
+          ${wOn.garden !== false ? `
+            <hr class="quiet-divider"/>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12.5px;">${data.garden?.wilted ? "🥀 Sprout wilted — finish a sprint!" : `<b>${gardenIcons[gIdx]}</b> · Pet <b>${esc(data.garden?.petName || "Mochi")}</b> · 🌸 ×${data.garden?.harvested || 0}`}</span>
+              <button class="btn-icon" style="font-size:12px;" id="renamePetBtn">✏️ Pet</button>
+            </div>` : ""}
+        </div>` : ""}
+      </div>
+
+      ${dashTabs.length ? `
+      <div class="glass-panel">
+        <div class="dash-tabs">
+          ${dashTabs.map(([k, lbl]) => `<button class="dash-tab ${state.dashTab === k ? "active" : ""}" data-dtab="${k}">${lbl}</button>`).join("")}
+        </div>
+        ${tabBodyHtml}
+      </div>` : ""}
 
       <footer class="dev-credits">
-        <span>Built with ✨ by</span>
-        <span class="dev-badge">👑 Main Lead Dev · Abhinav</span>
-        <span class="dev-badge">⚡ Co-Devs · Mrityunjay · Agrima · Aman</span>
+        <span>Built by</span>
+        <span class="dev-badge">Main Lead Dev · Abhinav</span>
+        <span class="dev-badge">Co-Devs · Mrityunjay · Agrima · Aman</span>
       </footer>
     `;
 
@@ -1550,13 +1541,13 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     document.getElementById("qaFocus").onclick = () => openQuickFocusModal();
     document.getElementById("qaTask").onclick = () => openQuickTaskModal();
     document.getElementById("qaZen").onclick = openZenMode;
-    document.getElementById("customizeHomeBtn").onclick = openCustomizeDrawer;
-    if (topTask) document.getElementById("launchTopBtn").onclick = () => { startTimer(topTask.subject, 25); state.page = "timer"; render(); };
+    if (topTask && document.getElementById("launchTopBtn")) document.getElementById("launchTopBtn").onclick = () => { startTimer(topTask.subject, 25); state.page = "timer"; render(); };
     if (document.getElementById("goalInput")) document.getElementById("goalInput").onchange = (e) => { data.daily_goal = Math.max(15, Number(e.target.value || 120)); persist(); render(); };
     if (document.getElementById("xpShopDashBtn")) document.getElementById("xpShopDashBtn").onclick = openXpShopModal;
     if (document.getElementById("openExamModalBtn")) document.getElementById("openExamModalBtn").onclick = openExamModal;
     if (document.getElementById("goGpaPlannerBtn")) document.getElementById("goGpaPlannerBtn").onclick = () => { state.page = "planner"; render(); };
     if (document.getElementById("wrappedOpenBtn")) document.getElementById("wrappedOpenBtn").onclick = openWrappedModal;
+    root.querySelectorAll("[data-dtab]").forEach((b) => { b.onclick = () => { state.dashTab = b.dataset.dtab; render(); }; });
     if (document.getElementById("renamePetBtn")) document.getElementById("renamePetBtn").onclick = () => {
       const n = prompt("Name your desk pet:", data.garden?.petName || "Mochi");
       if (n && n.trim()) { data.garden.petName = n.trim(); persist(); render(); }
