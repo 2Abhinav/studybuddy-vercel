@@ -55,6 +55,26 @@ export interface CourseItem {
   grade: string;
 }
 
+export type VtuGradeLetter = "O" | "A+" | "A" | "B+" | "B" | "C" | "P" | "F";
+
+export type VtuSchemeMode = "2022" | "2018";
+
+export interface VtuSubjectEntry {
+  id: string;
+  semester: number;
+  code: string;
+  name: string;
+  credits: number;
+  marks: number | null;
+  grade: VtuGradeLetter;
+}
+
+export interface VtuSemesterSummary {
+  semester: number;
+  credits: number;
+  sgpa: number;
+}
+
 export interface SyllabusItem {
   id: string;
   subject: string;
@@ -136,6 +156,9 @@ export interface StudyData {
   exams: ExamItem[];
   courses: CourseItem[];
   gpaScale: number;
+  vtu_scheme: VtuSchemeMode;
+  vtu_subjects: VtuSubjectEntry[];
+  vtu_semesters: VtuSemesterSummary[];
   syllabus: SyllabusItem[];
   habits: HabitItem[];
   garden: GardenState;

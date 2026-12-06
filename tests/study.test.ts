@@ -15,6 +15,13 @@ import {
   smartOfflineAnswer,
   todayISO,
 } from "../src/utils/study.ts";
+import {
+  computeVtuPercentage,
+  computeVtuSubjectStats,
+  computeWholeYearAndOverallCgpa,
+  marksToVtuGrade,
+  vtuGradeToPoints,
+} from "../src/utils/vtuGrade.ts";
 
 test("ensureDefaults preserves all legacy studybuddy_data_v1 fields safely", () => {
   const legacy = {
@@ -95,4 +102,50 @@ test("safeHref normalizes URLs without scheme", () => {
 
 test("todayISO returns YYYY-MM-DD", () => {
   assert.match(todayISO(0), /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test("Dr. AIT / VTU grading, subject-wise SGPA, whole-year CGPA & percentage compute accurately", () => {
+  // Exact Dr. AIT / VTU marks-to-grade thresholds
+  assert.equal(marksToVtuGrade(95), "O");
+  assert.equal(marksToVtuGrade(90), "O");
+  assert.equal(marksToVtuGrade(89), "A+");
+  assert.equal(marksToVtuGrade(72), "A");
+  assert.equal(marksToVtuGrade(60), "B+");
+  assert.equal(marksToVtuGrade(55), "B");
+  assert.equal(marksToVtuGrade(50), "C");
+  assert.equal(marksToVtuGrade(40), "P");
+  assert.equal(marksToVtuGrade(39), "F");
+  assert.equal(vtuGradeToPoints("O"), 10);
+  assert.equal(vtuGradeToPoints("A+"), 9);
+  assert.equal(vtuGradeToPoints("P"), 4);
+  assert.equal(vtuGradeToPoints("F"), 0);
+
+  // Subject-wise SGPA including failed course credit in denominator
+  // Sem 1: (4*10 + 3*8 + 3*0) / 10 = 64 / 10 = 6.40, earned = 7 / 10
+  const stats = computeVtuSubjectStats([
+    { id: "1", semester: 1, code: "22MAT11", name: "Math I", credits: 4, marks: 92, grade: "O" },
+    { id: "2", semester: 1, code: "22PHY12", name: "Physics", credits: 3, marks: 75, grade: "A" },
+    { id: "3", semester: 1, code: "22ESC13", name: "ECE", credits: 3, marks: 35, grade: "F" },
+  ]);
+  assert.equal(stats.sgpa, 6.4);
+  assert.equal(stats.totalCredits, 10);
+  assert.equal(stats.earnedCredits, 7);
+  assert.equal(stats.failedCount, 1);
+
+  // Whole-Year & Overall multi-semester CGPA weighted by semester credits
+  // Year 1: (20*8.5 + 20*9.0) / 40 = 8.75; Year 2 Sem 3: 24*8.0 => Overall = (170 + 180 + 192) / 64 = 542 / 64 = 8.46875 -> 8.47
+  const overall = computeWholeYearAndOverallCgpa([
+    { semester: 1, credits: 20, sgpa: 8.5 },
+    { semester: 2, credits: 20, sgpa: 9.0 },
+    { semester: 3, credits: 24, sgpa: 8.0 },
+  ]);
+  assert.equal(overall.years[0].cgpa, 8.75);
+  assert.equal(overall.years[0].credits, 40);
+  assert.equal(overall.years[1].cgpa, 8.0);
+  assert.equal(overall.overallCgpa, 8.47);
+  assert.equal(overall.totalCredits, 64);
+
+  // Percentage formulas
+  assert.equal(computeVtuPercentage(8.47, "2022"), 84.7);
+  assert.equal(computeVtuPercentage(8.47, "2018"), 77.2);
 });

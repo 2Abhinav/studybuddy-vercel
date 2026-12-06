@@ -11,6 +11,7 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword").then((m) => (
 const ResetPassword = lazy(() => import("./pages/ResetPassword").then((m) => ({ default: m.ResetPassword })));
 const Dashboard = lazy(() => import("./pages/Dashboard").then((m) => ({ default: m.Dashboard })));
 const Planner = lazy(() => import("./pages/Planner").then((m) => ({ default: m.Planner })));
+const CgpaCalculator = lazy(() => import("./pages/CgpaCalculator").then((m) => ({ default: m.CgpaCalculator })));
 const Focus = lazy(() => import("./pages/Focus").then((m) => ({ default: m.Focus })));
 const Notes = lazy(() => import("./pages/Notes").then((m) => ({ default: m.Notes })));
 const Flashcards = lazy(() => import("./pages/Flashcards").then((m) => ({ default: m.Flashcards })));
@@ -100,6 +101,8 @@ export const App: React.FC = () => (
           <Route path="/dashboard" element={<StudentProtectedShell><Dashboard /></StudentProtectedShell>} />
           <Route path="/overview" element={<Navigate to="/dashboard" replace />} />
           <Route path="/planner" element={<StudentProtectedShell><Planner /></StudentProtectedShell>} />
+          <Route path="/cgpa" element={<StudentProtectedShell><CgpaCalculator /></StudentProtectedShell>} />
+          <Route path="/sgpa" element={<Navigate to="/cgpa" replace />} />
           <Route path="/focus" element={<StudentProtectedShell><Focus /></StudentProtectedShell>} />
           <Route path="/timer" element={<Navigate to="/focus" replace />} />
           <Route path="/notes" element={<StudentProtectedShell><Notes /></StudentProtectedShell>} />

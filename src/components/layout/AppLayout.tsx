@@ -4,6 +4,7 @@ import {
   AlertCircle,
   Award,
   BarChart2,
+  Calculator,
   Calendar,
   Database,
   FileText,
@@ -43,6 +44,7 @@ const NAV_GROUPS = [
     items: [
       { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
       { to: "/planner", label: "Planner", icon: Calendar, badgeKey: "tasks" as const },
+      { to: "/cgpa", label: "SGPA & CGPA", icon: Calculator },
       { to: "/focus", label: "Focus", icon: Timer },
       { to: "/notes", label: "My Notes", icon: FileText },
       { to: "/flashcards", label: "Flashcards", icon: Layers },

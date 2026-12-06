@@ -141,6 +141,9 @@ export function ensureDefaults(raw: unknown): StudyData {
     exams: Array.isArray(d.exams) ? d.exams : [],
     courses: Array.isArray(d.courses) ? d.courses : [],
     gpaScale: Number(d.gpaScale || 10),
+    vtu_scheme: d.vtu_scheme === "2018" ? "2018" : "2022",
+    vtu_subjects: Array.isArray(d.vtu_subjects) ? d.vtu_subjects : [],
+    vtu_semesters: Array.isArray(d.vtu_semesters) ? d.vtu_semesters : [],
     syllabus: Array.isArray(d.syllabus) ? d.syllabus : [],
     habits,
     garden: d.garden && typeof d.garden === "object"
