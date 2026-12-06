@@ -1,105 +1,101 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Astrivo · Flow Studio</title>
+  <title>Astrivo — Academic Productivity Workspace</title>
   <link rel="icon" type="image/jpeg" href="/astrivo-logo.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div id="wallpaperLayer" class="wallpaper-layer hidden"></div>
-  <div class="ambient-layer">
-    <div class="bg-orb orb-1"></div>
-    <div class="bg-orb orb-2"></div>
-    <div class="bg-orb orb-3"></div>
-  </div>
-
-  <!-- Full-Page 2-Step Welcome & Intro Overlay -->
-  <div id="welcomeOverlay" class="welcome-overlay hidden">
-    <div class="welcome-card" id="welcomeCard"></div>
-  </div>
-
-  <!-- Sleek Single-Row Top Navigation Bar -->
-  <header class="navbar">
-    <div class="nav-inner">
-      <div class="brand" id="brandHomeBtn" title="Back to Dashboard">
-        <div class="brand-logo-wrap">
-          <div class="brand-orbit"></div>
-          <div class="brand-logo"><img src="/astrivo-logo.jpg" alt="Astrivo" class="brand-logo-img" /></div>
-        </div>
-        <div>
-          <div class="brand-title">Astrivo</div>
-          <div class="brand-sub" id="brandXpLine">Lvl 1 · Novice</div>
-        </div>
-      </div>
-
-      <nav class="nav-pills" id="navList"></nav>
-
-      <div class="nav-actions">
-        <div class="top-search-wrap" id="topSearchWrap">
-          <span class="search-ico">🔍</span>
-          <input type="text" id="topSearchInput" class="top-search-input" placeholder="Find tool… (Ctrl+K)" autocomplete="off" />
-          <div id="topSearchResults" class="search-dropdown hidden"></div>
-        </div>
-        <button class="pill-btn" id="openCmdBtn" title="All Features & Shortcuts">✨ Tools</button>
-        <button class="pill-btn" id="scratchBtn" title="Quick Notes">📌</button>
-        <button class="pill-btn" id="openCustomizeBtn" title="Themes & Style">🎨</button>
-        <button class="pill-btn" id="openAuthBtn" title="Profile & Alerts">
-          <span class="mini-av" id="profileAvatar">👤</span>
-          <span id="profileName">Sign In</span>
+  <div class="app-shell" id="appShell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <button class="brand-btn" id="brandHomeBtn" title="Astrivo Overview">
+          <img src="/astrivo-logo.jpg" alt="Astrivo" class="brand-logo" />
+          <span class="brand-meta">
+            <span class="brand-name">Astrivo</span>
+            <span class="brand-tag">Study Workspace</span>
+          </span>
         </button>
-        <button class="pill-accent" id="toggleGuideBtn">🎙️ Guide</button>
+        <button class="icon-btn sidebar-collapse-btn" id="sidebarCollapseBtn" title="Toggle Sidebar" aria-label="Toggle Sidebar"></button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav"></nav>
+
+      <div class="sidebar-footer" id="sidebarFooter"></div>
+    </aside>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="drawer-backdrop hidden" id="sidebarBackdrop"></div>
+
+    <!-- Main Workspace Column -->
+    <div class="app-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu"></button>
+          <div class="topbar-breadcrumb" id="topbarBreadcrumb">
+            <span class="crumb-section">Workspace</span>
+            <span class="crumb-sep">/</span>
+            <span class="crumb-current">Overview</span>
+          </div>
+        </div>
+
+        <div class="topbar-center">
+          <div class="search-trigger" id="topSearchWrap">
+            <span class="search-icon" id="topSearchIcon"></span>
+            <input type="text" id="topSearchInput" class="search-input" placeholder="Search notes, tasks, commands..." autocomplete="off" />
+            <button type="button" class="kbd-chip" id="openCmdBtn" title="Command Palette (Ctrl+K)">⌘K</button>
+            <div class="search-dropdown hidden" id="topSearchDropdown"></div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div id="globalTimerPill" class="timer-pill hidden"></div>
+          <button class="icon-btn" id="scratchBtn" title="Quick Scratchpad" aria-label="Quick Scratchpad"></button>
+          <button class="icon-btn" id="themeToggleBtn" title="Toggle Dark/Light Theme" aria-label="Toggle Theme"></button>
+          <button class="icon-btn" id="openCustomizeBtn" title="Appearance Settings" aria-label="Appearance Settings"></button>
+          <button class="profile-chip" id="openAuthBtn" title="Account & Alerts"></button>
+        </div>
+      </header>
+
+      <main class="page-root" id="pageRoot" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Navigation"></nav>
+
+  <!-- Fullscreen Focus Overlay -->
+  <div id="zenOverlay" class="zen-overlay hidden" role="dialog" aria-modal="true" aria-label="Fullscreen Focus Mode"></div>
+
+  <!-- Quick Scratchpad Drawer -->
+  <aside id="scratchModal" class="scratch-drawer hidden" aria-label="Quick Scratchpad">
+    <div class="scratch-head">
+      <div class="scratch-title">
+        <span id="scratchIcon"></span>
+        <span>Quick Scratchpad</span>
+      </div>
+      <div class="scratch-head-actions">
+        <span class="muted-label">Auto-saved</span>
+        <button class="icon-btn" id="closeScratchBtn" aria-label="Close Scratchpad"></button>
       </div>
     </div>
-  </header>
+    <textarea id="scratchTextarea" class="scratch-textarea" placeholder="Capture formulas, rough notes, or reminders..."></textarea>
+  </aside>
 
-  <!-- Fullscreen Zen Focus Mode -->
-  <div id="zenOverlay" class="zen-overlay hidden"></div>
-
-  <!-- Mobile Bottom Tab Bar -->
-  <nav id="mobileBottomNav" class="mobile-bottom-nav"></nav>
-
-  <!-- Floating Mini Timer Pill (Appears when active across pages) -->
-  <div id="globalTimerPill" class="floating-timer hidden"></div>
-
-  <!-- Main Bento Container -->
-  <main class="container">
-    <div id="streakAlert" class="alert-banner hidden"></div>
-    <section id="pageRoot" class="page-root"></section>
-  </main>
-
-  <!-- Slide-Over Customize Drawer -->
-  <div id="drawerBackdrop" class="drawer-backdrop hidden">
-    <aside class="drawer-panel" id="customizeDrawer"></aside>
+  <!-- Generic Modal Backdrop & Dialog -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modalCard" class="modal-card"></div>
   </div>
 
-  <!-- Gen-Z / Motivational Vibe Popup -->
-  <div id="vibePopup" class="vibe-popup hidden"></div>
+  <!-- Toast Notification Stack -->
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
 
-  <!-- Scratchpad Popover -->
-  <div id="scratchModal" class="popover-panel hidden">
-    <div class="pop-head">
-      <b>📌 Quick Scratchpad</b>
-      <button class="btn-icon" id="closeScratchBtn">✕</button>
-    </div>
-    <textarea id="scratchTextarea" rows="6" placeholder="Jot formulas, links, or quick thoughts… (auto-saved)"></textarea>
-  </div>
-
-  <!-- Modal Root (Command Palette, Sign-In, Backup, Quick Add) -->
-  <div id="modalBackdrop" class="modal-backdrop hidden">
-    <div class="modal-card" id="modalCard"></div>
-  </div>
-
-  <!-- Toast Root -->
-  <div id="toastRoot" class="toast-root"></div>
-
-  <!-- Confetti Canvas -->
-  <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
-
-  <script src="/app.js" defer></script>
+  <script src="/app.js"></script>
 </body>
 </html>

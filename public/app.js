@@ -1,21 +1,9 @@
-/* Astrivo · Flow Studio (Bento UI + 12 Themes + Nova AI + Smooth GPU Guide) */
+/* Astrivo — Academic Productivity Workspace */
 (() => {
   const APP_NAME = "Astrivo";
   const TUTOR_NAME = "Nova";
-  const THEMES = {
-    "Midnight Bento": { mode: "dark", bg: "#070a14", p: "#6366f1", s: "#38bdf8", a: "#a855f7" },
-    "Aurora Mint": { mode: "dark", bg: "#04100f", p: "#10b981", s: "#2dd4bf", a: "#38bdf8" },
-    "Sunset Espresso": { mode: "dark", bg: "#120907", p: "#f97316", s: "#fbbf24", a: "#f43f5e" },
-    "Cyber Lime": { mode: "dark", bg: "#050505", p: "#84cc16", s: "#22d3ee", a: "#a3e635" },
-    "Obsidian Gold": { mode: "dark", bg: "#08070a", p: "#f59e0b", s: "#fde047", a: "#fb7185" },
-    "Crimson Velvet": { mode: "dark", bg: "#11060b", p: "#f43f5e", s: "#ec4899", a: "#a855f7" },
-    "Synthwave Night": { mode: "dark", bg: "#0b0416", p: "#ec4899", s: "#22d3ee", a: "#8b5cf6" },
-    "Deep Ocean": { mode: "dark", bg: "#040c18", p: "#3b82f6", s: "#06b6d4", a: "#6366f1" },
-    "Nordic Daylight": { mode: "light", bg: "#f1f5f9", p: "#4f46e5", s: "#0284c7", a: "#7c3aed" },
-    "Sakura Paper": { mode: "light", bg: "#fdf2f6", p: "#e11d48", s: "#9333ea", a: "#f59e0b" },
-    "Matcha Cream": { mode: "light", bg: "#f2f7f2", p: "#16a34a", s: "#0d9488", a: "#65a30d" },
-    "Warm Latte": { mode: "light", bg: "#faf5ee", p: "#ea580c", s: "#d97706", a: "#e11d48" },
-  };
+  const STORAGE_KEY = "studybuddy_data_v1";
+  const PROFILE_KEY = "studybuddy_profile_v1";
 
   const STOPWORDS = new Set([
     "about","above","after","again","against","almost","alone","along","already","also","although",
@@ -42,97 +30,98 @@ Virtual memory uses paging to map logical addresses to physical memory frames so
 A page fault happens when a program accesses a memory page not currently loaded in physical RAM.
 Thrashing occurs when a system spends more time swapping pages than executing actual instructions.`;
 
-  const PAGES = [
-    { id: "dashboard", label: "📊 Home" },
-    { id: "planner", label: "🗓️ Planner" },
-    { id: "timer", label: "⏱️ Focus" },
-    { id: "notes", label: "📝 Notes" },
-    { id: "tutor", label: "🤖 Nova AI" },
-    { id: "costudy", label: "👥 Room" },
+  const NAV_GROUPS = [
+    {
+      label: "Workspace",
+      items: [
+        { id: "overview", label: "Overview", icon: "layout-dashboard" },
+        { id: "planner", label: "Planner", icon: "calendar" },
+        { id: "focus", label: "Focus", icon: "timer" },
+        { id: "notes", label: "My Notes", icon: "file-text" },
+        { id: "flashcards", label: "Flashcards", icon: "layers" },
+        { id: "tutor", label: "AI Tutor", icon: "sparkles" },
+        { id: "rooms", label: "Study Rooms", icon: "users" },
+      ],
+    },
+    {
+      label: "Personal",
+      items: [
+        { id: "habits", label: "Goals & Habits", icon: "target" },
+        { id: "analytics", label: "Analytics", icon: "bar-chart-2" },
+        { id: "vault", label: "Mistake Vault", icon: "alert-circle" },
+        { id: "achievements", label: "Achievements", icon: "award" },
+      ],
+    },
+    {
+      label: "Account",
+      items: [
+        { id: "profile", label: "Profile", icon: "user" },
+        { id: "settings", label: "Settings", icon: "settings" },
+        { id: "backup", label: "Backup & Import", icon: "database" },
+      ],
+    },
   ];
 
-  const WIN_QUIPS = [
-    ["💅", "ATE & LEFT NO CRUMBS", "Pure academic weapon energy. XP secured!"],
-    ["✨", "MAIN CHARACTER MOMENT", "High-key valid productivity right there."],
-    ["🐐", "LOWKEY GOATED FOR THIS", "Keep cooking, bestie. Deadlines don't stand a chance."],
-    ["🌊", "PURE FLOW STATE", "Effortless execution. Keep that streak glowing!"],
-    ["🏆", "CERTIFIED GENIUS ARC", "W in the chat. Take a sip of water!"],
-  ];
-
-  const FLOP_QUIPS = [
-    ["💀", "BRUH DON'T FUMBLE THIS", "Delulu is not the solulu — start a quick 15m sprint!"],
-    ["😭", "GIVING PROCRASTINATION RN", "Comeback arc starts in 3… 2… 1…"],
-    ["👀", "NOT THE SKIP ARC", "Even 10 minutes beats zero. You got this!"],
-    ["🍳", "WE MIGHT BE COOKED IF WE SKIP", "Knock out just one small task to bounce back!"],
-  ];
-
-  const pickQuip = (arr) => arr[Math.floor(Math.random() * arr.length)];
-
-  const STORAGE_KEY = "studybuddy_data_v1";
-  const PROFILE_KEY = "studybuddy_profile_v1";
-  const GUIDE_IMG_KEY = "studybuddy_guide_img_v1";
-
-  const state = {
-    page: "dashboard",
-    dashTab: "heatmap",
-    notesTab: "summary",
-    notesText: "",
-    activeNotebook: "(Unsaved scratchpad)",
-    roamGuide: false,
-    timer: { end: null, pausedLeft: null, total: 0, minutes: 0, subject: "General", isBreak: false },
-    timerMsg: "",
-    fcIdx: 0,
-    fcFlip: false,
-    fcDueOnly: false,
-    quiz: null,
-    quizDone: false,
-    quizAnswers: {},
-    quizDeadline: null,
-    mockQuiz: null,
-    mockDone: false,
-    mockAnswers: {},
-    mockDeadline: null,
-    chat: [],
-    feynmanChat: [],
-    aiProvider: "offline",
-    apiKeys: { gemini: "", groq: "", claude: "" },
-    memberId: localStorage.getItem("sb_mid") || ("m_" + Math.random().toString(36).slice(2, 10)),
-    memberName: localStorage.getItem("sb_mname") || "Scholar-" + Math.random().toString(36).slice(2, 6).toUpperCase(),
-    roomCode: "NIGHT-OWLS",
-    roomData: null,
-    cloudSyncId: localStorage.getItem(PROFILE_KEY) || "",
-  };
-  localStorage.setItem("sb_mid", state.memberId);
-
-  const WIDGET_META = {
-    metrics: "📊 Key Metrics & XP Shop",
-    countdown: "⏳ Exam Countdowns & GPA",
-    habits: "✅ Daily Habit Tracker",
-    garden: "🌱 Focus Garden & Pet",
-    quests: "⚔️ Daily Missions & Goal",
-    heatmap: "📅 12-Week Heatmap",
-    wrapped: "🏆 Study Wrapped & Badges",
-  };
+  const MOBILE_NAV_IDS = ["overview", "planner", "focus", "notes", "tutor"];
 
   const SHOP_ITEMS = [
-    { id: "av-frame-fire", kind: "frame", label: "🔥 Flame Ring", cost: 120 },
-    { id: "av-frame-diamond", kind: "frame", label: "💎 Diamond Aura", cost: 250 },
-    { id: "av-frame-cyber", kind: "frame", label: "⚡ Cyber Glow", cost: 400 },
-    { id: "av-frame-crown", kind: "frame", label: "👑 Gold Crown", cost: 650 },
-    { id: "title:Academic Weapon", kind: "title", label: "🎯 Title: Academic Weapon", cost: 180 },
-    { id: "title:Night Owl", kind: "title", label: "🦉 Title: Night Owl", cost: 220 },
-    { id: "title:Main Character", kind: "title", label: "✨ Title: Main Character", cost: 500 },
-    { id: "snd:crystal", kind: "sound", label: "💎 Crystal Chime Pack", cost: 150 },
-    { id: "snd:retro", kind: "sound", label: "🕹️ 8-Bit Victory Sound", cost: 300 },
+    { id: "title:Focused Scholar", kind: "title", label: "Title: Focused Scholar", cost: 150 },
+    { id: "title:Deep Work Fellow", kind: "title", label: "Title: Deep Work Fellow", cost: 250 },
+    { id: "title:Research Lead", kind: "title", label: "Title: Research Lead", cost: 450 },
+    { id: "snd:crystal", kind: "sound", label: "Chime: Harmonic Triad", cost: 150 },
+    { id: "snd:retro", kind: "sound", label: "Chime: Soft Pulse", cost: 250 },
   ];
 
-  const WALLPAPER_PRESETS = {
-    "None": "",
-    "Aurora Grid": "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><defs><radialGradient id="a" cx="25%" cy="20%" r="55%"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#050814" stop-opacity="0"/></radialGradient><radialGradient id="b" cx="80%" cy="75%" r="55%"><stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#050814" stop-opacity="0"/></radialGradient></defs><rect width="800" height="500" fill="#050814"/><rect width="800" height="500" fill="url(#a)"/><rect width="800" height="500" fill="url(#b)"/></svg>`),
-    "Starfield": "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" fill="#030612"/><circle cx="90" cy="70" r="2" fill="#fff"/><circle cx="220" cy="140" r="1.5" fill="#38bdf8"/><circle cx="380" cy="60" r="2.2" fill="#a855f7"/><circle cx="520" cy="180" r="1.8" fill="#fff"/><circle cx="690" cy="90" r="2" fill="#38bdf8"/><circle cx="150" cy="340" r="1.6" fill="#fff"/><circle cx="430" cy="390" r="2.1" fill="#f472b6"/><circle cx="710" cy="320" r="1.8" fill="#fff"/><circle cx="610" cy="430" r="2.2" fill="#38bdf8"/></svg>`),
-    "Sunset Warm": "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#31102f"/><stop offset="50%" stop-color="#7c2d12"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="800" height="500" fill="url(#s)"/><circle cx="560" cy="160" r="110" fill="#fb923c" opacity="0.35"/></svg>`),
+  const ICONS = {
+    "layout-dashboard": '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    timer: '<line x1="10" y1="2" x2="14" y2="2"/><line x1="12" y1="14" x2="15" y2="11"/><circle cx="12" cy="14" r="8"/>',
+    "file-text": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+    layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+    sparkles: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    "bar-chart-2": '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+    "alert-circle": '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+    award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
+    user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
+    search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    menu: '<line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="18" x2="20" y2="18"/>',
+    "panel-left": '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>',
+    x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+    pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+    square: '<rect x="4" y="4" width="16" height="16" rx="2"/>',
+    "maximize-2": '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>',
+    "volume-2": '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+    upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+    mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>',
+    copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    "trash-2": '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    "chevron-left": '<polyline points="15 18 9 12 15 6"/>',
+    "chevron-right": '<polyline points="9 18 15 12 9 6"/>',
+    "book-open": '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+    sticky: '<path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+    sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/>',
+    send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
   };
 
+  function icon(name, size = 16) {
+    const path = ICONS[name] || ICONS.sparkles;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  }
+
+  // ---------------- Data Normalization & Persistence ----------------
   function ensureDefaults(d) {
     const out = d && typeof d === "object" ? { ...d } : {};
     out.sessions = Array.isArray(out.sessions) ? out.sessions : [];
@@ -147,41 +136,30 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     out.gpaScale = Number(out.gpaScale || 10);
     out.syllabus = Array.isArray(out.syllabus) ? out.syllabus : [];
     out.habits = Array.isArray(out.habits) && out.habits.length ? out.habits : [
-      { id: "h1", label: "💧 Hydrate 2L", history: {} },
-      { id: "h2", label: "🔁 20m Revision", history: {} },
-      { id: "h3", label: "💻 Practice / DSA", history: {} },
-      { id: "h4", label: "😴 Sleep 7h+", history: {} },
+      { id: "h1", label: "Hydrate 2L", history: {} },
+      { id: "h2", label: "20m Spaced Revision", history: {} },
+      { id: "h3", label: "Problem Solving Practice", history: {} },
+      { id: "h4", label: "Sleep 7+ Hours", history: {} },
     ];
     out.garden = out.garden && typeof out.garden === "object"
-      ? { stage: Number(out.garden.stage || 0), wilted: Boolean(out.garden.wilted), harvested: Number(out.garden.harvested || 0), petName: String(out.garden.petName || "Mochi") }
-      : { stage: 0, wilted: false, harvested: 0, petName: "Mochi" };
+      ? { stage: Number(out.garden.stage || 0), wilted: Boolean(out.garden.wilted), harvested: Number(out.garden.harvested || 0), petName: String(out.garden.petName || "Sage") }
+      : { stage: 0, wilted: false, harvested: 0, petName: "Sage" };
     out.shop = out.shop && typeof out.shop === "object"
       ? { spentXp: Number(out.shop.spentXp || 0), unlocked: Array.isArray(out.shop.unlocked) ? out.shop.unlocked : [], equippedFrame: String(out.shop.equippedFrame || ""), equippedTitle: String(out.shop.equippedTitle || ""), equippedSound: String(out.shop.equippedSound || "bell") }
       : { spentXp: 0, unlocked: [], equippedFrame: "", equippedTitle: "", equippedSound: "bell" };
     out.daily_goal = Number(out.daily_goal || 120);
     out.scratchpad = String(out.scratchpad || "");
-    out.theme = THEMES[out.theme] ? out.theme : "Midnight Bento";
-    const defOrder = ["metrics", "countdown", "habits", "garden", "quests", "heatmap", "wrapped"];
-    const wOrder = Array.isArray(out.prefs?.widgetOrder) ? [...new Set([...out.prefs.widgetOrder.filter((k) => WIDGET_META[k]), ...defOrder])] : defOrder;
+    out.theme = String(out.theme || "Warm Academic Light");
     out.prefs = out.prefs && typeof out.prefs === "object"
       ? {
-          font: out.prefs.font || "modern",
-          radius: Number(out.prefs.radius || 20),
-          fx: out.prefs.fx !== false,
-          bgfx: out.prefs.bgfx || "orbs",
-          density: out.prefs.density || "cozy",
-          accent: String(out.prefs.accent || ""),
-          showDock: out.prefs.showDock !== false,
-          wallpaper: String(out.prefs.wallpaper || ""),
-          wpBlur: Number(out.prefs.wpBlur ?? 8),
-          wpDim: Number(out.prefs.wpDim ?? 0.55),
+          colorMode: out.prefs.colorMode === "dark" ? "dark" : "light",
           autoTheme: Boolean(out.prefs.autoTheme),
-          uiSounds: out.prefs.uiSounds !== false,
-          cardTilt: out.prefs.cardTilt !== false,
-          widgets: { metrics: true, countdown: true, habits: true, garden: true, quests: true, heatmap: true, wrapped: true, ...(out.prefs.widgets || {}) },
-          widgetOrder: wOrder,
+          font: out.prefs.font || "modern",
+          density: out.prefs.density || "cozy",
+          uiSounds: Boolean(out.prefs.uiSounds),
+          sidebarCollapsed: Boolean(out.prefs.sidebarCollapsed),
         }
-      : { font: "modern", radius: 20, fx: true, bgfx: "orbs", density: "cozy", accent: "", showDock: true, wallpaper: "", wpBlur: 8, wpDim: 0.55, autoTheme: false, uiSounds: true, cardTilt: true, widgets: { metrics: true, countdown: true, habits: true, garden: true, quests: true, heatmap: true, wrapped: true }, widgetOrder: defOrder };
+      : { colorMode: "light", autoTheme: false, font: "modern", density: "cozy", uiSounds: false, sidebarCollapsed: false };
     out.user = out.user && typeof out.user === "object"
       ? {
           name: String(out.user.name || ""),
@@ -195,120 +173,114 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
 
   let data = ensureDefaults(JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"));
 
+  const state = {
+    page: "overview",
+    mobileSidebarOpen: false,
+    plannerView: "week",
+    plannerTab: "schedule",
+    plannerFilterStatus: "pending",
+    plannerFilterSubject: "all",
+    plannerQuery: "",
+    plannerMonthDate: new Date(),
+    editingTaskId: null,
+    notesText: "",
+    activeNotebook: "(Scratchpad)",
+    notesSearch: "",
+    notesPanelTab: "summary",
+    autosaveStatus: "Saved",
+    flashTab: "cards",
+    flashSource: "active",
+    fcIdx: 0,
+    fcFlip: false,
+    fcDueOnly: false,
+    quiz: null,
+    quizDone: false,
+    quizAnswers: {},
+    quizDeadline: null,
+    mockQuiz: null,
+    mockDone: false,
+    mockAnswers: {},
+    mockDeadline: null,
+    tutorMode: "qa",
+    tutorCtx: "active",
+    tutorLoading: false,
+    aiProvider: "offline",
+    apiKeys: { gemini: "", groq: "", claude: "" },
+    chat: [],
+    feynmanChat: [],
+    pendingTutorQ: null,
+    timer: { end: null, pausedLeft: null, total: 0, minutes: 0, subject: "General", isBreak: false },
+    timerMsg: "",
+    memberId: localStorage.getItem("sb_mid") || ("m_" + Math.random().toString(36).slice(2, 10)),
+    memberName: localStorage.getItem("sb_mname") || "Scholar-" + Math.random().toString(36).slice(2, 6).toUpperCase(),
+    roomCode: "NIGHT-OWLS",
+    roomData: null,
+    roomConnected: null,
+    cloudSyncId: localStorage.getItem(PROFILE_KEY) || "",
+  };
+  localStorage.setItem("sb_mid", state.memberId);
+
   const qp = new URLSearchParams(window.location.search);
   if (qp.get("room")) {
     state.roomCode = qp.get("room").trim().toUpperCase();
-    state.page = "costudy";
+    state.page = "rooms";
   }
 
   function todayISO(offset = 0) {
     const d = new Date();
     d.setDate(d.getDate() + offset);
-    return d.toISOString().slice(0, 10);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
   }
 
   function esc(str) {
-    return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
   }
 
   function toast(msg) {
     const root = document.getElementById("toastRoot");
+    if (!root) return;
     const el = document.createElement("div");
-    el.className = "toast";
+    el.className = "toast-item";
     el.textContent = msg;
     root.appendChild(el);
     setTimeout(() => el.remove(), 3400);
   }
 
-  let vibeTimer = null;
-  function showVibePopup(emoji, title, sub, kind = "win") {
-    const el = document.getElementById("vibePopup");
-    if (!el) return;
-    el.className = `vibe-popup ${kind}`;
-    el.innerHTML = `<span class="vibe-emoji">${emoji}</span><div><div class="vibe-title">${esc(title)}</div><div class="vibe-sub">${esc(sub)}</div></div>`;
-    if (vibeTimer) clearTimeout(vibeTimer);
-    vibeTimer = setTimeout(() => el.classList.add("hidden"), 4200);
-  }
-
-  function fireConfetti() {
-    if (!data.prefs.fx) return;
-    const cvs = document.getElementById("confettiCanvas");
-    const ctx = cvs.getContext("2d");
-    cvs.width = window.innerWidth; cvs.height = window.innerHeight;
-    const th = THEMES[data.theme] || THEMES["Midnight Bento"];
-    const colors = [th.p, th.s, th.a, "#fbbf24", "#34d399", "#f472b6"];
-    const parts = Array.from({ length: 80 }, () => ({
-      x: Math.random() * cvs.width, y: -20 - Math.random() * 120,
-      vx: (Math.random() - 0.5) * 6, vy: 3 + Math.random() * 5, size: 5 + Math.random() * 6,
-      rot: Math.random() * 6.28, color: colors[Math.floor(Math.random() * colors.length)],
-    }));
-    let frames = 0;
-    function step() {
-      ctx.clearRect(0, 0, cvs.width, cvs.height);
-      for (const p of parts) {
-        p.x += p.vx; p.y += p.vy; p.rot += 0.1;
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-        ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
-      }
-      if (++frames < 120) requestAnimationFrame(step);
-      else ctx.clearRect(0, 0, cvs.width, cvs.height);
-    }
-    requestAnimationFrame(step);
-  }
-
-  let _tapCtx = null;
-  function playUiTap() {
-    if (!data?.prefs?.uiSounds) return;
-    try {
-      const c = _tapCtx || (_tapCtx = new (window.AudioContext || window.webkitAudioContext)());
-      if (c.state === "suspended") c.resume();
-      const o = c.createOscillator(), g = c.createGain();
-      o.type = "sine";
-      o.frequency.setValueAtTime(520, c.currentTime);
-      o.frequency.exponentialRampToValueAtTime(860, c.currentTime + 0.025);
-      g.gain.setValueAtTime(0.032, c.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.0005, c.currentTime + 0.03);
-      o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.035);
-    } catch {}
-  }
-
-  function floatXpPopup(label) {
-    const el = document.createElement("div");
-    el.className = "xp-float";
-    el.textContent = label;
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 1500);
-  }
-
   function playBellChime() {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      if (ctx.state === "suspended") ctx.resume();
-      const pack = data.shop?.equippedSound || "bell";
-      const notes = pack === "snd:crystal" ? [659.25, 880, 1174.66, 1567.98] : pack === "snd:retro" ? [440, 554.37, 659.25, 880, 1108.73] : [523.25, 659.25, 783.99, 1046.5];
-      const wave = pack === "snd:retro" ? "square" : pack === "snd:crystal" ? "sine" : "triangle";
-      notes.forEach((freq, idx) => {
+      const eq = data.shop?.equippedSound || "bell";
+      const notes = eq === "snd:crystal" ? [659.25, 830.61, 987.77] : eq === "snd:retro" ? [440, 554.37, 659.25] : [523.25, 659.25, 783.99];
+      notes.forEach((f, i) => {
         const osc = ctx.createOscillator(), g = ctx.createGain();
-        osc.type = wave; osc.frequency.value = freq;
-        const t0 = ctx.currentTime + idx * 0.1;
-        g.gain.setValueAtTime(0.001, t0); g.gain.exponentialRampToValueAtTime(pack === "snd:retro" ? 0.14 : 0.34, t0 + 0.025);
-        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.56);
-        osc.connect(g); g.connect(ctx.destination); osc.start(t0); osc.stop(t0 + 0.6);
+        osc.type = "sine";
+        osc.frequency.value = f;
+        g.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.14);
+        g.gain.exponentialRampToValueAtTime(0.11, ctx.currentTime + i * 0.14 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.14 + 0.65);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.14);
+        osc.stop(ctx.currentTime + i * 0.14 + 0.7);
       });
     } catch {}
   }
 
   function notifyUser(subject, body) {
-    if (data.user.notifyDesktop && "Notification" in window && Notification.permission === "granted") {
-      try { new Notification(subject, { body }); } catch {}
-    }
-    if (data.user.notifyEmail && data.user.email) {
-      fetch("/api/notify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: data.user.email, name: data.user.name || "Bestie", subject, message: body }),
-      }).catch(() => {});
-    }
+    try {
+      if (data.user?.notifyDesktop !== false && "Notification" in window && Notification.permission === "granted") {
+        new Notification(subject, { body });
+      }
+      if (data.user?.notifyEmail !== false && data.user?.email) {
+        fetch("/api/notify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: data.user.email, name: data.user.name || "Scholar", subject, message: body }),
+        }).catch(() => {});
+      }
+    } catch {}
   }
 
   function persist(pushCloud = true) {
@@ -323,46 +295,19 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   }
 
   function applyPreferences() {
-    let themeKey = data.theme;
+    let mode = data.prefs.colorMode || "light";
     if (data.prefs.autoTheme) {
       const hr = new Date().getHours();
-      const wantLight = hr >= 6 && hr < 19;
-      if (wantLight && (THEMES[themeKey]?.mode || "dark") !== "light") themeKey = "Nordic Daylight";
-      else if (!wantLight && (THEMES[themeKey]?.mode || "dark") !== "dark") themeKey = "Midnight Bento";
+      mode = hr >= 6 && hr < 19 ? "light" : "dark";
     }
-    const th = THEMES[themeKey] || THEMES["Midnight Bento"];
-    const root = document.documentElement;
-    root.style.setProperty("--p", data.prefs.accent || th.p);
-    root.style.setProperty("--s", th.s);
-    root.style.setProperty("--a", th.a);
-    root.style.setProperty("--bg", th.bg);
-    root.style.setProperty("--radius", `${data.prefs.radius || 20}px`);
-    root.style.setProperty("--wp-blur", `${data.prefs.wpBlur ?? 8}px`);
-    root.style.setProperty("--wp-dim", String(data.prefs.wpDim ?? 0.55));
-    document.body.dataset.mode = th.mode;
+    document.documentElement.setAttribute("data-theme", mode);
     document.body.dataset.font = data.prefs.font || "modern";
-    document.body.dataset.fx = data.prefs.fx ? "full" : "calm";
-    document.body.dataset.bgfx = data.prefs.bgfx || "orbs";
     document.body.dataset.density = data.prefs.density || "cozy";
-    document.body.dataset.tilt = data.prefs.cardTilt ? "on" : "off";
-
-    const wpEl = document.getElementById("wallpaperLayer");
-    if (wpEl) {
-      if (data.prefs.wallpaper) {
-        wpEl.classList.remove("hidden");
-        wpEl.style.backgroundImage = `url("${data.prefs.wallpaper}")`;
-      } else {
-        wpEl.classList.add("hidden");
-        wpEl.style.backgroundImage = "";
-      }
-    }
-
-    const bt = document.querySelector(".brand-title");
-    if (bt && bt.firstChild && bt.firstChild.nodeType === 3) bt.firstChild.nodeValue = APP_NAME;
-    document.title = `${APP_NAME} · Flow Studio`;
+    const shell = document.getElementById("appShell");
+    if (shell) shell.classList.toggle("sidebar-collapsed", Boolean(data.prefs.sidebarCollapsed));
   }
 
-  // ---------------- Core Study Algorithms ----------------
+  // ---------------- Core Study Algorithms (Preserved) ----------------
   function computeStreak(sessions) {
     const days = new Set(sessions.filter((s) => s.minutes > 0).map((s) => s.date));
     let count = 0, offset = days.has(todayISO(0)) ? 0 : -1;
@@ -384,9 +329,11 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     return (Number(t.difficulty || 3) * 2 + Number(t.hours || 1)) / Math.max(1, daysLeft + 1);
   }
 
-  function priorityLabel(t) {
+  function priorityMeta(t) {
     const s = priorityScore(t);
-    return s >= 2.2 ? "🔴 Urgent" : s >= 1.0 ? "🟠 Soon" : "🟢 Normal";
+    if (s >= 2.2) return { label: "High", cls: "badge-danger" };
+    if (s >= 1.0) return { label: "Medium", cls: "badge-warning" };
+    return { label: "Normal", cls: "badge" };
   }
 
   function computeXP(d) {
@@ -411,103 +358,98 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
 
   function extractKeywords(text, limit = 12) {
     const freq = {};
-    for (const raw of text.match(/\b[A-Za-z][A-Za-z\-]{3,}\b/g) || []) {
-      const low = raw.toLowerCase();
-      if (STOPWORDS.has(low)) continue;
-      if (!freq[low]) freq[low] = { word: raw, count: 0 };
-      freq[low].count++;
+    for (const w of (text.toLowerCase().match(/\b[a-z][a-z0-9\-]{3,}\b/g) || [])) {
+      if (!STOPWORDS.has(w)) freq[w] = (freq[w] || 0) + 1;
     }
-    return Object.values(freq).sort((a, b) => b.count - a.count).slice(0, limit).map((x) => x.word);
+    return Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, limit).map((x) => x[0]);
   }
 
   function summarizeText(text, n = 4) {
-    const sents = text.replace(/\s+/g, " ").split(/(?<=[.!?])\s+/).filter((s) => s.split(" ").length >= 6);
-    if (!sents.length) return [];
-    const kws = new Set(extractKeywords(text, 20).map((k) => k.toLowerCase()));
-    return sents
-      .map((s, idx) => ({ idx, s, score: (s.toLowerCase().match(/\b[a-z]{4,}\b/g) || []).filter((w) => kws.has(w)).length / Math.sqrt(s.split(" ").length) }))
-      .sort((a, b) => b.score - a.score).slice(0, n).sort((a, b) => a.idx - b.idx).map((x) => x.s);
+    const sents = text.replace(/\r/g, "").split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.split(" ").length >= 5);
+    if (sents.length <= n) return sents;
+    const freq = {};
+    for (const w of (text.toLowerCase().match(/\b[a-z][a-z0-9\-]{2,}\b/g) || [])) if (!STOPWORDS.has(w)) freq[w] = (freq[w] || 0) + 1;
+    return sents.map((s, idx) => ({ s, idx, sc: (s.toLowerCase().match(/\b[a-z][a-z0-9\-]{2,}\b/g) || []).reduce((a, w) => a + (freq[w] || 0), 0) / Math.max(4, s.split(" ").length) }))
+      .sort((a, b) => b.sc - a.sc).slice(0, n).sort((a, b) => a.idx - b.idx).map((x) => x.s);
+  }
+
+  function cardId(card) {
+    return String(card.front).slice(0, 60) + "::" + String(card.back).slice(0, 40);
   }
 
   function makeFlashcards(text) {
-    const sents = text.replace(/\r/g, "").split(/(?<=[.!?])\s+|\n+/).map((s) => s.replace(/^\s*(?:[•\-\*]|\d+[\.\)])\s+/, "").trim()).filter(Boolean);
-    const cards = [];
-    const seen = new Set();
-    const pushCard = (front, back) => {
-      const k = front.toLowerCase().slice(0, 40);
-      if (seen.has(k) || back.length < 10) return;
-      seen.add(k);
-      cards.push({ front, back });
-    };
+    const cards = [], seen = new Set();
+    const sents = text.replace(/\r/g, "").split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length >= 20);
     for (const s of sents) {
-      const m = s.match(/^([A-Z][^:.]{2,46}?)\s+(?:is|are|means|refers to|occurs when|uses|consists of)\s+(.{10,})$/i);
-      if (m) { pushCard(`What is ${m[1].trim()}?`, s); continue; }
-      const colon = s.match(/^([^:]{3,46}):\s*(.{10,})$/);
-      if (colon) { pushCard(colon[1].trim(), colon[2].trim()); continue; }
-      const dash = s.match(/^([A-Za-z0-9][^—\-]{2,40}?)\s+[—\-]\s+(.{12,})$/);
-      if (dash) { pushCard(dash[1].trim(), dash[2].trim()); }
-    }
-    if (cards.length < 4) {
-      const kws = extractKeywords(text, 12);
-      for (const s of sents) {
-        if (cards.length >= 8) break;
-        if (s.split(" ").length < 7) continue;
-        const hit = kws.find((k) => new RegExp(`\\b${k}\\b`, "i").test(s));
-        if (hit) pushCard(`Explain "${hit}"`, s);
+      let front = "", back = "";
+      if (/^[^:]{2,55}:\s+.{8,}/.test(s)) {
+        const i = s.indexOf(":");
+        front = `Define: ${s.slice(0, i).trim()}`;
+        back = s.slice(i + 1).trim();
+      } else {
+        const m = s.match(/^([A-Za-z0-9 \-()]{3,55}?)\s+(is|are|refers to|means|occurs when|uses|determines|maps)\s+(.{10,})$/i);
+        if (m) {
+          front = `What ${m[2].toLowerCase().startsWith("a") ? "are" : "is"} ${m[1].trim()}?`;
+          back = s;
+        }
+      }
+      if (front && !seen.has(front)) {
+        seen.add(front);
+        cards.push({ front, back });
+        if (cards.length >= 16) return cards;
       }
     }
-    return cards;
+    for (const kw of extractKeywords(text, 8)) {
+      const hit = sents.find((s) => s.toLowerCase().includes(kw));
+      if (hit && !seen.has(kw)) {
+        seen.add(kw);
+        cards.push({ front: `Key Concept: ${kw}`, back: hit });
+      }
+    }
+    return cards.slice(0, 16);
   }
 
-  const cardId = (card) => card.front.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 36);
-
   function smartMakeQuiz(notes, nQuestions = 5) {
-    const clean = notes.replace(/\s+/g, " ").trim();
-    const sents = clean.split(/(?<=[.!?])\s+/);
-    const kwList = extractKeywords(notes, 45).filter((k) => k.length >= 4 && /^[A-Za-z]+$/.test(k));
-    const vocab = [];
-    const seen = new Set();
-    for (const w of [...kwList, ...(clean.match(/\b[A-Za-z][A-Za-z\-]{4,}\b/g) || [])]) {
-      const low = w.toLowerCase();
-      if (!STOPWORDS.has(low) && !seen.has(low)) { seen.add(low); vocab.push(w); }
+    const sents = notes.replace(/\r/g, "").split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.split(" ").length >= 6);
+    const allWords = notes.match(/\b[A-Za-z][A-Za-z0-9\-]{3,}\b/g) || [];
+    const seen = new Set(), vocab = [];
+    for (const w of allWords) {
+      const wl = w.toLowerCase();
+      if (!STOPWORDS.has(wl) && !seen.has(wl)) { seen.add(wl); vocab.push(w); }
     }
-    const kwSet = new Set(kwList.slice(0, 25).map((k) => k.toLowerCase()));
-    const cues = [" is ", " are ", " means ", " refers ", " allows ", " prevents ", " uses ", " called ", " occurs "];
+    if (vocab.length < 4) return [];
     const candidates = [];
     for (const s of sents) {
-      const wc = s.split(" ").length;
-      if (wc < 6 || wc > 40) continue;
-      const targets = (s.match(/\b[A-Za-z][A-Za-z\-]{3,}\b/g) || []).filter(
-        (w) => !STOPWORDS.has(w.toLowerCase()) && (s.match(new RegExp(`\\b${w}\\b`, "g")) || []).length === 1
-      );
-      if (!targets.length) continue;
-      targets.sort((a, b) => (kwSet.has(b.toLowerCase()) ? 2 : 0) - (kwSet.has(a.toLowerCase()) ? 2 : 0) || b.length - a.length);
-      const target = targets[0];
-      const score = (cues.some((c) => s.toLowerCase().includes(c)) ? 2 : 0) + (kwSet.has(target.toLowerCase()) ? 2 : 0);
-      candidates.push({ score, s, target });
+      const ws = (s.match(/\b[A-Za-z][A-Za-z0-9\-]{3,}\b/g) || []).filter((w) => !STOPWORDS.has(w.toLowerCase()));
+      if (ws.length) {
+        ws.sort((a, b) => b.length - a.length);
+        candidates.push({ s, target: ws[0] });
+      }
     }
-    candidates.sort((a, b) => b.score - a.score || Math.random() - 0.5);
+    candidates.sort((a, b) => b.s.split(" ").length - a.s.split(" ").length);
     const quiz = [], used = new Set();
     for (const c of candidates) {
       if (quiz.length >= nQuestions) break;
       const tl = c.target.toLowerCase();
       if (used.has(tl)) continue;
-      const pool = vocab.filter((w) => { const wl = w.toLowerCase(); return wl !== tl && !tl.includes(wl) && !wl.includes(tl); })
-        .sort((a, b) => Math.abs(a.length - c.target.length) - Math.abs(b.length - c.target.length)).slice(0, 12);
+      const pool = vocab.filter((w) => {
+        const wl = w.toLowerCase();
+        return wl !== tl && !tl.includes(wl) && !wl.includes(tl);
+      }).sort((a, b) => Math.abs(a.length - c.target.length) - Math.abs(b.length - c.target.length)).slice(0, 12);
       if (pool.length < 3) continue;
       const options = [...pool.sort(() => Math.random() - 0.5).slice(0, 3), c.target].sort(() => Math.random() - 0.5);
-      quiz.push({ question: c.s.replace(new RegExp(`\\b${c.target}\\b`), "_____"), options, answer: c.target, source: c.s });
+      quiz.push({ question: c.s.replace(new RegExp(`\\b${c.target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`), "_____"), options, answer: c.target, source: c.s });
       used.add(tl);
     }
     return quiz;
   }
 
   function smartOfflineAnswer(question, notes) {
-    if (!notes.trim()) return "No notes loaded yet! Add notes in **Smart Notes** (or click Use Sample OS Notes).";
+    if (!notes.trim()) return "No notes are currently loaded. Add or select a notebook in My Notes, or load the sample Operating Systems notes.";
     const ql = question.toLowerCase();
     if (/(summarize|summary|overview|tl;dr|main points|key points)/.test(ql)) {
       const b = summarizeText(notes, 5), k = extractKeywords(notes, 8).map((x) => `\`${x}\``).join(", ");
-      return `**Summary of your notes:**\n${b.map((x) => `• ${x}`).join("\n")}\n\n**Key terms:** ${k}`;
+      return `**Summary of your notes**\n${b.map((x) => `- ${x}`).join("\n")}\n\n**Key terms:** ${k}`;
     }
     const sents = notes.replace(/\r/g, "").split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.split(" ").length >= 4);
     const terms = (ql.match(/[a-z0-9\-]{2,}/g) || []).filter((t) => !STOPWORDS.has(t));
@@ -522,20 +464,20 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       return { s, sc };
     }).filter((x) => x.sc > 0).sort((a, b) => b.sc - a.sc);
     if (!scored.length) {
-      return `No exact match found.\n\n**Topics in notes:** ${extractKeywords(notes, 8).join(", ")}\nTry one of those or switch to **Gemini / Groq (Free API)**!`;
+      return `No direct match found in your loaded notes.\n\n**Topics present:** ${extractKeywords(notes, 8).join(", ")}\nSwitch to Gemini, Groq, or Claude above for broader reasoning.`;
     }
-    return "**From your notes:**\n" + scored.slice(0, 3).map((x) => `• ${x.s}`).join("\n");
+    return "**Relevant excerpts from your notes:**\n" + scored.slice(0, 3).map((x) => `- ${x.s}`).join("\n");
   }
 
   function evaluateFeynmanOffline(exp, notes) {
     const keys = extractKeywords(notes, 12);
-    if (!keys.length) return "Add notes in **Smart Notes** first so I can check your explanation.";
+    if (!keys.length) return "Add notes in My Notes first so Nova can check concept coverage against them.";
     const low = exp.toLowerCase();
     const covered = keys.filter((k) => low.includes(k.toLowerCase()));
     const missed = keys.filter((k) => !low.includes(k.toLowerCase()));
     const pct = Math.round((100 * covered.length) / keys.length);
-    const verdict = pct >= 65 ? "🔥 Solid grasp!" : pct >= 35 ? "👍 Good start — fill a few gaps!" : "📖 Needs a quick review!";
-    return `${verdict} (**${pct}% Concept Coverage**)\n\n**Covered:** ${covered.join(", ") || "None yet"}\n**Missing:** ${missed.slice(0, 6).join(", ") || "None!"}\n\n${missed[0] ? smartOfflineAnswer(missed[0], notes) : ""}`;
+    const verdict = pct >= 65 ? "Strong explanation" : pct >= 35 ? "Solid foundation — a few gaps remain" : "Incomplete coverage — review key concepts";
+    return `**${verdict} (${pct}% Concept Coverage)**\n\n**Covered:** ${covered.join(", ") || "None yet"}\n**Missed:** ${missed.slice(0, 6).join(", ") || "None"}\n\n${missed[0] ? smartOfflineAnswer(missed[0], notes) : ""}`;
   }
 
   function allSubjects() {
@@ -553,517 +495,68 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     return ensureDefaults({
       ...data,
       sessions: [
-        { date: todayISO(-4), subject: "OS", minutes: 45 },
-        { date: todayISO(-3), subject: "DBMS", minutes: 60 },
-        { date: todayISO(-2), subject: "OS", minutes: 35 },
-        { date: todayISO(-1), subject: "Algorithms", minutes: 50 },
-        { date: todayISO(0), subject: "DBMS", minutes: 30 },
+        { date: todayISO(-5), subject: "OS", minutes: 45 },
+        { date: todayISO(-4), subject: "DBMS", minutes: 60 },
+        { date: todayISO(-3), subject: "Algorithms", minutes: 40 },
+        { date: todayISO(-2), subject: "OS", minutes: 55 },
+        { date: todayISO(-1), subject: "Algorithms", minutes: 70 },
+        { date: todayISO(0), subject: "DBMS", minutes: 35 },
       ],
       tasks: [
         { id: "t1", subject: "DBMS", title: "SQL Joins & B+ Trees", due: todayISO(2), hours: 2.5, difficulty: 4, done: false },
-        { id: "t2", subject: "OS", title: "Deadlocks & Paging Notes", due: todayISO(4), hours: 2.0, difficulty: 3, done: false },
-        { id: "t3", subject: "Algorithms", title: "Dynamic Programming Sheet", due: todayISO(1), hours: 3.0, difficulty: 5, done: true },
+        { id: "t2", subject: "OS", title: "Deadlocks & Paging Review", due: todayISO(4), hours: 2.0, difficulty: 3, done: false },
+        { id: "t3", subject: "Algorithms", title: "Dynamic Programming Problem Set", due: todayISO(0), hours: 3.0, difficulty: 5, done: false },
+        { id: "t4", subject: "Networks", title: "TCP Congestion Control Notes", due: todayISO(1), hours: 1.5, difficulty: 2, done: true },
       ],
       quizzes: [
         { date: todayISO(-2), score: 4, total: 5 },
         { date: todayISO(0), score: 5, total: 5 },
       ],
-      notebooks: { "Operating Systems": SAMPLE_NOTES },
-      mistake_vault: [],
+      exams: data.exams.length ? data.exams : [
+        { id: "ex_demo1", subject: "OS", title: "Operating Systems Midsem", date: `${todayISO(12)}T09:30` },
+        { id: "ex_demo2", subject: "DBMS", title: "Database Systems Quiz 2", date: `${todayISO(5)}T14:00` },
+      ],
+      notebooks: { ...data.notebooks, "Operating Systems": SAMPLE_NOTES },
     });
   }
 
-  // ---------------- Top Navbar, Feature Dock, Mobile Nav & Customize Drawer ----------------
-  function getFeatureItems() {
-    return [
-      ...PAGES.map((p) => ({ label: p.label, tag: "Page", dock: false, run: () => { state.page = p.id; render(); } })),
-      { label: "⚡ 25m Study Sprint", tag: "Focus", dock: true, run: () => { startTimer(allSubjects()[0], 25); state.page = "timer"; render(); } },
-      { label: "🧘 Zen Mode", tag: "Focus", dock: true, run: openZenMode },
-      { label: "🗓️ Timetable & Syllabus", tag: "Planner", dock: true, run: () => { state.page = "planner"; render(); } },
-      { label: "🕸️ Mind Map", tag: "Notes", dock: true, run: () => { state.page = "notes"; state.notesTab = "map"; render(); } },
-      { label: "🃏 3D Flashcards", tag: "Notes", dock: true, run: () => { state.page = "notes"; state.notesTab = "cards"; render(); } },
-      { label: "🎯 Mistake Vault", tag: "Drill", dock: true, run: () => { state.page = "notes"; state.notesTab = "vault"; render(); } },
-      { label: "📝 Mock Exam", tag: "Exam", dock: true, run: () => { state.page = "notes"; state.notesTab = "mock"; render(); } },
-      { label: "🧠 Feynman AI", tag: "Tutor", dock: true, run: () => { state.page = "tutor"; state.tutorMode = "feynman"; render(); } },
-      { label: "🪙 XP Shop", tag: "Rewards", dock: true, run: openXpShopModal },
-      { label: "📊 Study Wrapped", tag: "Stats", dock: true, run: openWrappedModal },
-      { label: "🎨 Themes & Layout", tag: "Style", dock: false, run: openCustomizeDrawer },
-      { label: "🎙️ Interactive Guide", tag: "Tour", dock: true, run: () => { if (!state.roamGuide) startRoamingGuide(true); else stopRoamingGuide(); } },
-      { label: "✨ Replay Welcome", tag: "Intro", dock: false, run: () => showWelcomeOverlay(true) },
-      ...Object.keys(data.notebooks).map((nb) => ({ label: `📓 ${nb}`, tag: "Notebook", dock: false, run: () => { state.activeNotebook = nb; state.notesText = data.notebooks[nb]; state.page = "notes"; render(); } })),
-    ];
+  function computeGpa() {
+    if (!data.courses.length) return "0.00";
+    const scale10 = data.gpaScale === 10;
+    const pts10 = { O: 10, "A+": 9.5, A: 9, "B+": 8, B: 7, C: 6, D: 5, F: 0 };
+    const pts4 = { O: 4.0, "A+": 4.0, A: 3.7, "B+": 3.3, B: 3.0, C: 2.3, D: 1.5, F: 0 };
+    let totC = 0, totP = 0;
+    for (const c of data.courses) {
+      const cr = Number(c.credits || 3);
+      totC += cr;
+      totP += cr * ((scale10 ? pts10 : pts4)[c.grade] ?? (scale10 ? 8 : 3.0));
+    }
+    return totC ? (totP / totC).toFixed(2) : "0.00";
   }
 
-  function renderChrome() {
-    applyPreferences();
-    const xp = computeXP(data);
-    const availXp = Math.max(0, xp.total - (data.shop?.spentXp || 0));
-    const titleStr = data.shop?.equippedTitle ? `${data.shop.equippedTitle.replace("title:", "")} · ` : "";
-    document.getElementById("brandXpLine").textContent = `${titleStr}Lvl ${xp.level} · ${availXp} XP`;
-
-    const u = data.user || {};
-    const avEl = document.getElementById("profileAvatar");
-    avEl.textContent = u.name ? u.name[0].toUpperCase() : "👤";
-    avEl.className = `mini-av ${data.shop?.equippedFrame || ""}`.trim();
-    document.getElementById("profileName").textContent = u.name ? u.name : "Sign In";
-
-    const nav = document.getElementById("navList");
-    nav.innerHTML = PAGES.map((p) => `<button class="nav-pill ${state.page === p.id ? "active" : ""}" data-page="${p.id}">${p.label}</button>`).join("");
-    nav.querySelectorAll(".nav-pill").forEach((btn) => {
-      btn.onclick = () => { state.page = btn.dataset.page; render(); };
+  function formatMarkdown(raw) {
+    const safe = esc(raw);
+    const codeBlocks = [];
+    let out = safe.replace(/```([\s\S]*?)```/g, (_, code) => {
+      const idx = codeBlocks.length;
+      codeBlocks.push(`<pre><code>${code.trim()}</code></pre>`);
+      return `@@CODEBLOCK_${idx}@@`;
     });
-
-    const mob = document.getElementById("mobileBottomNav");
-    if (mob) {
-      mob.innerHTML = PAGES.map((p) => {
-        const [ico, ...rest] = p.label.split(" ");
-        return `<button class="mob-tab ${state.page === p.id ? "active" : ""}" data-mpage="${p.id}"><span style="font-size:17px">${ico}</span><span>${rest[0] || ico}</span></button>`;
-      }).join("");
-      mob.querySelectorAll(".mob-tab").forEach((b) => { b.onclick = () => { state.page = b.dataset.mpage; render(); }; });
-    }
-
-    const dock = document.getElementById("featureDock");
-    if (dock) {
-      dock.classList.toggle("hidden", data.prefs.showDock === false);
-      const dockItems = getFeatureItems().filter((i) => i.dock);
-      dock.innerHTML = dockItems.map((i, idx) => `<button class="dock-chip" data-di="${idx}">${esc(i.label)}</button>`).join("");
-      dock.querySelectorAll(".dock-chip").forEach((btn) => {
-        btn.onclick = () => dockItems[Number(btn.dataset.di)].run();
-      });
-    }
-
-    document.getElementById("toggleGuideBtn").textContent = state.roamGuide ? "🛑 Hide Guide" : "🎙️ Guide";
-
-    const todayMin = data.sessions.filter((s) => s.date === todayISO(0)).reduce((a, s) => a + Number(s.minutes || 0), 0);
-    const streak = computeStreak(data.sessions);
-    const alertEl = document.getElementById("streakAlert");
-    if (new Date().getHours() >= 20 && todayMin === 0 && streak > 0) {
-      alertEl.classList.remove("hidden");
-      alertEl.innerHTML = `🔥 <b>Streak-Saver:</b> 0 min logged today — run a quick sprint before midnight to protect your <b>${streak}-day streak</b>!`;
-    } else {
-      alertEl.classList.add("hidden");
-    }
+    out = out
+      .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/^###\s+(.+)$/gm, "<h4 style='margin:8px 0 4px;font-size:13.5px;'>$1</h4>")
+      .replace(/^##\s+(.+)$/gm, "<h3 style='margin:10px 0 4px;font-size:14.5px;'>$1</h3>")
+      .replace(/^- (.+)$/gm, "<div style='padding-left:12px;margin:2px 0;'>• $1</div>")
+      .replace(/\n/g, "<br/>");
+    codeBlocks.forEach((html, i) => { out = out.replace(`@@CODEBLOCK_${i}@@`, html); });
+    return out;
   }
 
-  function openCustomizeDrawer() {
-    const backdrop = document.getElementById("drawerBackdrop");
-    const panel = document.getElementById("customizeDrawer");
-    backdrop.classList.remove("hidden");
-
-    const drawContent = () => {
-      const activeTh = THEMES[data.theme] || THEMES["Midnight Bento"];
-      panel.innerHTML = `
-        <div class="pop-head">
-          <h3>🎨 Customize Studio</h3>
-          <button class="btn-icon" id="closeDrawerBtn">✕</button>
-        </div>
-        <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">12 themes, wallpapers, bento widget layout, fonts & tactile FX.</p>
-
-        <div>
-          <b style="font-size:12px;color:var(--muted);">12 COLOR THEMES (DARK & LIGHT)</b>
-          <div class="theme-swatch-grid">
-            ${Object.entries(THEMES).map(([name, th]) => `
-              <button class="swatch-btn ${data.theme === name ? "active" : ""}" data-th="${esc(name)}">
-                <span class="swatch-dot" style="background:linear-gradient(135deg,${th.p},${th.s});"></span>
-                <span>${esc(name)}</span>
-              </button>`).join("")}
-          </div>
-          <label style="font-size:12.5px;display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:10px;">
-            <input type="checkbox" id="autoThemeToggle" ${data.prefs.autoTheme ? "checked" : ""}/> 🌓 Auto Light (Day) / Dark (Night)
-          </label>
-        </div>
-
-        <div style="margin-top:16px;">
-          <b style="font-size:12px;color:var(--muted);">CUSTOM ACCENT COLOR</b>
-          <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
-            <input type="color" id="accentColorPicker" value="${esc(data.prefs.accent || activeTh.p)}" style="width:48px;height:34px;border:none;background:none;cursor:pointer;padding:0;"/>
-            <span style="font-size:12px;color:var(--muted);flex:1;">${data.prefs.accent ? "Custom: " + esc(data.prefs.accent) : "Theme default"}</span>
-            <button class="btn-soft" style="padding:5px 10px;font-size:11.5px;" id="accentResetBtn">Default</button>
-          </div>
-        </div>
-
-        <div style="margin-top:16px;">
-          <b style="font-size:12px;color:var(--muted);">CUSTOM WALLPAPER & EFFECTS</b>
-          <div class="grid-4" style="margin-top:8px;gap:6px;">
-            ${Object.keys(WALLPAPER_PRESETS).map((k) => `<button class="btn-soft" style="padding:6px 4px;font-size:11px;${data.prefs.wallpaper === WALLPAPER_PRESETS[k] ? "border-color:var(--s);color:var(--s)" : ""}" data-wpp="${esc(k)}">${esc(k)}</button>`).join("")}
-          </div>
-          <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
-            <label class="btn-soft" style="flex:1;text-align:center;font-size:12px;">🖼️ Upload Photo/GIF<input type="file" id="wpFileUp" accept="image/*" style="display:none;"/></label>
-          </div>
-          <div class="grid-2" style="margin-top:8px;gap:8px;">
-            <label style="font-size:11.5px;color:var(--muted);">Blur (${data.prefs.wpBlur ?? 8}px)<input type="range" id="wpBlurRange" min="0" max="24" value="${data.prefs.wpBlur ?? 8}"/></label>
-            <label style="font-size:11.5px;color:var(--muted);">Dim (${Math.round((data.prefs.wpDim ?? 0.55) * 100)}%)<input type="range" id="wpDimRange" min="0" max="90" value="${Math.round((data.prefs.wpDim ?? 0.55) * 100)}"/></label>
-          </div>
-        </div>
-
-        <div style="margin-top:16px;">
-          <b style="font-size:12px;color:var(--muted);">BACKGROUND STYLE</b>
-          <div class="grid-3" style="margin-top:8px;">
-            ${[["orbs", "✨ Orbs"], ["grid", "📐 Grid"], ["clean", "⬛ Solid"]].map(([k, l]) => `
-              <button class="btn-soft" style="${data.prefs.bgfx === k ? "border-color:var(--s);color:var(--s)" : ""}" data-bgfx="${k}">${l}</button>`).join("")}
-          </div>
-        </div>
-
-        <div style="margin-top:16px;">
-          <b style="font-size:12px;color:var(--muted);">TYPOGRAPHY & DENSITY</b>
-          <div class="grid-3" style="margin-top:8px;">
-            ${[["modern", "Sans"], ["editorial", "Serif"], ["tech", "Mono"]].map(([k, l]) => `
-              <button class="btn-soft" style="${data.prefs.font === k ? "border-color:var(--s);color:var(--s)" : ""}" data-fnt="${k}">${l}</button>`).join("")}
-          </div>
-          <div class="grid-2" style="margin-top:8px;">
-            ${[["cozy", "🛋️ Cozy Cards"], ["compact", "⚡ Compact Grid"]].map(([k, l]) => `
-              <button class="btn-soft" style="${data.prefs.density === k ? "border-color:var(--s);color:var(--s)" : ""}" data-den="${k}">${l}</button>`).join("")}
-          </div>
-        </div>
-
-        <div style="margin-top:16px;">
-          <b style="font-size:12px;color:var(--muted);">CARD ROUNDNESS (${data.prefs.radius}px)</b>
-          <input type="range" id="radRange" min="8" max="28" value="${data.prefs.radius}" style="margin-top:8px;width:100%;"/>
-        </div>
-
-        <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;">
-          <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="fxToggle" ${data.prefs.fx ? "checked" : ""}/> ✨ Enable Animations & Confetti</label>
-          <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="soundFxToggle" ${data.prefs.uiSounds ? "checked" : ""}/> 🔊 Tactile UI Click Sounds</label>
-          <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="tiltToggle" ${data.prefs.cardTilt ? "checked" : ""}/> ✨ 3D Mouse Spotlight Glow</label>
-        </div>
-
-        <hr style="border-color:var(--border);margin:16px 0;"/>
-        <b style="font-size:12px;color:var(--muted);">DASHBOARD BENTO WIDGETS (SHOW & ORDER)</b>
-        <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
-          ${(data.prefs.widgetOrder || Object.keys(WIDGET_META)).map((wk, idx, arr) => `
-            <div class="layout-row">
-              <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" data-wtog="${wk}" ${data.prefs.widgets[wk] !== false ? "checked" : ""}/><span>${esc(WIDGET_META[wk] || wk)}</span></label>
-              <div style="display:flex;gap:4px;">
-                <button class="btn-icon" style="padding:2px 5px;font-size:12px;" data-wup="${idx}" ${idx === 0 ? "disabled" : ""}>▲</button>
-                <button class="btn-icon" style="padding:2px 5px;font-size:12px;" data-wdn="${idx}" ${idx === arr.length - 1 ? "disabled" : ""}>▼</button>
-              </div>
-            </div>`).join("")}
-        </div>
-
-        <hr style="border-color:var(--border);margin:16px 0;"/>
-        <b style="font-size:12px;color:var(--muted);">DATA & EXTRAS</b>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
-          <button class="btn-primary-sm" id="drShopBtn">🪙 Open XP Rewards Shop</button>
-          <button class="btn-soft" id="drBackupBtn">💾 Import / Export study_data.json</button>
-          <button class="btn-soft" id="drDemoBtn">✨ Load Sample Demo Data</button>
-          <button class="btn-soft" id="drWelcomeBtn">🎬 Replay Welcome Intro</button>
-        </div>
-      `;
-      document.getElementById("closeDrawerBtn").onclick = () => backdrop.classList.add("hidden");
-      panel.querySelectorAll("[data-th]").forEach((b) => { b.onclick = () => { data.theme = b.dataset.th; data.prefs.accent = ""; persist(); render(); drawContent(); }; });
-      document.getElementById("autoThemeToggle").onchange = (e) => { data.prefs.autoTheme = e.target.checked; persist(); render(); drawContent(); };
-      document.getElementById("accentColorPicker").oninput = (e) => { data.prefs.accent = e.target.value; persist(); applyPreferences(); };
-      document.getElementById("accentResetBtn").onclick = () => { data.prefs.accent = ""; persist(); applyPreferences(); drawContent(); };
-      panel.querySelectorAll("[data-wpp]").forEach((b) => { b.onclick = () => { data.prefs.wallpaper = WALLPAPER_PRESETS[b.dataset.wpp] || ""; persist(); applyPreferences(); drawContent(); }; });
-      document.getElementById("wpFileUp").onchange = async (e) => {
-        const f = e.target.files[0]; if (!f) return;
-        const rd = new FileReader();
-        rd.onload = () => {
-          try { data.prefs.wallpaper = rd.result; persist(); applyPreferences(); toast("🖼️ Wallpaper updated!"); } catch { toast("Image too large for browser storage — try a smaller file."); }
-        };
-        rd.readAsDataURL(f);
-      };
-      document.getElementById("wpBlurRange").oninput = (e) => { data.prefs.wpBlur = Number(e.target.value); persist(); applyPreferences(); };
-      document.getElementById("wpDimRange").oninput = (e) => { data.prefs.wpDim = Number(e.target.value) / 100; persist(); applyPreferences(); };
-      panel.querySelectorAll("[data-bgfx]").forEach((b) => { b.onclick = () => { data.prefs.bgfx = b.dataset.bgfx; persist(); applyPreferences(); drawContent(); }; });
-      panel.querySelectorAll("[data-fnt]").forEach((b) => { b.onclick = () => { data.prefs.font = b.dataset.fnt; persist(); applyPreferences(); drawContent(); }; });
-      panel.querySelectorAll("[data-den]").forEach((b) => { b.onclick = () => { data.prefs.density = b.dataset.den; persist(); applyPreferences(); drawContent(); }; });
-      document.getElementById("radRange").oninput = (e) => { data.prefs.radius = Number(e.target.value); persist(); applyPreferences(); };
-      document.getElementById("fxToggle").onchange = (e) => { data.prefs.fx = e.target.checked; persist(); applyPreferences(); };
-      document.getElementById("soundFxToggle").onchange = (e) => { data.prefs.uiSounds = e.target.checked; persist(); };
-      document.getElementById("tiltToggle").onchange = (e) => { data.prefs.cardTilt = e.target.checked; persist(); applyPreferences(); };
-      panel.querySelectorAll("[data-wtog]").forEach((chk) => {
-        chk.onchange = () => { data.prefs.widgets[chk.dataset.wtog] = chk.checked; persist(); if (state.page === "dashboard") render(); };
-      });
-      panel.querySelectorAll("[data-wup]").forEach((b) => {
-        b.onclick = () => { const i = Number(b.dataset.wup); const o = data.prefs.widgetOrder; [o[i - 1], o[i]] = [o[i], o[i - 1]]; persist(); drawContent(); if (state.page === "dashboard") render(); };
-      });
-      panel.querySelectorAll("[data-wdn]").forEach((b) => {
-        b.onclick = () => { const i = Number(b.dataset.wdn); const o = data.prefs.widgetOrder; [o[i + 1], o[i]] = [o[i], o[i + 1]]; persist(); drawContent(); if (state.page === "dashboard") render(); };
-      });
-      document.getElementById("drShopBtn").onclick = () => { backdrop.classList.add("hidden"); openXpShopModal(); };
-      document.getElementById("drBackupBtn").onclick = () => { backdrop.classList.add("hidden"); openBackupModal(); };
-      document.getElementById("drDemoBtn").onclick = () => { data = demoData(); persist(); backdrop.classList.add("hidden"); showVibePopup("✨", "DEMO DATA LOADED", "Ready to explore every feature!", "win"); render(); };
-      document.getElementById("drWelcomeBtn").onclick = () => { backdrop.classList.add("hidden"); showWelcomeOverlay(true); };
-    };
-    drawContent();
-  }
-  document.getElementById("drawerBackdrop").onclick = (e) => { if (e.target.id === "drawerBackdrop") e.currentTarget.classList.add("hidden"); };
-
-  // ---------------- Timer State, Garden Growth & Zen Sync ----------------
-  function updateTimerPill() {
-    const pill = document.getElementById("globalTimerPill");
-    const t = state.timer;
-    if (!t.end && !t.pausedLeft) { pill.classList.add("hidden"); return; }
-    pill.classList.remove("hidden");
-    const rem = t.end ? Math.max(0, Math.ceil((t.end - Date.now()) / 1000)) : Math.ceil(t.pausedLeft);
-    const m = String(Math.floor(rem / 60)).padStart(2, "0"), s = String(rem % 60).padStart(2, "0");
-    pill.innerHTML = `
-      <span>${t.end ? (t.isBreak ? "☕ Break" : "⏱️ Focus") : "⏸️ Paused"} · <b>${esc(t.subject)}</b> · <span class="mono">${m}:${s}</span></span>
-      <button class="pill-btn" style="padding:3px 9px" id="pillPauseBtn">${t.end ? "Pause" : "Resume"}</button>
-      <button class="pill-btn" style="padding:3px 9px" id="pillZenBtn">🧘 Zen</button>
-      <button class="pill-btn" style="padding:3px 9px" id="pillStopBtn">Stop</button>
-    `;
-    document.getElementById("pillPauseBtn").onclick = () => {
-      if (t.end) { t.pausedLeft = Math.max(1, (t.end - Date.now()) / 1000); t.end = null; }
-      else { t.end = Date.now() + t.pausedLeft * 1000; t.pausedLeft = null; }
-      updateTimerPill();
-    };
-    document.getElementById("pillZenBtn").onclick = openZenMode;
-    document.getElementById("pillStopBtn").onclick = () => {
-      if (!t.isBreak) { data.garden.wilted = true; persist(); }
-      t.end = null; t.pausedLeft = null; updateTimerPill();
-      const [em, ti, su] = pickQuip(FLOP_QUIPS);
-      showVibePopup(em, ti, `${su} (Plant wilted 🌱)`, "flop");
-      if (state.page === "timer" || state.page === "dashboard") render();
-    };
-  }
-
-  function startTimer(subject, minutes, isBreak = false) {
-    const secs = Number(minutes) * 60;
-    state.timer = { end: Date.now() + secs * 1000, pausedLeft: null, total: secs, minutes: Number(minutes), subject: isBreak ? "Break" : subject, isBreak };
-    state.timerMsg = "";
-    data.garden.wilted = false;
-    updateTimerPill();
-  }
-
-  function completeTimer(loggedMins = null) {
-    const t = state.timer;
-    if (t.isBreak) {
-      state.timerMsg = "☕ Break complete! Ready to dive back in.";
-      showVibePopup("☕", "RECHARGED & READY", "Break finished — jump into your next sprint!", "win");
-    } else {
-      const mins = Math.max(1, Math.round(loggedMins ?? t.minutes));
-      data.sessions.push({ date: todayISO(0), subject: t.subject, minutes: mins });
-      data.garden.wilted = false;
-      data.garden.stage = (data.garden.stage || 0) + 1;
-      let gardenNote = "🌱 Plant grew!";
-      if (data.garden.stage >= 4) {
-        data.garden.stage = 0;
-        data.garden.harvested = (data.garden.harvested || 0) + 1;
-        gardenNote = `🌸 Full plant harvested! (${data.garden.harvested} total)`;
-      }
-      persist();
-      state.timerMsg = `🔥 ${mins}m ${t.subject} (+${mins * 10} XP) · ${gardenNote}`;
-      floatXpPopup(`+${mins * 10} XP ⚡`);
-      const [em, ti] = pickQuip(WIN_QUIPS);
-      showVibePopup(em, ti, state.timerMsg, "win");
-      notifyUser("⏱️ Focus Session Complete!", state.timerMsg);
-    }
-    state.timer = { end: null, pausedLeft: null, total: 0, minutes: 0, subject: "General", isBreak: false };
-    playBellChime();
-    fireConfetti();
-    render();
-  }
-
-  setInterval(() => {
-    const t = state.timer;
-    if (t.end && Date.now() >= t.end) { completeTimer(); return; }
-    updateTimerPill();
-
-    const rem = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : (t.pausedLeft || 0);
-    const zenClock = document.getElementById("zenClock");
-    if (zenClock && (t.end || t.pausedLeft)) {
-      zenClock.textContent = `${String(Math.floor(rem / 60)).padStart(2, "0")}:${String(Math.floor(rem % 60)).padStart(2, "0")}`;
-    }
-
-    if (state.page === "timer" && (t.end || t.pausedLeft)) {
-      const ringTime = document.getElementById("ringTime"), ringOuter = document.getElementById("ringOuter");
-      if (ringTime && ringOuter) {
-        const pct = Math.min(100, Math.max(0, (1 - rem / Math.max(1, t.total)) * 100));
-        ringTime.textContent = `${String(Math.floor(rem / 60)).padStart(2, "0")}:${String(Math.floor(rem % 60)).padStart(2, "0")}`;
-        ringOuter.style.background = `conic-gradient(${t.end ? (t.isBreak ? "var(--s)" : "var(--p)") : "#f59e0b"} ${pct}%, var(--surface-soft) 0)`;
-      }
-    }
-    if (state.quizDeadline && !state.quizDone && Date.now() >= state.quizDeadline) {
-      gradeActiveQuiz(); toast("⏰ Speed Quiz finished!");
-    } else if (state.quizDeadline && !state.quizDone) {
-      const qEl = document.getElementById("quizTimerBox");
-      if (qEl) { const l = Math.max(0, Math.ceil((state.quizDeadline - Date.now()) / 1000)); qEl.textContent = `⏱️ ${String(Math.floor(l / 60)).padStart(2, "0")}:${String(l % 60).padStart(2, "0")}`; }
-    }
-    if (state.mockDeadline && !state.mockDone && Date.now() >= state.mockDeadline) {
-      gradeMockExam(); toast("⏰ Mock Exam finished!");
-    } else if (state.mockDeadline && !state.mockDone) {
-      const mEl = document.getElementById("mockTimerBox");
-      if (mEl) { const l = Math.max(0, Math.ceil((state.mockDeadline - Date.now()) / 1000)); mEl.textContent = `📝 ${String(Math.floor(l / 60)).padStart(2, "0")}:${String(l % 60).padStart(2, "0")}`; }
-    }
-  }, 500);
-
-  // ---------------- Modals: Find Anything, Sign-In, Backup, Quick Add ----------------
-  function openModal(html) { document.getElementById("modalCard").innerHTML = html; document.getElementById("modalBackdrop").classList.remove("hidden"); }
-  function closeModal() { document.getElementById("modalBackdrop").classList.add("hidden"); }
-  document.getElementById("modalBackdrop").onclick = (e) => { if (e.target.id === "modalBackdrop") closeModal(); };
-
-  function openAuthModal() {
-    const u = data.user || {};
-    openModal(`
-      <div class="pop-head"><h3>🔔 Profile & Notification Alerts</h3><button class="btn-icon" id="authClose">✕</button></div>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Add your name & email to personalize your dashboard and enable deadline / streak alerts.</p>
-      <div style="display:flex;flex-direction:column;gap:10px;">
-        <input id="authName" class="input-dark" value="${esc(u.name || "")}" placeholder="Your name (e.g. Abhinav)"/>
-        <input id="authEmail" type="email" class="input-dark" value="${esc(u.email || "")}" placeholder="Email for notifications"/>
-        <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="authDesk" ${u.notifyDesktop !== false ? "checked" : ""}/> Desktop Push Notifications</label>
-        <label style="font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="authMail" ${u.notifyEmail !== false ? "checked" : ""}/> Email Reminders (via /api/notify)</label>
-        <div class="grid-2" style="margin-top:4px;">
-          <button class="btn-primary" id="authSaveBtn">✅ Save Profile</button>
-          <button class="btn-soft" id="authTestBtn">🔔 Test Alert</button>
-        </div>
-        ${u.name || u.email ? `<button class="btn-soft" style="color:#f43f5e" id="authSignOut">Sign Out</button>` : ""}
-      </div>
-    `);
-    document.getElementById("authClose").onclick = closeModal;
-    document.getElementById("authSaveBtn").onclick = async () => {
-      const name = document.getElementById("authName").value.trim(), email = document.getElementById("authEmail").value.trim();
-      if (!name) return toast("Enter your name first!");
-      data.user = { name, email, notifyDesktop: document.getElementById("authDesk").checked, notifyEmail: document.getElementById("authMail").checked };
-      state.memberName = name; localStorage.setItem("sb_mname", name);
-      if (data.user.notifyDesktop && "Notification" in window && Notification.permission === "default") await Notification.requestPermission().catch(() => {});
-      persist(); closeModal(); showVibePopup("⚡", `WELCOME BACK, ${name.toUpperCase()}`, "Profile & alerts are all set!", "win"); render();
-    };
-    document.getElementById("authTestBtn").onclick = async () => {
-      const email = document.getElementById("authEmail").value.trim(), name = document.getElementById("authName").value.trim() || "Bestie";
-      if ("Notification" in window && Notification.permission !== "granted") await Notification.requestPermission().catch(() => {});
-      if ("Notification" in window && Notification.permission === "granted") new Notification(APP_NAME, { body: `Hey ${name}, alerts are live! ⚡` });
-      showVibePopup("🔔", "ALERTS ARE WORKING", email ? `Testing alert for ${email}` : "Browser notification fired!", "win");
-      if (email) {
-        const r = await fetch("/api/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, name, subject: `${APP_NAME} Test Alert ⚡`, message: `Your ${APP_NAME} notifications are active!` }) });
-        const res = await r.json(); toast(res.sent ? `📧 Email sent to ${email}!` : res.message || "Alert fired!");
-      }
-    };
-    if (document.getElementById("authSignOut")) {
-      document.getElementById("authSignOut").onclick = () => { data.user = { name: "", email: "", notifyDesktop: true, notifyEmail: true }; persist(); closeModal(); render(); };
-    }
-  }
-
-  function openBackupModal() {
-    openModal(`
-      <div class="pop-head"><h3>💾 Backup & Data Migration</h3><button class="btn-icon" id="mClose">✕</button></div>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Import your existing <code>study_data.json</code> so you keep all sessions, tasks, quizzes, and notebooks.</p>
-      <div style="display:flex;flex-direction:column;gap:10px;">
-        <input type="file" id="importJsonFile" accept=".json" class="input-dark"/>
-        <button class="btn-primary" id="exportJsonBtn">📤 Export Backup (study_data.json)</button>
-        <hr style="border-color:var(--border);margin:4px 0;"/>
-        <div style="display:flex;gap:8px;">
-          <input type="text" id="syncIdInput" class="input-dark" value="${esc(state.cloudSyncId)}" placeholder="Cloud Sync ID (optional)"/>
-          <button class="btn-soft" id="pullCloudBtn">Pull</button>
-          <button class="btn-soft" id="pushCloudBtn">Push</button>
-        </div>
-        <button class="btn-soft" style="color:#f43f5e" id="resetAllBtn">🗑️ Reset All Data</button>
-      </div>
-    `);
-    document.getElementById("mClose").onclick = closeModal;
-    document.getElementById("importJsonFile").onchange = async (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      try { data = ensureDefaults(JSON.parse(await f.text())); persist(); toast("✅ Imported study_data.json!"); closeModal(); render(); } catch { toast("❌ Invalid JSON file."); }
-    };
-    document.getElementById("exportJsonBtn").onclick = () => {
-      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })); a.download = "study_data.json"; a.click(); toast("Exported study_data.json!");
-    };
-    document.getElementById("pullCloudBtn").onclick = async () => {
-      const id = document.getElementById("syncIdInput").value.trim(); if (!id) return toast("Enter a Sync ID.");
-      state.cloudSyncId = id; localStorage.setItem(PROFILE_KEY, id);
-      const res = await (await fetch(`/api/sync?userId=${encodeURIComponent(id)}`)).json();
-      if (!res.cloud) return toast("Using local storage (Supabase env vars not set).");
-      if (res.data) { data = ensureDefaults(res.data); persist(false); toast("☁️ Pulled from cloud!"); render(); } else toast("No cloud profile yet — click Push!");
-      closeModal();
-    };
-    document.getElementById("pushCloudBtn").onclick = async () => {
-      const id = document.getElementById("syncIdInput").value.trim(); if (!id) return toast("Enter a Sync ID.");
-      state.cloudSyncId = id; localStorage.setItem(PROFILE_KEY, id);
-      const res = await (await fetch("/api/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: id, data }) })).json();
-      toast(res.cloud ? "☁️ Pushed to cloud!" : "Saved locally!"); closeModal();
-    };
-    document.getElementById("resetAllBtn").onclick = () => { data = ensureDefaults({}); persist(); toast("Data reset."); closeModal(); render(); };
-  }
-
-  function initTopSearch() {
-    const inp = document.getElementById("topSearchInput");
-    const box = document.getElementById("topSearchResults");
-    if (!inp || !box) return;
-    let activeList = [];
-    const draw = (q) => {
-      const items = getFeatureItems();
-      activeList = items.filter((i) => !q || i.label.toLowerCase().includes(q) || i.tag.toLowerCase().includes(q));
-      box.innerHTML = activeList.slice(0, 10).map((i, idx) =>
-        `<button class="search-item" data-si="${idx}"><span>${esc(i.label)}</span><span class="search-tag">${esc(i.tag)}</span></button>`
-      ).join("") || `<div style="padding:10px;font-size:12.5px;color:var(--muted);">No matching tool or notebook.</div>`;
-      box.querySelectorAll("[data-si]").forEach((btn) => {
-        btn.onmousedown = (e) => {
-          e.preventDefault();
-          const item = activeList[Number(btn.dataset.si)];
-          box.classList.add("hidden");
-          inp.value = "";
-          if (item) item.run();
-        };
-      });
-      box.classList.remove("hidden");
-    };
-    inp.onfocus = () => draw(inp.value.trim().toLowerCase());
-    inp.oninput = () => draw(inp.value.trim().toLowerCase());
-    inp.onkeydown = (e) => {
-      if (e.key === "Enter" && activeList[0]) { e.preventDefault(); box.classList.add("hidden"); inp.value = ""; activeList[0].run(); inp.blur(); }
-      else if (e.key === "Escape") { box.classList.add("hidden"); inp.blur(); }
-    };
-    inp.onblur = () => setTimeout(() => box.classList.add("hidden"), 150);
-  }
-
-  function openCommandPalette() {
-    const items = getFeatureItems();
-    openModal(`
-      <div class="pop-head"><h3>✨ All ${APP_NAME} Features</h3><button class="btn-icon" id="cmdClose">✕</button></div>
-      <input type="text" id="cmdSearch" class="input-dark" placeholder="Filter or tap any tool below (no typing needed)…" autofocus/>
-      <div id="cmdResults" class="grid-2" style="margin-top:10px;gap:8px;"></div>
-    `);
-    document.getElementById("cmdClose").onclick = closeModal;
-    const inp = document.getElementById("cmdSearch"), box = document.getElementById("cmdResults");
-    const draw = (q) => {
-      const list = items.filter((i) => !q || i.label.toLowerCase().includes(q) || i.tag.toLowerCase().includes(q));
-      box.innerHTML = list.map((i, idx) => `<button class="btn-soft" style="text-align:left;display:flex;justify-content:space-between;align-items:center;" data-ci="${idx}"><span>${esc(i.label)}</span><span class="search-tag">${esc(i.tag)}</span></button>`).join("");
-      box.querySelectorAll("button").forEach((b) => { b.onclick = () => { closeModal(); list[Number(b.dataset.ci)].run(); }; });
-    };
-    inp.oninput = () => draw(inp.value.trim().toLowerCase());
-    draw(""); setTimeout(() => inp.focus(), 40);
-  }
-
-  function openQuickFocusModal(defaultSubj = null) {
-    const subs = allSubjects();
-    openModal(`
-      <div class="pop-head"><h3>⏱️ Start a Focus Session</h3><button class="btn-icon" id="qfClose">✕</button></div>
-      <div style="display:flex;flex-direction:column;gap:10px;">
-        <select id="qfSubj" class="input-dark">${subs.map((s) => `<option ${s === defaultSubj ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
-        <input id="qfMins" type="number" min="1" max="120" value="25" class="input-dark"/>
-        <button class="btn-primary" id="qfGo">▶ Start Sprint</button>
-      </div>
-    `);
-    document.getElementById("qfClose").onclick = closeModal;
-    document.getElementById("qfGo").onclick = () => { startTimer(document.getElementById("qfSubj").value, Number(document.getElementById("qfMins").value || 25)); closeModal(); toast("Timer started!"); render(); };
-  }
-
-  function openQuickTaskModal() {
-    openModal(`
-      <div class="pop-head"><h3>🗓️ Add Study Task</h3><button class="btn-icon" id="qtClose">✕</button></div>
-      <div style="display:flex;flex-direction:column;gap:10px;">
-        <input id="qtSubj" class="input-dark" placeholder="Subject (e.g. DBMS)"/>
-        <input id="qtTitle" class="input-dark" placeholder="Task / topic"/>
-        <div class="grid-2" style="margin-top:0"><input id="qtDue" type="date" class="input-dark" value="${todayISO(3)}"/><input id="qtHours" type="number" step="0.5" min="0.5" value="2" class="input-dark"/></div>
-        <input id="qtDiff" type="range" min="1" max="5" value="3"/>
-        <button class="btn-primary" id="qtAdd">➕ Add Task</button>
-      </div>
-    `);
-    document.getElementById("qtClose").onclick = closeModal;
-    document.getElementById("qtAdd").onclick = () => {
-      const title = document.getElementById("qtTitle").value.trim(); if (!title) return toast("Enter a task title.");
-      data.tasks.push({ id: "t_" + Date.now(), subject: document.getElementById("qtSubj").value.trim() || "General", title, due: document.getElementById("qtDue").value || todayISO(3), hours: Number(document.getElementById("qtHours").value || 2), difficulty: Number(document.getElementById("qtDiff").value || 3), done: false });
-      persist(); closeModal(); toast("Task added!"); render();
-    };
-  }
-
-  // ---------------- Shared Multi-Channel Lo-Fi & Ambient Mixer ----------------
+  // ---------------- Web Audio Multi-Channel Mixer ----------------
   const mixerState = { ctx: null, vols: { rain: 0, cafe: 0, fire: 0, brown: 0 }, gains: {}, srcs: [] };
   function isMixerActive() { return Object.values(mixerState.vols).some((v) => v > 0); }
-  function updateEqVisuals() {
-    document.querySelectorAll(".eq-bars").forEach((el) => el.classList.toggle("playing", isMixerActive()));
-  }
+
   function setMixerChannel(ch, val) {
     mixerState.vols[ch] = Number(val);
     if (!mixerState.ctx && mixerState.vols[ch] > 0) {
@@ -1094,83 +587,511 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     }
     if (mixerState.ctx && mixerState.ctx.state === "suspended") mixerState.ctx.resume();
     if (mixerState.gains[ch]) mixerState.gains[ch].gain.value = (mixerState.vols[ch] / 100) * 0.55;
-    updateEqVisuals();
   }
 
-  // ---------------- XP Rewards Shop ----------------
-  function openXpShopModal() {
-    const drawShop = () => {
-      const xp = computeXP(data);
-      const balance = Math.max(0, xp.total - (data.shop.spentXp || 0));
-      openModal(`
-        <div class="pop-head"><h3>🪙 XP Rewards Shop</h3><button class="btn-icon" id="shopClose">✕</button></div>
-        <div class="glass-panel" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <span>Available Balance</span><b style="font-size:20px;color:var(--s);">${balance} XP</b>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          ${SHOP_ITEMS.map((item) => {
-            const owned = data.shop.unlocked.includes(item.id);
-            const equipped = (item.kind === "frame" && data.shop.equippedFrame === item.id) || (item.kind === "title" && data.shop.equippedTitle === item.id) || (item.kind === "sound" && data.shop.equippedSound === item.id);
-            return `<div class="quest-row ${equipped ? "done" : ""}" style="margin-top:0;">
-              <span><b>${esc(item.label)}</b></span>
-              ${owned
-                ? `<button class="btn-soft" style="padding:5px 11px;font-size:12px;" data-eq="${esc(item.id)}">${equipped ? "✅ Equipped" : "Equip"}</button>`
-                : `<button class="btn-primary-sm" style="padding:5px 12px;font-size:12px;" data-buy="${esc(item.id)}">Buy (${item.cost} XP)</button>`}
-            </div>`;
-          }).join("")}
-        </div>
-      `);
-      document.getElementById("shopClose").onclick = closeModal;
-      document.querySelectorAll("[data-buy]").forEach((b) => {
-        b.onclick = () => {
-          const item = SHOP_ITEMS.find((x) => x.id === b.dataset.buy);
-          if (!item || balance < item.cost) return toast("Not enough XP yet — finish a sprint or task!");
-          data.shop.spentXp += item.cost;
-          data.shop.unlocked.push(item.id);
-          if (item.kind === "frame") data.shop.equippedFrame = item.id;
-          if (item.kind === "title") data.shop.equippedTitle = item.id;
-          if (item.kind === "sound") data.shop.equippedSound = item.id;
-          persist(); fireConfetti(); playBellChime(); renderChrome(); drawShop();
-        };
+  // ---------------- File Extraction, PDF/DOCX & OCR (Preserved) ----------------
+  const _extCache = {};
+  function loadExtScript(src) {
+    if (_extCache[src]) return _extCache[src];
+    _extCache[src] = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src; s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error("Failed to load library: " + src));
+      document.head.appendChild(s);
+    });
+    return _extCache[src];
+  }
+
+  function cleanExtractedText(raw) {
+    return String(raw || "")
+      .replace(/\r/g, "")
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .split("\n")
+      .map((l) => l.replace(/[ \t]{2,}/g, " ").trim())
+      .join("\n")
+      .trim();
+  }
+
+  async function tryAiCall(payload) {
+    const activeProv = state.aiProvider !== "offline" && state.apiKeys[state.aiProvider] ? state.aiProvider : null;
+    const prov = activeProv || (state.apiKeys.gemini ? "gemini" : state.apiKeys.groq ? "groq" : state.apiKeys.claude ? "claude" : null);
+    if (!prov || !state.apiKeys[prov]) return null;
+    try {
+      const r = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: prov, apiKey: state.apiKeys[prov], ...payload }),
       });
-      document.querySelectorAll("[data-eq]").forEach((b) => {
-        b.onclick = () => {
-          const item = SHOP_ITEMS.find((x) => x.id === b.dataset.eq);
-          if (!item) return;
-          if (item.kind === "frame") data.shop.equippedFrame = data.shop.equippedFrame === item.id ? "" : item.id;
-          if (item.kind === "title") data.shop.equippedTitle = data.shop.equippedTitle === item.id ? "" : item.id;
-          if (item.kind === "sound") data.shop.equippedSound = item.id;
-          persist(); renderChrome(); drawShop();
-        };
+      const out = await r.json();
+      return r.ok && out.text ? out.text : null;
+    } catch { return null; }
+  }
+
+  async function polishWithAiIfAvailable(rawText, setStatus) {
+    const cleaned = cleanExtractedText(rawText);
+    if (!cleaned || cleaned.length < 40) return cleaned;
+    const sys = "Clean up raw extracted study notes into crisp, well-punctuated StudyBuddy sentences. Format definitions as 'Term: concise definition.' on separate lines. Fix spacing errors and preserve every fact.";
+    const polished = await tryAiCall({ prompt: cleaned.slice(0, 14000), notes: "", systemOverride: sys });
+    if (polished) {
+      if (setStatus) setStatus("AI structured notes ready");
+      return cleanExtractedText(polished);
+    }
+    return cleaned;
+  }
+
+  function compressDataUrl(dataUrl, maxDim = 1800) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const sc = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const cvs = document.createElement("canvas");
+        cvs.width = Math.round(img.width * sc); cvs.height = Math.round(img.height * sc);
+        cvs.getContext("2d").drawImage(img, 0, 0, cvs.width, cvs.height);
+        resolve(cvs.toDataURL("image/jpeg", 0.86));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  async function ocrOffline(source, setStatus) {
+    if (setStatus) setStatus("Loading local OCR engine...");
+    await loadExtScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
+    const res = await window.Tesseract.recognize(source, "eng", {
+      logger: (m) => { if (m.status === "recognizing text" && setStatus) setStatus(`Scanning image text (${Math.round((m.progress || 0) * 100)}%)...`); },
+    });
+    return cleanExtractedText(res?.data?.text || "");
+  }
+
+  async function readImageSmart(fileOrDataUrl, setStatus) {
+    const rawUrl = typeof fileOrDataUrl === "string"
+      ? fileOrDataUrl
+      : await new Promise((res) => { const rd = new FileReader(); rd.onload = () => res(rd.result); rd.readAsDataURL(fileOrDataUrl); });
+    const compressed = await compressDataUrl(rawUrl, 1600);
+    const b64 = compressed.split(",")[1];
+    if (setStatus) setStatus("Reading image with Vision AI...");
+    const aiText = await tryAiCall({ imageBase64: b64, imageMime: "image/jpeg" });
+    if (aiText) return cleanExtractedText(aiText);
+    return await ocrOffline(compressed, setStatus);
+  }
+
+  async function extractPdfSmart(file, setStatus) {
+    if (setStatus) setStatus("Loading PDF reader...");
+    await loadExtScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const buf = await file.arrayBuffer();
+    const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+    const total = Math.min(pdf.numPages, 35);
+    const pageTexts = [];
+    let scannedPages = 0;
+
+    for (let p = 1; p <= total; p++) {
+      if (setStatus) setStatus(`Reading PDF page ${p}/${total}...`);
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      const lines = {};
+      for (const item of tc.items || []) {
+        const y = Math.round((item.transform?.[5] || 0) / 4) * 4;
+        if (!lines[y]) lines[y] = [];
+        lines[y].push({ x: item.transform?.[4] || 0, str: item.str || "" });
+      }
+      const txt = Object.keys(lines)
+        .sort((a, b) => Number(b) - Number(a))
+        .map((y) => lines[y].sort((a, b) => a.x - b.x).map((i) => i.str).join(" ").replace(/\s+/g, " ").trim())
+        .filter(Boolean)
+        .join("\n");
+
+      if (txt.replace(/\s+/g, "").length >= 25) pageTexts.push(txt);
+      else {
+        scannedPages++;
+        if (scannedPages <= 8) {
+          if (setStatus) setStatus(`OCR scanning page ${p}/${total}...`);
+          const vp = page.getViewport({ scale: 2.0 });
+          const cvs = document.createElement("canvas");
+          cvs.width = vp.width; cvs.height = vp.height;
+          await page.render({ canvasContext: cvs.getContext("2d"), viewport: vp }).promise;
+          const imgTxt = await readImageSmart(cvs.toDataURL("image/jpeg", 0.9), setStatus);
+          if (imgTxt.trim()) pageTexts.push(imgTxt.trim());
+        }
+      }
+    }
+
+    let combined = pageTexts.join("\n\n");
+    if (!combined.trim() && file.size <= 3.5 * 1024 * 1024) {
+      if (setStatus) setStatus("Extracting scanned PDF with AI...");
+      const b64 = await new Promise((res) => { const rd = new FileReader(); rd.onload = () => res(rd.result.split(",")[1]); rd.readAsDataURL(file); });
+      const aiPdf = await tryAiCall({ imageBase64: b64, imageMime: "application/pdf" });
+      if (aiPdf) combined = aiPdf;
+    }
+    return await polishWithAiIfAvailable(combined, setStatus);
+  }
+
+  async function extractAnyFile(file, setStatus) {
+    const name = file.name.toLowerCase();
+    const type = (file.type || "").toLowerCase();
+    if (type.startsWith("image/") || /\.(png|jpe?g|webp|bmp|gif|tiff?)$/.test(name)) return cleanExtractedText(await readImageSmart(file, setStatus));
+    if (type === "application/pdf" || /\.pdf$/.test(name)) return await extractPdfSmart(file, setStatus);
+    if (/\.docx$/.test(name) || type.includes("wordprocessingml")) {
+      if (setStatus) setStatus("Reading Word document...");
+      await loadExtScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js");
+      const res = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+      return await polishWithAiIfAvailable(res.value || "", setStatus);
+    }
+    if (/\.doc$/.test(name) || type === "application/msword") {
+      if (setStatus) setStatus("Reading legacy .doc file...");
+      const raw = new TextDecoder("utf-8", { fatal: false }).decode(await file.arrayBuffer());
+      const runs = raw.match(/[A-Za-z0-9][A-Za-z0-9 ,.;:()'"\-/\n]{12,}/g) || [];
+      return await polishWithAiIfAvailable(runs.join("\n"), setStatus);
+    }
+    if (/\.rtf$/.test(name)) {
+      const rtf = await file.text();
+      return await polishWithAiIfAvailable(rtf.replace(/\\par[d]?/g, "\n").replace(/\{\*?\\[^}]+\}|\\[a-z]+\d*\s?|[{}]/g, ""), setStatus);
+    }
+    if (/\.html?$/.test(name)) {
+      const doc = new DOMParser().parseFromString(await file.text(), "text/html");
+      return cleanExtractedText(doc.body?.innerText || doc.body?.textContent || "");
+    }
+    if (setStatus) setStatus("Reading text document...");
+    return cleanExtractedText(await file.text());
+  }
+
+  // ---------------- Shell, Chrome, Modals & Search ----------------
+  function findNavMeta(pageId) {
+    for (const g of NAV_GROUPS) {
+      const item = g.items.find((x) => x.id === pageId);
+      if (item) return { section: g.label, item };
+    }
+    return { section: "Workspace", item: { id: "overview", label: "Overview", icon: "layout-dashboard" } };
+  }
+
+  function renderChrome() {
+    applyPreferences();
+    const { section, item } = findNavMeta(state.page);
+
+    // Sidebar navigation
+    const navEl = document.getElementById("sidebarNav");
+    navEl.innerHTML = NAV_GROUPS.map((g) => `
+      <div class="nav-group">
+        <div class="nav-section-label">${esc(g.label)}</div>
+        ${g.items.map((it) => {
+          let badge = "";
+          if (it.id === "vault" && data.mistake_vault.length) badge = `<span class="nav-badge">${data.mistake_vault.length}</span>`;
+          else if (it.id === "planner") {
+            const pendingCount = data.tasks.filter((t) => !t.done).length;
+            if (pendingCount) badge = `<span class="nav-badge">${pendingCount}</span>`;
+          }
+          return `<button class="nav-item ${state.page === it.id ? "active" : ""}" data-nav="${it.id}" title="${esc(it.label)}">
+            ${icon(it.icon, 16)}
+            <span class="nav-item-label">${esc(it.label)}</span>
+            ${badge}
+          </button>`;
+        }).join("")}
+      </div>
+    `).join("");
+
+    navEl.querySelectorAll("[data-nav]").forEach((btn) => {
+      btn.onclick = () => {
+        state.page = btn.dataset.nav;
+        closeMobileSidebar();
+        render();
+      };
+    });
+
+    // Sidebar Footer (User + Team Credits)
+    const xp = computeXP(data);
+    const uname = (data.user?.name || "").trim() || state.memberName;
+    const initials = uname.split(/\s+/).map((w) => w[0] || "").join("").slice(0, 2).toUpperCase() || "AS";
+    document.getElementById("sidebarFooter").innerHTML = `
+      <div class="sidebar-user-box" id="sidebarUserBtn">
+        <div class="avatar-circle">${esc(initials)}</div>
+        <div class="sidebar-footer-meta" style="min-width:0;">
+          <div style="font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(uname)}</div>
+          <div style="font-size:11px;color:var(--text-secondary);">Lvl ${xp.level} · ${xp.rank}</div>
+        </div>
+      </div>
+      <div class="credits-line sidebar-footer-meta">Lead Dev: Abhinav · Co-Devs: Mrityunjay, Agrima, Aman</div>
+    `;
+    document.getElementById("sidebarUserBtn").onclick = () => { state.page = "profile"; closeMobileSidebar(); render(); };
+
+    // Topbar icons & labels
+    document.getElementById("sidebarCollapseBtn").innerHTML = icon("panel-left", 16);
+    document.getElementById("mobileMenuBtn").innerHTML = icon("menu", 18);
+    document.getElementById("topSearchIcon").innerHTML = icon("search", 15);
+    document.getElementById("scratchBtn").innerHTML = icon("sticky", 16);
+    document.getElementById("closeScratchBtn").innerHTML = icon("x", 15);
+    document.getElementById("scratchIcon").innerHTML = icon("sticky", 15);
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.getElementById("themeToggleBtn").innerHTML = icon(isDark ? "sun" : "moon", 16);
+    document.getElementById("openCustomizeBtn").innerHTML = icon("sliders", 16);
+
+    document.getElementById("topbarBreadcrumb").innerHTML = `
+      <span class="crumb-section">${esc(section)}</span>
+      <span class="crumb-sep">/</span>
+      <span class="crumb-current">${esc(item.label)}</span>
+    `;
+    document.getElementById("openAuthBtn").innerHTML = `
+      <span class="avatar-circle" style="width:22px;height:22px;font-size:10.5px;border-radius:6px;">${esc(initials)}</span>
+      <span class="profile-chip-name">${esc(uname)}</span>
+    `;
+
+    // Mobile Bottom Nav
+    const mNav = document.getElementById("mobileBottomNav");
+    mNav.innerHTML = MOBILE_NAV_IDS.map((id) => {
+      const m = findNavMeta(id).item;
+      return `<button class="mobile-nav-btn ${state.page === id ? "active" : ""}" data-mnav="${id}">
+        ${icon(m.icon, 17)}
+        <span>${esc(m.label)}</span>
+      </button>`;
+    }).join("");
+    mNav.querySelectorAll("[data-mnav]").forEach((b) => {
+      b.onclick = () => { state.page = b.dataset.mnav; render(); };
+    });
+  }
+
+  function closeMobileSidebar() {
+    state.mobileSidebarOpen = false;
+    document.getElementById("sidebar")?.classList.remove("mobile-open");
+    document.getElementById("sidebarBackdrop")?.classList.add("hidden");
+  }
+
+  function openModal(html) {
+    document.getElementById("modalCard").innerHTML = html;
+    document.getElementById("modalBackdrop").classList.remove("hidden");
+  }
+
+  function closeModal() {
+    document.getElementById("modalBackdrop").classList.add("hidden");
+  }
+
+  function getSearchableCommands() {
+    const cmds = [];
+    for (const g of NAV_GROUPS) {
+      for (const it of g.items) {
+        cmds.push({ label: `Go to ${it.label}`, meta: g.label, run: () => { state.page = it.id; render(); } });
+      }
+    }
+    cmds.push({ label: "Start 25m Focus Session", meta: "Action", run: () => { startTimer(allSubjects()[0], 25); state.page = "focus"; render(); } });
+    cmds.push({ label: "New Task", meta: "Action", run: openQuickTaskModal });
+    cmds.push({ label: "Add Exam Countdown", meta: "Action", run: openExamModal });
+    cmds.push({ label: "Toggle Light / Dark Theme", meta: "Appearance", run: () => { data.prefs.colorMode = data.prefs.colorMode === "dark" ? "light" : "dark"; data.prefs.autoTheme = false; persist(); renderChrome(); } });
+    for (const nb of Object.keys(data.notebooks)) {
+      cmds.push({ label: `Open Notebook: ${nb}`, meta: "My Notes", run: () => { state.activeNotebook = nb; state.notesText = data.notebooks[nb]; state.page = "notes"; render(); } });
+    }
+    for (const t of data.tasks.filter((x) => !x.done)) {
+      cmds.push({ label: `Task: ${t.title} (${t.subject})`, meta: `Due ${t.due}`, run: () => { state.page = "planner"; render(); } });
+    }
+    return cmds;
+  }
+
+  function openCommandPalette() {
+    const cmds = getSearchableCommands();
+    openModal(`
+      <div class="modal-head">
+        <div class="card-title">Command Palette</div>
+        <button class="icon-btn" id="cmdClose">${icon("x", 16)}</button>
+      </div>
+      <input id="cmdInp" class="input" placeholder="Type a view, notebook, task, or command..." autofocus />
+      <div id="cmdList" style="margin-top:10px;max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;"></div>
+    `);
+    const inp = document.getElementById("cmdInp"), listEl = document.getElementById("cmdList");
+    const draw = (q = "") => {
+      const ql = q.trim().toLowerCase();
+      const hits = cmds.filter((c) => !ql || c.label.toLowerCase().includes(ql) || c.meta.toLowerCase().includes(ql)).slice(0, 14);
+      listEl.innerHTML = hits.map((c, i) => `
+        <button class="search-item" data-cidx="${i}">
+          <span>${esc(c.label)}</span>
+          <span class="badge">${esc(c.meta)}</span>
+        </button>
+      `).join("") || `<div class="muted-text" style="padding:12px;">No matching commands found.</div>`;
+      listEl.querySelectorAll("[data-cidx]").forEach((btn) => {
+        btn.onclick = () => { const chosen = hits[Number(btn.dataset.cidx)]; closeModal(); chosen.run(); };
       });
     };
-    drawShop();
+    draw();
+    inp.oninput = (e) => draw(e.target.value);
+    inp.onkeydown = (e) => { if (e.key === "Enter") { listEl.querySelector("[data-cidx]")?.click(); } };
+    document.getElementById("cmdClose").onclick = closeModal;
+    setTimeout(() => inp.focus(), 20);
   }
 
-  // ---------------- Fullscreen Zen Focus Mode ----------------
+  function initTopSearch() {
+    const inp = document.getElementById("topSearchInput"), dd = document.getElementById("topSearchDropdown");
+    const runSearch = (q) => {
+      const cmds = getSearchableCommands();
+      const ql = q.trim().toLowerCase();
+      const hits = cmds.filter((c) => !ql || c.label.toLowerCase().includes(ql) || c.meta.toLowerCase().includes(ql)).slice(0, 8);
+      dd.innerHTML = hits.map((c, i) => `
+        <button class="search-item" data-sidx="${i}">
+          <span>${esc(c.label)}</span>
+          <span class="badge">${esc(c.meta)}</span>
+        </button>
+      `).join("") || `<div class="muted-text" style="padding:8px 10px;">No matches</div>`;
+      dd.classList.remove("hidden");
+      dd.querySelectorAll("[data-sidx]").forEach((btn) => {
+        btn.onclick = () => { const chosen = hits[Number(btn.dataset.sidx)]; dd.classList.add("hidden"); inp.value = ""; chosen.run(); };
+      });
+    };
+    inp.onfocus = () => runSearch(inp.value);
+    inp.oninput = () => runSearch(inp.value);
+    document.addEventListener("click", (e) => { if (!e.target.closest("#topSearchWrap")) dd.classList.add("hidden"); });
+  }
+
+  function openQuickTaskModal(existing = null) {
+    openModal(`
+      <div class="modal-head">
+        <div class="card-title">${existing ? "Edit Task" : "New Study Task"}</div>
+        <button class="icon-btn" id="qtClose">${icon("x", 16)}</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div><label class="field-label">Subject</label><input id="qtSubj" class="input" value="${esc(existing?.subject || "")}" placeholder="e.g. Operating Systems"/></div>
+        <div><label class="field-label">Task Title</label><input id="qtTitle" class="input" value="${esc(existing?.title || "")}" placeholder="e.g. Complete Virtual Memory worksheet"/></div>
+        <div class="grid-2">
+          <div><label class="field-label">Due Date</label><input id="qtDue" type="date" class="input" value="${esc(existing?.due || todayISO(2))}"/></div>
+          <div><label class="field-label">Estimated Hours</label><input id="qtHours" type="number" step="0.5" min="0.5" class="input" value="${existing?.hours || 2}"/></div>
+        </div>
+        <div>
+          <label class="field-label">Difficulty (1–5): <span id="qtDiffLbl">${existing?.difficulty || 3}</span></label>
+          <input id="qtDiff" type="range" min="1" max="5" value="${existing?.difficulty || 3}" style="width:100%;" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+          <button class="btn" id="qtCancel">Cancel</button>
+          <button class="btn btn-primary" id="qtSave">${existing ? "Save Changes" : "Add Task"}</button>
+        </div>
+      </div>
+    `);
+    document.getElementById("qtClose").onclick = closeModal;
+    document.getElementById("qtCancel").onclick = closeModal;
+    document.getElementById("qtDiff").oninput = (e) => { document.getElementById("qtDiffLbl").textContent = e.target.value; };
+    document.getElementById("qtSave").onclick = () => {
+      const title = document.getElementById("qtTitle").value.trim();
+      if (!title) return toast("Please enter a task title.");
+      const payload = {
+        id: existing?.id || ("t_" + Date.now()),
+        subject: document.getElementById("qtSubj").value.trim() || "General",
+        title,
+        due: document.getElementById("qtDue").value || todayISO(2),
+        hours: Number(document.getElementById("qtHours").value || 2),
+        difficulty: Number(document.getElementById("qtDiff").value || 3),
+        done: Boolean(existing?.done),
+      };
+      if (existing) {
+        const idx = data.tasks.findIndex((x) => x.id === existing.id);
+        if (idx >= 0) data.tasks[idx] = payload;
+      } else {
+        data.tasks.push(payload);
+      }
+      persist(); closeModal(); toast(existing ? "Task updated." : "Task added."); render();
+    };
+  }
+
+  function openExamModal() {
+    openModal(`
+      <div class="modal-head">
+        <div class="card-title">Add Exam Countdown</div>
+        <button class="icon-btn" id="exClose">${icon("x", 16)}</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div><label class="field-label">Subject</label><input id="exSubj" class="input" placeholder="e.g. DBMS"/></div>
+        <div><label class="field-label">Assessment Name</label><input id="exTitle" class="input" placeholder="e.g. Midterm Examination"/></div>
+        <div><label class="field-label">Date & Time</label><input id="exDate" type="datetime-local" class="input" value="${todayISO(7)}T09:00"/></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+          <button class="btn" id="exCancel">Cancel</button>
+          <button class="btn btn-primary" id="exSave">Add Exam</button>
+        </div>
+      </div>
+    `);
+    document.getElementById("exClose").onclick = closeModal;
+    document.getElementById("exCancel").onclick = closeModal;
+    document.getElementById("exSave").onclick = () => {
+      const title = document.getElementById("exTitle").value.trim();
+      if (!title) return toast("Please enter an exam name.");
+      data.exams.push({ id: "ex_" + Date.now(), subject: document.getElementById("exSubj").value.trim() || "Exam", title, date: document.getElementById("exDate").value || (todayISO(7) + "T09:00") });
+      persist(); closeModal(); toast("Exam added to calendar."); render();
+    };
+  }
+
+  // ---------------- Focus Timer & Zen Mode ----------------
+  function updateTimerPill() {
+    const pill = document.getElementById("globalTimerPill");
+    if (!pill) return;
+    const t = state.timer;
+    if (!t.end && !t.pausedLeft) { pill.classList.add("hidden"); return; }
+    pill.classList.remove("hidden");
+    const rem = t.end ? Math.max(0, Math.ceil((t.end - Date.now()) / 1000)) : Math.ceil(t.pausedLeft);
+    const m = String(Math.floor(rem / 60)).padStart(2, "0"), s = String(rem % 60).padStart(2, "0");
+    pill.innerHTML = `
+      <span>${esc(t.isBreak ? "Break" : t.subject)}</span>
+      <span class="mono" style="font-weight:600;">${m}:${s}</span>
+      <button class="btn btn-xs" id="pillPauseBtn">${t.end ? "Pause" : "Resume"}</button>
+      <button class="btn btn-xs" id="pillZenBtn">Fullscreen</button>
+      <button class="btn btn-xs" id="pillStopBtn">Stop</button>
+    `;
+    document.getElementById("pillPauseBtn").onclick = () => {
+      if (t.end) { t.pausedLeft = Math.max(1, (t.end - Date.now()) / 1000); t.end = null; }
+      else { t.end = Date.now() + t.pausedLeft * 1000; t.pausedLeft = null; }
+      updateTimerPill();
+      if (state.page === "focus") render();
+    };
+    document.getElementById("pillZenBtn").onclick = openZenMode;
+    document.getElementById("pillStopBtn").onclick = () => {
+      if (!t.isBreak) { data.garden.wilted = true; persist(); }
+      t.end = null; t.pausedLeft = null; updateTimerPill();
+      toast("Focus timer stopped.");
+      if (state.page === "focus" || state.page === "overview") render();
+    };
+  }
+
+  function startTimer(subject, minutes, isBreak = false) {
+    const secs = Math.max(1, Number(minutes)) * 60;
+    state.timer = { end: Date.now() + secs * 1000, pausedLeft: null, total: secs, minutes: Number(minutes), subject: isBreak ? "Break" : (subject || "General"), isBreak };
+    state.timerMsg = "";
+    data.garden.wilted = false;
+    updateTimerPill();
+  }
+
+  function completeTimer(loggedMins = null) {
+    const t = state.timer;
+    if (t.isBreak) {
+      state.timerMsg = "Break complete. Ready for the next study block.";
+      toast("Break complete.");
+    } else {
+      const mins = Math.max(1, Math.round(loggedMins ?? t.minutes));
+      data.sessions.push({ date: todayISO(0), subject: t.subject, minutes: mins });
+      data.garden.wilted = false;
+      data.garden.stage = (data.garden.stage || 0) + 1;
+      if (data.garden.stage >= 4) {
+        data.garden.stage = 0;
+        data.garden.harvested = (data.garden.harvested || 0) + 1;
+      }
+      persist();
+      state.timerMsg = `Completed ${mins}m of ${t.subject} (+${mins * 10} XP).`;
+      toast(state.timerMsg);
+      notifyUser("Focus Session Complete", state.timerMsg);
+    }
+    state.timer = { end: null, pausedLeft: null, total: 0, minutes: 0, subject: "General", isBreak: false };
+    playBellChime();
+    render();
+  }
+
   function openZenMode() {
     const ov = document.getElementById("zenOverlay");
     if (!ov) return;
-    const quotes = [
-      "Protect your attention like it's priceless.",
-      "One clean 25-minute block beats 3 hours of scrolling.",
-      "Tiny consistent reps compound into effortless wins.",
-      "Quiet the noise. Finish one thing well.",
-    ];
     const t = state.timer;
     const rem = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : (t.pausedLeft || 1500);
     const fmt = `${String(Math.floor(rem / 60)).padStart(2, "0")}:${String(Math.floor(rem % 60)).padStart(2, "0")}`;
     ov.classList.remove("hidden");
     ov.innerHTML = `
-      <div class="welcome-pill">🧘 ZEN FOCUS MODE</div>
-      <div class="zen-ring-time" id="zenClock">${fmt}</div>
-      <div style="font-size:14px;color:var(--s);font-weight:700;">${t.end || t.pausedLeft ? esc(t.subject) : "Ready for deep focus"}</div>
-      <div class="eq-bars ${isMixerActive() ? "playing" : ""}">${Array(5).fill('<div class="eq-bar"></div>').join("")}</div>
-      <p class="zen-quote">"${quotes[Math.floor(Math.random() * quotes.length)]}"</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
-        ${!(t.end || t.pausedLeft) ? `<button class="btn-primary" id="zenStart25">⚡ Start 25m Sprint</button>` : `<button class="btn-primary" id="zenPauseBtn">${t.end ? "⏸ Pause" : "▶ Resume"}</button>`}
-        <button class="btn-soft" id="zenRainBtn">${mixerState.vols.rain > 0 ? "🔇 Mute Rain" : "🌧️ Play Rain"}</button>
-        <button class="btn-soft" id="zenExitBtn">✕ Exit Zen</button>
+      <span class="badge badge-accent">Distraction-Free Focus</span>
+      <div class="zen-clock" id="zenClock">${fmt}</div>
+      <div class="muted-text" style="font-size:15px;">${t.end || t.pausedLeft ? esc(t.subject) : "25-minute Pomodoro ready"}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px;">
+        ${!(t.end || t.pausedLeft)
+          ? `<button class="btn btn-primary" id="zenStart25">${icon("play", 15)} Start 25m Session</button>`
+          : `<button class="btn btn-primary" id="zenPauseBtn">${icon(t.end ? "pause" : "play", 15)} ${t.end ? "Pause" : "Resume"}</button>`}
+        <button class="btn" id="zenRainBtn">${icon("volume-2", 15)} ${mixerState.vols.rain > 0 ? "Mute Rain" : "Ambient Rain"}</button>
+        <button class="btn" id="zenExitBtn">${icon("x", 15)} Exit Fullscreen</button>
       </div>
     `;
     if (document.getElementById("zenStart25")) {
@@ -1187,410 +1108,430 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     document.getElementById("zenExitBtn").onclick = () => ov.classList.add("hidden");
   }
 
-  // ---------------- Study Wrapped + Weak-Spot Report ----------------
-  function getWrappedStats() {
-    const subjMap = {};
-    for (const s of data.sessions) subjMap[s.subject] = (subjMap[s.subject] || 0) + Number(s.minutes || 0);
-    const sorted = Object.entries(subjMap).sort((a, b) => b[1] - a[1]);
-    const totalMin = data.sessions.reduce((a, s) => a + Number(s.minutes || 0), 0);
-    return {
-      topSubject: sorted[0]?.[0] || "None yet",
-      topSubjectMins: sorted[0]?.[1] || 0,
-      weakestTopic: Object.entries(data.weak).sort((a, b) => b[1] - a[1])[0]?.[0] || "All clear!",
-      totalHours: (totalMin / 60).toFixed(1),
-      streak: computeStreak(data.sessions),
-      readiness: computeReadiness(data),
-      harvested: data.garden?.harvested || 0,
-    };
-  }
+  // Live 500ms tick for timers, Zen mode, Quizzes, Mock exams
+  setInterval(() => {
+    const t = state.timer;
+    if (t.end && Date.now() >= t.end) { completeTimer(); return; }
+    updateTimerPill();
 
-  function openWrappedModal() {
-    const w = getWrappedStats();
-    openModal(`
-      <div class="pop-head"><h3>📊 Your Study Wrapped</h3><button class="btn-icon" id="wrClose">✕</button></div>
-      <div class="hero-shell" style="min-height:auto;padding:22px;">
-        <div class="hero-badge">✨ PERSONAL STUDY REPORT</div>
-        <h2 style="margin-top:10px;">${w.totalHours} hrs Focused</h2>
-        <div class="grid-2" style="margin-top:14px;gap:10px;">
-          <div style="background:rgba(0,0,0,0.28);padding:10px;border-radius:12px;"><small>Top Subject</small><div style="font-weight:800;font-size:15px;">${esc(w.topSubject)} (${w.topSubjectMins}m)</div></div>
-          <div style="background:rgba(0,0,0,0.28);padding:10px;border-radius:12px;"><small>Best Streak</small><div style="font-weight:800;font-size:15px;">${w.streak} days 🔥</div></div>
-          <div style="background:rgba(0,0,0,0.28);padding:10px;border-radius:12px;"><small>Exam Readiness</small><div style="font-weight:800;font-size:15px;">${w.readiness}% 🛡️</div></div>
-          <div style="background:rgba(0,0,0,0.28);padding:10px;border-radius:12px;"><small>Plants Grown</small><div style="font-weight:800;font-size:15px;">${w.harvested} 🌸</div></div>
-        </div>
-      </div>
-      <button class="btn-primary" id="dlWrappedBtn" style="width:100%;margin-top:12px;">📥 Download Shareable Card (PNG)</button>
-    `);
-    document.getElementById("wrClose").onclick = closeModal;
-    document.getElementById("dlWrappedBtn").onclick = () => {
-      const cvs = document.createElement("canvas"); cvs.width = 900; cvs.height = 520;
-      const ctx = cvs.getContext("2d"), th = THEMES[data.theme] || THEMES["Midnight Bento"];
-      const gr = ctx.createLinearGradient(0, 0, 900, 520); gr.addColorStop(0, th.p); gr.addColorStop(1, "#070a14");
-      ctx.fillStyle = gr; ctx.fillRect(0, 0, 900, 520);
-      ctx.fillStyle = "#fff"; ctx.font = "bold 44px sans-serif"; ctx.fillText(`${APP_NAME} · Study Wrapped`, 50, 86);
-      ctx.fillStyle = th.s; ctx.font = "bold 62px sans-serif"; ctx.fillText(`${w.totalHours} Hours Studied`, 50, 185);
-      ctx.fillStyle = "#e2e8f0"; ctx.font = "28px sans-serif";
-      ctx.fillText(`Top Subject: ${w.topSubject} (${w.topSubjectMins} min)`, 50, 270);
-      ctx.fillText(`Streak: ${w.streak} days   ·   Readiness: ${w.readiness}%`, 50, 330);
-      ctx.fillText(`Harvested Focus Plants: ${w.harvested}`, 50, 390);
-      const a = document.createElement("a"); a.href = cvs.toDataURL("image/png"); a.download = "study_wrapped.png"; a.click();
-      toast("📥 Downloaded Study Wrapped PNG!");
-    };
-  }
-
-  function computeGpa() {
-    if (!data.courses.length) return "0.00";
-    const scale10 = data.gpaScale === 10;
-    const pts10 = { "O": 10, "A+": 9.5, "A": 9, "B+": 8, "B": 7, "C": 6, "D": 5, "F": 0 };
-    const pts4 = { "O": 4.0, "A+": 4.0, "A": 3.7, "B+": 3.3, "B": 3.0, "C": 2.3, "D": 1.5, "F": 0 };
-    let totC = 0, totP = 0;
-    for (const c of data.courses) {
-      const cr = Number(c.credits || 3);
-      totC += cr;
-      totP += cr * ((scale10 ? pts10 : pts4)[c.grade] ?? (scale10 ? 8 : 3.0));
+    const rem = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : (t.pausedLeft || 0);
+    const zenClock = document.getElementById("zenClock");
+    if (zenClock && (t.end || t.pausedLeft)) {
+      zenClock.textContent = `${String(Math.floor(rem / 60)).padStart(2, "0")}:${String(Math.floor(rem % 60)).padStart(2, "0")}`;
     }
-    return totC ? (totP / totC).toFixed(2) : "0.00";
-  }
+    if (state.page === "focus" && (t.end || t.pausedLeft)) {
+      const ringTime = document.getElementById("ringTime"), ringOuter = document.getElementById("ringOuter");
+      if (ringTime && ringOuter) {
+        const pct = Math.min(100, Math.max(0, (1 - rem / Math.max(1, t.total)) * 100));
+        ringTime.textContent = `${String(Math.floor(rem / 60)).padStart(2, "0")}:${String(Math.floor(rem % 60)).padStart(2, "0")}`;
+        ringOuter.style.background = `conic-gradient(var(--accent) ${pct}%, var(--muted-bg) 0)`;
+      }
+    }
+    if (state.quizDeadline && !state.quizDone && Date.now() >= state.quizDeadline) {
+      gradeActiveQuiz(); toast("Quiz time expired — automatically graded.");
+    } else if (state.quizDeadline && !state.quizDone) {
+      const qEl = document.getElementById("quizTimerBox");
+      if (qEl) { const l = Math.max(0, Math.ceil((state.quizDeadline - Date.now()) / 1000)); qEl.textContent = `${String(Math.floor(l / 60)).padStart(2, "0")}:${String(l % 60).padStart(2, "0")}`; }
+    }
+    if (state.mockDeadline && !state.mockDone && Date.now() >= state.mockDeadline) {
+      gradeMockExam(); toast("Mock exam time expired — automatically graded.");
+    } else if (state.mockDeadline && !state.mockDone) {
+      const mEl = document.getElementById("mockTimerBox");
+      if (mEl) { const l = Math.max(0, Math.ceil((state.mockDeadline - Date.now()) / 1000)); mEl.textContent = `${String(Math.floor(l / 60)).padStart(2, "0")}:${String(l % 60).padStart(2, "0")}`; }
+    }
+  }, 500);
 
-  function openExamModal() {
-    openModal(`
-      <div class="pop-head"><h3>⏳ Add Exam Countdown</h3><button class="btn-icon" id="exClose">✕</button></div>
-      <div style="display:flex;flex-direction:column;gap:10px;">
-        <input id="exSubj" class="input-dark" placeholder="Subject (e.g. DBMS)"/>
-        <input id="exTitle" class="input-dark" placeholder="Exam name (e.g. Midsem / Final)"/>
-        <input id="exDate" type="datetime-local" class="input-dark" value="${todayISO(7)}T09:00"/>
-        <button class="btn-primary" id="exAddBtn">⏳ Add Countdown</button>
-      </div>
-    `);
-    document.getElementById("exClose").onclick = closeModal;
-    document.getElementById("exAddBtn").onclick = () => {
-      const title = document.getElementById("exTitle").value.trim(), subj = document.getElementById("exSubj").value.trim() || "Exam";
-      if (!title) return toast("Enter exam name.");
-      data.exams.push({ id: "ex_" + Date.now(), subject: subj, title, date: document.getElementById("exDate").value || (todayISO(7) + "T09:00") });
-      persist(); closeModal(); toast("⏳ Countdown added!"); render();
-    };
-  }
+  // ---------------- Concept Map Canvas ----------------
+  function drawConceptMapCanvas(terms) {
+    const cvs = document.getElementById("conceptCanvas");
+    if (!cvs) return;
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const accent = isDark ? "#6E9D7F" : "#527B61";
+    const nodeBg = isDark ? "#222624" : "#FFFFFF";
+    const borderCol = isDark ? "#3A413D" : "#D5D8D0";
+    const ink = isDark ? "#ECEEEB" : "#202321";
 
-  // ---------------- Page 1: Bento Dashboard ----------------
-  function drawHeroCanvas() {
-    const cvs = document.getElementById("heroCanvas");
-    if (!cvs || !data.prefs.fx) return;
     const ctx = cvs.getContext("2d"), dpr = window.devicePixelRatio || 1;
-    cvs.width = cvs.offsetWidth * dpr; cvs.height = cvs.offsetHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const th = THEMES[data.theme] || THEMES["Midnight Bento"], mouse = { x: -999, y: -999 };
-    cvs.onmousemove = (e) => { const r = cvs.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; };
-    cvs.onmouseleave = () => { mouse.x = -999; mouse.y = -999; };
-    const stars = Array.from({ length: 34 }, () => ({ x: Math.random() * cvs.offsetWidth, y: Math.random() * 210, r: 0.9 + Math.random() * 1.8, vx: -0.1 + Math.random() * 0.2, vy: -0.12 - Math.random() * 0.16, phase: Math.random() * 6.28 }));
-    const books = Array.from({ length: 9 }, (_, i) => ({ x: Math.random() * cvs.offsetWidth, y: 26 + Math.random() * 150, vx: (0.2 + Math.random() * 0.3) * (i % 2 === 0 ? 1 : -1), vy: (Math.random() - 0.5) * 0.18, size: 15 + Math.random() * 10, angle: (Math.random() - 0.5) * 0.4, spin: (Math.random() - 0.5) * 0.005, flap: Math.random() * 6.28, color: [th.p, th.s, th.a, "#f472b6"][i % 4], open: i % 3 !== 0 }));
-    let last = performance.now();
-    function tick(now) {
-      if (!document.body.contains(cvs)) return;
-      const step = Math.min(0.05, (now - last) / 1000) * 60; last = now;
-      const cw = cvs.offsetWidth, ch = cvs.offsetHeight; ctx.clearRect(0, 0, cw, ch);
-      for (const s of stars) {
-        s.x += s.vx * step; s.y += s.vy * step; s.phase += 0.03 * step;
-        if (s.y < -10) { s.y = ch + 10; s.x = Math.random() * cw; }
-        if (s.x < -10) s.x = cw + 10; if (s.x > cw + 10) s.x = -10;
-        ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.4 * Math.sin(s.phase)})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.28); ctx.fill();
+    const W = cvs.offsetWidth || 640, H = 300;
+    cvs.width = W * dpr; cvs.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const nodes = [{ label: state.activeNotebook === "(Scratchpad)" ? "Notes Core" : state.activeNotebook, x: W / 2, y: H / 2, r: 24, core: true }];
+    terms.slice(0, 10).forEach((t, i) => {
+      const a = (i / Math.max(1, Math.min(10, terms.length))) * Math.PI * 2;
+      nodes.push({ label: t, x: W / 2 + Math.cos(a) * (92 + (i % 2) * 32), y: H / 2 + Math.sin(a) * (76 + (i % 2) * 28), r: 14, core: false });
+    });
+
+    const paint = () => {
+      ctx.clearRect(0, 0, W, H);
+      for (let i = 1; i < nodes.length; i++) {
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(nodes[0].x, nodes[0].y);
+        ctx.lineTo(nodes[i].x, nodes[i].y);
+        ctx.stroke();
       }
-      for (const b of books) {
-        const dx = b.x - mouse.x, dy = b.y - mouse.y, dist = Math.hypot(dx, dy);
-        if (dist < 100 && dist > 1) { b.x += (dx / dist) * 1.3 * step; b.y += (dy / dist) * 1.3 * step; }
-        b.x += b.vx * step; b.y += (b.vy + Math.sin(b.flap * 0.5) * 0.12) * step; b.angle += b.spin * step; b.flap += 0.04 * step;
-        if (b.x > cw + 40) b.x = -40; if (b.x < -40) b.x = cw + 40;
-        if (b.y > ch - 20) { b.y = ch - 20; b.vy = -Math.abs(b.vy); } if (b.y < 20) { b.y = 20; b.vy = Math.abs(b.vy); }
-        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.angle);
-        const s = b.size; ctx.fillStyle = b.color + "cc";
-        if (b.open) {
-          const w = Math.sin(b.flap) * 3.5;
-          ctx.beginPath(); ctx.moveTo(0, 4); ctx.quadraticCurveTo(-s * 0.6, -s * 0.35 + w, -s, -s * 0.15 + w); ctx.lineTo(-s * 0.85, s * 0.45); ctx.quadraticCurveTo(-s * 0.45, s * 0.3, 0, s * 0.5); ctx.quadraticCurveTo(s * 0.45, s * 0.3, s * 0.85, s * 0.45); ctx.lineTo(s, -s * 0.15 - w); ctx.quadraticCurveTo(s * 0.6, -s * 0.35 - w, 0, 4); ctx.fill();
-          ctx.fillStyle = "rgba(255,255,255,0.88)"; ctx.beginPath(); ctx.moveTo(0, 3); ctx.quadraticCurveTo(-s * 0.5, -s * 0.25 + w, -s * 0.8, -s * 0.1 + w); ctx.lineTo(-s * 0.7, s * 0.34); ctx.quadraticCurveTo(-s * 0.35, s * 0.22, 0, s * 0.38); ctx.quadraticCurveTo(s * 0.35, s * 0.22, s * 0.7, s * 0.34); ctx.lineTo(s * 0.8, -s * 0.1 - w); ctx.quadraticCurveTo(s * 0.5, -s * 0.25 - w, 0, 3); ctx.fill();
-        } else { ctx.beginPath(); ctx.roundRect(-s * 0.5, -s * 0.65, s, s * 1.3, 4); ctx.fill(); }
-        ctx.restore();
+      for (const n of nodes) {
+        ctx.fillStyle = n.core ? accent : nodeBg;
+        ctx.strokeStyle = n.core ? accent : borderCol;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = ink;
+        ctx.font = "500 11.5px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(n.label.slice(0, 18), n.x, n.y + n.r + 14);
       }
-      requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
+    };
+
+    let drag = null;
+    cvs.onmousedown = (e) => {
+      const r = cvs.getBoundingClientRect();
+      drag = nodes.find((n) => Math.hypot(n.x - (e.clientX - r.left), n.y - (e.clientY - r.top)) < n.r + 12) || null;
+    };
+    cvs.onmousemove = (e) => {
+      if (!drag) return;
+      const r = cvs.getBoundingClientRect();
+      drag.x = Math.max(36, Math.min(W - 36, e.clientX - r.left));
+      drag.y = Math.max(28, Math.min(H - 30, e.clientY - r.top));
+      paint();
+    };
+    window.addEventListener("mouseup", () => { drag = null; });
+    paint();
   }
 
-  function renderDashboard(root) {
-    const today = todayISO(0);
-    const totalMin = data.sessions.reduce((a, s) => a + Number(s.minutes || 0), 0);
-    const todayMin = data.sessions.filter((s) => s.date === today).reduce((a, s) => a + Number(s.minutes || 0), 0);
-    const done = data.tasks.filter((t) => t.done).length;
-    const pending = data.tasks.filter((t) => !t.done);
-    const overdue = pending.filter((t) => t.due < today);
-    const totQ = data.quizzes.reduce((a, q) => a + Number(q.total || 0), 0);
-    const quizPct = totQ ? Math.round((100 * data.quizzes.reduce((a, q) => a + Number(q.score || 0), 0)) / totQ) : null;
+  // ---------------- Page 1: Overview Dashboard ----------------
+  function renderOverview(root) {
+    const uname = (data.user?.name || "").trim();
+    const hr = new Date().getHours();
+    const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
+    const dateStr = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+
+    const todayMins = data.sessions.filter((s) => s.date === todayISO(0)).reduce((a, s) => a + Number(s.minutes || 0), 0);
+    const goalMins = Math.max(15, Number(data.daily_goal || 120));
+    const goalPct = Math.min(100, Math.round((todayMins / goalMins) * 100));
+    const totalHours = (data.sessions.reduce((a, s) => a + Number(s.minutes || 0), 0) / 60).toFixed(1);
     const streak = computeStreak(data.sessions);
-    const xp = computeXP(data);
     const readiness = computeReadiness(data);
 
-    const hr = new Date().getHours();
-    const who = esc(data.user?.name || "Bestie");
-    const greeting = hr < 12 ? `Rise & shine, ${who} ☀️` : hr < 17 ? `Let's cook today, ${who} 🔥` : hr < 22 ? `Evening flow, ${who} ✨` : `Night-owl energy, ${who} 🦉`;
-    const topTask = pending.length ? [...pending].sort((a, b) => priorityScore(b) - priorityScore(a))[0] : null;
-    const daily14 = minutesPerDay(data.sessions, 14);
-    const max14 = Math.max(15, ...daily14.map((d) => d.minutes));
+    const pendingTasks = data.tasks.filter((t) => !t.done).sort((a, b) => priorityScore(b) - priorityScore(a));
+    const weekDays = minutesPerDay(data.sessions, 7);
+    const maxW = Math.max(30, ...weekDays.map((d) => d.minutes));
+    const notebooks = Object.keys(data.notebooks);
+    const recentSessions = [...data.sessions].slice(-4).reverse();
 
-    const dayMap = {};
-    for (const s of data.sessions) dayMap[s.date] = (dayMap[s.date] || 0) + Number(s.minutes || 0);
-    const start = new Date(); start.setDate(start.getDate() - 83);
-    while (start.getDay() !== 1) start.setDate(start.getDate() - 1);
-    let hmCols = "";
-    for (let c = 0; c < 12; c++) {
-      let cells = "";
-      for (let r = 0; r < 7; r++) {
-        const iso = start.toISOString().slice(0, 10), mins = dayMap[iso] || 0;
-        const bg = iso > today ? "var(--surface-soft)" : mins === 0 ? "var(--surface-soft)" : mins < 30 ? "color-mix(in srgb, var(--p) 35%, transparent)" : mins < 60 ? "color-mix(in srgb, var(--p) 65%, transparent)" : mins < 120 ? "var(--p)" : "var(--s)";
-        cells += `<div class="hm-cell" style="background:${bg};opacity:${iso > today ? 0.35 : 1}" title="${iso}: ${mins} min"></div>`;
-        start.setDate(start.getDate() + 1);
-      }
-      hmCols += `<div class="hm-col">${cells}</div>`;
-    }
-
-    const trophies = [
-      ["🔥", "First Spark", "Log first session", totalMin >= 1],
-      ["⏱️", "Hour Club", "60+ total minutes", totalMin >= 60],
-      ["⚡", "Streak Master", "3-day study streak", streak >= 3],
-      ["✅", "Task Crusher", "Complete 3+ tasks", done >= 3],
-      ["🧠", "Quiz Whiz", "Score 80%+ on a quiz", data.quizzes.some((q) => (100 * q.score) / q.total >= 80)],
-      ["📚", "Archivist", "Save a notebook", Object.keys(data.notebooks).length >= 1],
-    ];
-
-    const wOn = data.prefs.widgets || {};
-    const availXp = Math.max(0, xp.total - (data.shop?.spentXp || 0));
-    const wr = getWrappedStats();
-    const gardenIcons = ["🌱 Seed", "🌿 Sprout", "🪴 Fern", "🌳 Young Tree", "🌸 Blossom"];
-    const gIdx = Math.min(4, data.garden?.stage || 0);
-
-    const habitStreak = (h) => {
-      let c = 0, off = h.history?.[today] ? 0 : -1;
-      while (h.history?.[todayISO(off)]) { c++; off--; }
-      return c;
-    };
-
-    const fmtExamDiff = (isoStr) => {
-      const diff = new Date(isoStr) - Date.now();
-      if (isNaN(diff)) return "Date TBD";
-      if (diff <= 0) return "Today / Passed";
-      const d = Math.floor(diff / 86400000), h = Math.floor((diff % 86400000) / 3600000), m = Math.floor((diff % 3600000) / 60000);
-      return `${d}d ${h}h ${m}m left`;
-    };
-
-    const sortedExams = [...data.exams].sort((a, b) => new Date(a.date) - new Date(b.date));
-    const dashTabs = [
-      ...(wOn.heatmap !== false ? [["heatmap", "📅 Consistency"]] : []),
-      ["trophies", `🏆 Achievements (${trophies.filter((t) => t[3]).length}/${trophies.length})`],
-      ...(wOn.wrapped !== false ? [["wrapped", "📊 Study Wrapped"]] : []),
-    ];
-    if (!dashTabs.some(([k]) => k === state.dashTab) && dashTabs[0]) state.dashTab = dashTabs[0][0];
-
-    let tabBodyHtml = "";
-    if (state.dashTab === "heatmap") {
-      tabBodyHtml = `<div id="heatmapTarget"><div class="hm-grid">${hmCols}</div></div>`;
-    } else if (state.dashTab === "trophies") {
-      tabBodyHtml = `<div class="badge-grid" id="trophyTarget">${trophies.map(([ico, name, desc, ok]) => `<div class="trophy ${ok ? "unlocked" : "locked"}"><div>${ico} <b>${name}</b></div><div style="font-size:11.5px;color:var(--muted);margin-top:3px;">${desc}</div></div>`).join("")}</div>`;
-    } else {
-      tabBodyHtml = `
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
-          <div style="display:flex;gap:24px;flex-wrap:wrap;">
-            <div><small style="color:var(--muted);display:block;">TOTAL FOCUS</small><b style="font-size:20px;">${wr.totalHours} hrs</b></div>
-            <div><small style="color:var(--muted);display:block;">TOP SUBJECT</small><b style="font-size:20px;color:var(--s);">${esc(wr.topSubject)}</b></div>
-            <div><small style="color:var(--muted);display:block;">WEAK SPOT</small><b style="font-size:20px;">${esc(wr.weakestTopic)}</b></div>
-            <div><small style="color:var(--muted);display:block;">HARVESTED</small><b style="font-size:20px;">${wr.harvested} 🌸</b></div>
-          </div>
-          <button class="btn-primary-sm" id="wrappedOpenBtn">📥 Shareable Card</button>
-        </div>`;
-    }
+    const sortedExams = [...data.exams]
+      .map((ex) => ({ ...ex, diffDays: Math.ceil((new Date(ex.date) - Date.now()) / 86400000) }))
+      .filter((ex) => ex.diffDays >= -1)
+      .sort((a, b) => new Date(a.date) - new Date(b.date))
+      .slice(0, 3);
 
     root.innerHTML = `
-      <div class="bento-hero">
-        <div class="hero-shell" id="heroTarget">
-          <canvas id="heroCanvas" class="hero-canvas"></canvas>
-          <div class="hero-hud">
-            <div>
-              <div class="hero-badge"><span class="live-dot"></span> ${new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · LVL ${xp.level} ${xp.rank.toUpperCase()}</div>
-              <h2>${greeting}</h2>
-              <p>${todayMin}m studied today · ${pending.length} task${pending.length === 1 ? "" : "s"} remaining · ${streak}-day streak</p>
-            </div>
-            <div style="display:flex;gap:10px;pointer-events:auto;flex-wrap:wrap;">
-              <button class="btn-primary-sm" id="qaFocus">▶ Start Focus</button>
-              <button class="btn-soft" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.2)" id="qaTask">➕ Quick Task</button>
-              <button class="btn-soft" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.2)" id="qaZen">🧘 Zen Mode</button>
-            </div>
-          </div>
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">${greet}${uname ? `, ${esc(uname)}` : ""}</h1>
+          <p class="page-subtitle">${esc(dateStr)}</p>
         </div>
+        <div class="page-actions">
+          <button class="btn" id="ovAddTaskBtn">${icon("plus", 15)} Add Task</button>
+          <button class="btn btn-primary" id="ovStartFocusBtn">${icon("play", 15)} Start Focus Session</button>
+        </div>
+      </div>
 
-        <div class="glass-panel" style="display:flex;flex-direction:column;justify-content:space-between;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:11.5px;color:var(--muted);font-weight:700;letter-spacing:0.04em;">READINESS</span>
-            <span class="clock-time" id="heroClock" style="font-size:15px;color:var(--s);">${new Date().toLocaleTimeString()}</span>
-          </div>
-          <div style="text-align:center;margin:6px 0;">
-            <div class="metric-val" style="font-size:44px;">${readiness}%</div>
-            <div style="font-size:12px;color:var(--muted);">Exam Readiness</div>
-          </div>
+      <!-- Daily Goal Banner -->
+      <div class="card" style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap;">
           <div>
-            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
-              <span style="color:var(--muted);">XP to Lvl ${xp.level + 1}</span><b>${xp.inLvl}/500</b>
-            </div>
-            <div class="progress-bg"><div class="progress-fill" style="width:${Math.round(xp.pct * 100)}%"></div></div>
+            <div class="card-title">Today's Study Progress</div>
+            <div class="muted-label">${todayMins} of ${goalMins} minutes completed (${goalPct}%)</div>
           </div>
+          <button class="btn btn-sm" id="ovEditGoalBtn">Adjust Daily Goal</button>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${goalPct}%"></div></div>
+      </div>
+
+      <!-- Focused Metric Strip -->
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="stat-card">
+          <div class="stat-label"><span>Today's Focus</span>${icon("clock", 15)}</div>
+          <div class="stat-value">${todayMins}m</div>
+          <div class="stat-meta">Target ${goalMins}m/day</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label"><span>Study Streak</span>${icon("flame", 15)}</div>
+          <div class="stat-value">${streak}d</div>
+          <div class="stat-meta">${streak > 0 ? "Active daily rhythm" : "Log a session today"}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label"><span>Total Study Hours</span>${icon("book-open", 15)}</div>
+          <div class="stat-value">${totalHours}h</div>
+          <div class="stat-meta">${data.sessions.length} logged sessions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label"><span>Exam Readiness</span>${icon("target", 15)}</div>
+          <div class="stat-value">${readiness}%</div>
+          <div class="stat-meta">${pendingTasks.length} pending tasks</div>
         </div>
       </div>
 
-      ${overdue.length ? `<div class="alert-banner">💀 <b>Heads up:</b> ${overdue.length} overdue task${overdue.length > 1 ? "s" : ""} waiting. Knock one out to keep your streak clean.</div>` : ""}
-
-      ${wOn.metrics !== false ? `
-      <div class="grid-4" id="metricsTarget" style="margin-bottom:18px;">
-        <div class="metric-card"><div class="metric-lbl">Today</div><div class="metric-val">${todayMin}m</div></div>
-        <div class="metric-card"><div class="metric-lbl">Streak</div><div class="metric-val">${streak}d 🔥</div></div>
-        <div class="metric-card"><div class="metric-lbl">Tasks Done</div><div class="metric-val">${done}/${data.tasks.length}</div></div>
-        <div class="metric-card" style="cursor:pointer;" id="xpShopDashBtn" title="Spend XP in Rewards Shop"><div class="metric-lbl">XP Shop 🪙</div><div class="metric-val">${availXp}</div></div>
-      </div>` : ""}
-
-      <div class="grid-2" style="margin-top:0;margin-bottom:18px;">
-        ${(wOn.quests !== false || wOn.habits !== false) ? `
-        <div class="glass-panel">
-          ${topTask ? `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <div class="layout-split">
+        <!-- Primary Left Column -->
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <section class="card">
+            <div class="card-header">
               <div>
-                <div style="font-size:11px;color:var(--s);font-weight:700;letter-spacing:0.04em;">NEXT PRIORITY</div>
-                <div style="font-size:14.5px;font-weight:700;margin-top:2px;">${esc(topTask.subject)} · ${esc(topTask.title)} <span style="color:var(--muted);font-weight:500;">(${topTask.due})</span></div>
+                <div class="card-title">Today's Tasks & Priorities</div>
+                <div class="muted-label">Ordered by deadline proximity and difficulty</div>
               </div>
-              <button class="btn-primary-sm" id="launchTopBtn">▶ 25m</button>
+              <button class="btn btn-sm" id="ovViewPlannerBtn">Open Planner</button>
             </div>
-            <hr class="quiet-divider"/>` : ""}
-
-          ${wOn.quests !== false ? `
-            <b style="font-size:13.5px;">⚔️ Daily Missions</b>
-            <div class="quest-row ${todayMin >= 25 ? "done" : ""}"><span>Study 25+ min</span><b>${todayMin >= 25 ? "✅" : `${todayMin}/25m`}</b></div>
-            <div class="quest-row ${done >= 1 ? "done" : ""}"><span>Finish 1 task</span><b>${done >= 1 ? "✅" : `${done}/1`}</b></div>
-            <div class="quest-row ${data.quizzes.some((q) => q.date === today) ? "done" : ""}"><span>Take 1 quiz</span><b>${data.quizzes.some((q) => q.date === today) ? "✅" : "0/1"}</b></div>` : ""}
-
-          ${wOn.habits !== false ? `
-            <hr class="quiet-divider"/>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <b style="font-size:13.5px;">✅ Daily Habits</b>
-              <button class="btn-icon" style="font-size:12px;" id="addHabitBtn">➕ Add</button>
+            <div>
+              ${pendingTasks.slice(0, 6).map((t) => {
+                const pm = priorityMeta(t);
+                return `<div class="list-row">
+                  <label style="display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0;flex:1;">
+                    <input type="checkbox" data-ovdone="${esc(t.id)}" />
+                    <span style="min-width:0;">
+                      <div style="font-weight:500;">${esc(t.title)}</div>
+                      <div class="muted-label">${esc(t.subject)} · Due ${esc(t.due)} · ${t.hours}h</div>
+                    </span>
+                  </label>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <span class="badge ${pm.cls}">${pm.label}</span>
+                    <button class="btn btn-xs" data-ovfoc="${esc(t.subject)}" title="Start Focus">${icon("play", 12)}</button>
+                  </div>
+                </div>`;
+              }).join("") || `<div class="muted-text" style="padding:12px 0;">All scheduled tasks are completed. Add a new task or load sample workspace data in Settings.</div>`}
             </div>
-            <div class="habit-strip">
-              ${data.habits.map((h) => {
-                const on = Boolean(h.history?.[today]);
-                const st = habitStreak(h);
-                return `<button class="habit-chip ${on ? "done" : ""}" data-hbtog="${h.id}"><span>${on ? "✓" : "○"} ${esc(h.label)}</span>${st ? `<small style="opacity:0.75">🔥${st}</small>` : ""}</button>`;
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Weekly Activity</div>
+                <div class="muted-label">Minutes focused across the last 7 days</div>
+              </div>
+              <button class="btn btn-sm" id="ovViewAnalyticsBtn">Full Analytics</button>
+            </div>
+            <div class="bar-chart">
+              ${weekDays.map((d) => {
+                const hPct = Math.round((d.minutes / maxW) * 100);
+                const lbl = new Date(d.iso + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" });
+                return `<div class="bar-col" title="${d.iso}: ${d.minutes} mins">
+                  <span class="muted-label mono" style="font-size:10.5px;">${d.minutes || ""}</span>
+                  <div class="bar-track"><div class="bar-fill" style="height:${d.minutes ? Math.max(6, hPct) : 0}%"></div></div>
+                  <span class="bar-lbl">${esc(lbl)}</span>
+                </div>`;
               }).join("")}
-            </div>` : ""}
-        </div>` : ""}
-
-        ${(wOn.quests !== false || wOn.countdown !== false || wOn.garden !== false) ? `
-        <div class="glass-panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <b style="font-size:13.5px;">🎯 Daily Goal (${todayMin}/${data.daily_goal}m)</b>
-            <input type="number" id="goalInput" min="15" max="600" step="15" value="${data.daily_goal}" class="input-dark" style="width:78px;padding:4px 8px;font-size:12.5px;"/>
-          </div>
-          <div class="progress-bg" style="margin:10px 0 12px;"><div class="progress-fill" style="width:${Math.min(100, (100 * todayMin) / data.daily_goal)}%"></div></div>
-          <div style="display:flex;align-items:flex-end;gap:4px;height:44px;">
-            ${daily14.map((d) => `<div style="flex:1;height:${Math.max(10, (100 * d.minutes) / max14)}%;background:linear-gradient(180deg,var(--s),var(--p));border-radius:3px;opacity:0.85;" title="${d.iso}: ${d.minutes}m"></div>`).join("")}
-          </div>
-
-          ${wOn.countdown !== false ? `
-            <hr class="quiet-divider"/>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <b style="font-size:13.5px;">⏳ Upcoming Exams · GPA ${computeGpa()}/${data.gpaScale}</b>
-              <div style="display:flex;gap:4px;">
-                <button class="btn-icon" style="font-size:12px;" id="openExamModalBtn">➕ Exam</button>
-                <button class="btn-icon" style="font-size:12px;" id="goGpaPlannerBtn">🎓 GPA</button>
-              </div>
             </div>
-            ${sortedExams.length ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">${sortedExams.slice(0, 2).map((ex) => `
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:7px 10px;border-radius:10px;background:var(--surface-soft);">
-                <span><b>${esc(ex.subject)}</b> · ${esc(ex.title)}</span>
-                <span><b class="mono" style="color:var(--s)">${fmtExamDiff(ex.date)}</b> <button class="btn-icon" style="padding:0 3px;font-size:11px;" data-exdel="${ex.id}">✕</button></span>
-              </div>`).join("")}</div>` : `<p style="font-size:12px;color:var(--muted);margin-top:6px;">No exams added yet.</p>`}` : ""}
-
-          ${wOn.garden !== false ? `
-            <hr class="quiet-divider"/>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-size:12.5px;">${data.garden?.wilted ? "🥀 Sprout wilted — finish a sprint!" : `<b>${gardenIcons[gIdx]}</b> · Pet <b>${esc(data.garden?.petName || "Mochi")}</b> · 🌸 ×${data.garden?.harvested || 0}`}</span>
-              <button class="btn-icon" style="font-size:12px;" id="renamePetBtn">✏️ Pet</button>
-            </div>` : ""}
-        </div>` : ""}
-      </div>
-
-      ${dashTabs.length ? `
-      <div class="glass-panel">
-        <div class="dash-tabs">
-          ${dashTabs.map(([k, lbl]) => `<button class="dash-tab ${state.dashTab === k ? "active" : ""}" data-dtab="${k}">${lbl}</button>`).join("")}
+          </section>
         </div>
-        ${tabBodyHtml}
-      </div>` : ""}
 
-      <footer class="dev-credits">
-        <span>Built by</span>
-        <span class="dev-badge">Main Lead Dev · Abhinav</span>
-        <span class="dev-badge">Co-Devs · Mrityunjay · Agrima · Aman</span>
-      </footer>
+        <!-- Contextual Right Column -->
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Upcoming Deadlines & Exams</div>
+              <button class="btn btn-xs" id="ovAddExamBtn">${icon("plus", 12)} Exam</button>
+            </div>
+            ${sortedExams.map((ex) => `
+              <div class="list-row">
+                <div>
+                  <div style="font-weight:500;">${esc(ex.title)}</div>
+                  <div class="muted-label">${esc(ex.subject)} · ${esc(ex.date.replace("T", " "))}</div>
+                </div>
+                <span class="badge ${ex.diffDays <= 3 ? "badge-danger" : "badge-accent"} mono">${ex.diffDays <= 0 ? "Today" : `${ex.diffDays}d`}</span>
+              </div>
+            `).join("") || `<div class="muted-label">No upcoming exams scheduled.</div>`}
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Habit Progress</div>
+              <button class="btn btn-xs" id="ovHabitsBtn">Manage</button>
+            </div>
+            ${data.habits.map((h) => {
+              const checked = Boolean(h.history?.[todayISO(0)]);
+              return `<label class="list-row" style="cursor:pointer;">
+                <span style="display:flex;align-items:center;gap:9px;">
+                  <input type="checkbox" data-ovhab="${esc(h.id)}" ${checked ? "checked" : ""}/>
+                  <span style="${checked ? "text-decoration:line-through;color:var(--text-secondary);" : ""}">${esc(h.label)}</span>
+                </span>
+                <span class="badge ${checked ? "badge-accent" : ""}">${checked ? "Done" : "Pending"}</span>
+              </label>`;
+            }).join("")}
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Recent Notebooks</div>
+              <button class="btn btn-xs" id="ovNotesBtn">All Notes</button>
+            </div>
+            ${notebooks.slice(0, 4).map((name) => {
+              const wc = (data.notebooks[name] || "").trim().split(/\s+/).filter(Boolean).length;
+              return `<div class="list-row">
+                <button class="btn btn-xs" style="border:0;background:transparent;padding:0;font-weight:500;" data-ovnb="${esc(name)}">${icon("file-text", 13)} ${esc(name)}</button>
+                <span class="muted-label mono">${wc} words</span>
+              </div>`;
+            }).join("") || `<div class="muted-label">No saved notebooks yet. Open My Notes to create one.</div>`}
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">Recent Study Sessions</div>
+            </div>
+            ${recentSessions.map((s) => `
+              <div class="list-row">
+                <div>
+                  <div style="font-weight:500;">${esc(s.subject)}</div>
+                  <div class="muted-label">${esc(s.date)}</div>
+                </div>
+                <span class="mono badge">${s.minutes}m</span>
+              </div>
+            `).join("") || `<div class="muted-label">No focus sessions recorded yet.</div>`}
+          </section>
+        </div>
+      </div>
     `;
 
-    drawHeroCanvas();
-    const clk = document.getElementById("heroClock");
-    if (clk) {
-      const tmr = setInterval(() => { if (!document.body.contains(clk)) return clearInterval(tmr); clk.textContent = new Date().toLocaleTimeString(); }, 1000);
-    }
-    document.getElementById("qaFocus").onclick = () => openQuickFocusModal();
-    document.getElementById("qaTask").onclick = () => openQuickTaskModal();
-    document.getElementById("qaZen").onclick = openZenMode;
-    if (topTask && document.getElementById("launchTopBtn")) document.getElementById("launchTopBtn").onclick = () => { startTimer(topTask.subject, 25); state.page = "timer"; render(); };
-    if (document.getElementById("goalInput")) document.getElementById("goalInput").onchange = (e) => { data.daily_goal = Math.max(15, Number(e.target.value || 120)); persist(); render(); };
-    if (document.getElementById("xpShopDashBtn")) document.getElementById("xpShopDashBtn").onclick = openXpShopModal;
-    if (document.getElementById("openExamModalBtn")) document.getElementById("openExamModalBtn").onclick = openExamModal;
-    if (document.getElementById("goGpaPlannerBtn")) document.getElementById("goGpaPlannerBtn").onclick = () => { state.page = "planner"; render(); };
-    if (document.getElementById("wrappedOpenBtn")) document.getElementById("wrappedOpenBtn").onclick = openWrappedModal;
-    root.querySelectorAll("[data-dtab]").forEach((b) => { b.onclick = () => { state.dashTab = b.dataset.dtab; render(); }; });
-    if (document.getElementById("renamePetBtn")) document.getElementById("renamePetBtn").onclick = () => {
-      const n = prompt("Name your desk pet:", data.garden?.petName || "Mochi");
-      if (n && n.trim()) { data.garden.petName = n.trim(); persist(); render(); }
+    document.getElementById("ovAddTaskBtn").onclick = () => openQuickTaskModal(null);
+    document.getElementById("ovStartFocusBtn").onclick = () => { state.page = "focus"; render(); };
+    document.getElementById("ovViewPlannerBtn").onclick = () => { state.page = "planner"; render(); };
+    document.getElementById("ovViewAnalyticsBtn").onclick = () => { state.page = "analytics"; render(); };
+    document.getElementById("ovAddExamBtn").onclick = openExamModal;
+    document.getElementById("ovHabitsBtn").onclick = () => { state.page = "habits"; render(); };
+    document.getElementById("ovNotesBtn").onclick = () => { state.page = "notes"; render(); };
+    document.getElementById("ovEditGoalBtn").onclick = () => {
+      openModal(`
+        <div class="modal-head"><div class="card-title">Set Daily Study Goal</div><button class="icon-btn" id="glClose">${icon("x", 16)}</button></div>
+        <label class="field-label">Daily target (minutes)</label>
+        <input id="glInput" type="number" min="15" max="720" step="15" class="input" value="${goalMins}" />
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+          <button class="btn" id="glCancel">Cancel</button>
+          <button class="btn btn-primary" id="glSave">Save Goal</button>
+        </div>
+      `);
+      document.getElementById("glClose").onclick = closeModal;
+      document.getElementById("glCancel").onclick = closeModal;
+      document.getElementById("glSave").onclick = () => {
+        data.daily_goal = Math.max(15, Number(document.getElementById("glInput").value || 120));
+        persist(); closeModal(); toast(`Daily goal updated to ${data.daily_goal}m.`); render();
+      };
     };
-    if (document.getElementById("addHabitBtn")) document.getElementById("addHabitBtn").onclick = () => {
-      const lbl = prompt("New daily habit (e.g. 📖 Read 10 pages):");
-      if (lbl && lbl.trim()) { data.habits.push({ id: "h_" + Date.now(), label: lbl.trim(), history: {} }); persist(); render(); }
-    };
-    root.querySelectorAll("[data-hbtog]").forEach((b) => {
-      b.onclick = () => {
-        const h = data.habits.find((x) => x.id === b.dataset.hbtog); if (!h) return;
-        h.history = h.history || {};
-        if (h.history[today]) delete h.history[today];
-        else { h.history[today] = true; floatXpPopup(`Habit Done! 🔥`); }
-        persist(); render();
+
+    root.querySelectorAll("[data-ovdone]").forEach((cb) => {
+      cb.onchange = () => {
+        const t = data.tasks.find((x) => x.id === cb.dataset.ovdone);
+        if (t) { t.done = cb.checked; persist(); toast(`Completed "${t.title}" (+50 XP).`); render(); }
       };
     });
-    root.querySelectorAll("[data-exdel]").forEach((b) => {
-      b.onclick = () => { data.exams = data.exams.filter((x) => x.id !== b.dataset.exdel); persist(); render(); };
+    root.querySelectorAll("[data-ovfoc]").forEach((btn) => {
+      btn.onclick = () => { startTimer(btn.dataset.ovfoc, 25); state.page = "focus"; render(); };
     });
-    root.querySelectorAll("[data-jump]").forEach((b) => {
-      b.onclick = () => {
-        const [pg, sub] = b.dataset.jump.split(":");
-        state.page = pg;
-        if (pg === "notes" && sub) state.notesTab = sub;
-        if (pg === "tutor" && sub) state.tutorMode = sub;
-        render();
+    root.querySelectorAll("[data-ovhab]").forEach((cb) => {
+      cb.onchange = () => {
+        const h = data.habits.find((x) => x.id === cb.dataset.ovhab);
+        if (h) { h.history = h.history || {}; h.history[todayISO(0)] = cb.checked; persist(); render(); }
       };
+    });
+    root.querySelectorAll("[data-ovnb]").forEach((btn) => {
+      btn.onclick = () => { state.activeNotebook = btn.dataset.ovnb; state.notesText = data.notebooks[state.activeNotebook] || ""; state.page = "notes"; render(); };
     });
   }
 
-  // ---------------- Page 2: Study Planner + Timetable + Syllabus + GPA ----------------
+  // ---------------- Page 2: Planner (Day / Week / Month + Syllabus & GPA) ----------------
   function renderPlanner(root) {
-    const pending = data.tasks.filter((t) => !t.done).sort((a, b) => priorityScore(b) - priorityScore(a));
-    const slots = ["🌅 Morning", "☀️ Afternoon", "🌙 Evening"];
-    let weekHtml = "";
-    for (let i = 0; i < 7; i++) {
-      const iso = todayISO(i), d = new Date(iso + "T00:00:00");
-      const dueHere = pending.filter((t) => t.due === iso);
-      const suggested = dueHere.length ? dueHere : (pending[i % Math.max(1, pending.length)] ? [pending[i % pending.length]] : []);
-      weekHtml += `<div class="week-day"><b style="color:${i === 0 ? "var(--s)" : "var(--text)"}">${d.toLocaleDateString(undefined, { weekday: "short", day: "numeric" })}</b>${
-        suggested.slice(0, 2).map((t, k) => `<div class="week-chip">${slots[k % 3]}<br/>${esc(t.subject)}: ${esc(t.title.slice(0, 14))}</div>`).join("") || `<div style="color:var(--muted);margin-top:8px">Light Review</div>`
-      }</div>`;
+    const subjects = allSubjects();
+    const q = state.plannerQuery.trim().toLowerCase();
+    const filtered = data.tasks
+      .filter((t) => {
+        if (state.plannerFilterStatus === "pending" && t.done) return false;
+        if (state.plannerFilterStatus === "done" && !t.done) return false;
+        if (state.plannerFilterSubject !== "all" && t.subject !== state.plannerFilterSubject) return false;
+        if (q && !t.title.toLowerCase().includes(q) && !t.subject.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .sort((a, b) => Number(a.done) - Number(b.done) || priorityScore(b) - priorityScore(a));
+
+    const pendingOnly = data.tasks.filter((t) => !t.done).sort((a, b) => priorityScore(b) - priorityScore(a));
+    const completedCount = data.tasks.filter((t) => t.done).length;
+    const taskPct = data.tasks.length ? Math.round((completedCount / data.tasks.length) * 100) : 0;
+
+    let calendarHtml = "";
+    if (state.plannerView === "day") {
+      const iso = todayISO(0);
+      const dayTasks = filtered.filter((t) => t.due === iso || !t.done);
+      calendarHtml = `
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Today's Agenda (${iso})</div><div class="muted-label">Due today and active priority items</div></div>
+          </div>
+          ${dayTasks.map((t) => {
+            const pm = priorityMeta(t);
+            return `<div class="list-row">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <input type="checkbox" data-pdone="${esc(t.id)}" ${t.done ? "checked" : ""}/>
+                <div>
+                  <div style="${t.done ? "text-decoration:line-through;color:var(--text-secondary);" : "font-weight:500;"}">${esc(t.title)}</div>
+                  <div class="muted-label">${esc(t.subject)} · Due ${esc(t.due)} · ${t.hours}h</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="badge ${pm.cls}">${pm.label}</span>
+                <button class="btn btn-xs" data-pfoc="${esc(t.subject)}">Focus</button>
+              </div>
+            </div>`;
+          }).join("") || `<div class="muted-label">No tasks scheduled for today.</div>`}
+        </div>
+      `;
+    } else if (state.plannerView === "week") {
+      let cols = "";
+      for (let i = 0; i < 7; i++) {
+        const iso = todayISO(i), d = new Date(iso + "T00:00:00");
+        const dueHere = pendingOnly.filter((t) => t.due === iso);
+        const suggested = dueHere.length ? dueHere : (pendingOnly[i % Math.max(1, pendingOnly.length)] ? [pendingOnly[i % pendingOnly.length]] : []);
+        const examsHere = data.exams.filter((ex) => ex.date.startsWith(iso));
+        cols += `<div class="week-day-col ${i === 0 ? "is-today" : ""}">
+          <div style="font-size:12px;font-weight:600;">${d.toLocaleDateString(undefined, { weekday: "short", day: "numeric" })}</div>
+          ${examsHere.map((ex) => `<div class="cal-chip" style="border-color:var(--danger);color:var(--danger);">Exam: ${esc(ex.subject)}</div>`).join("")}
+          ${suggested.slice(0, 3).map((t) => `<div class="cal-chip"><strong>${esc(t.subject)}</strong><br/>${esc(t.title.slice(0, 26))}</div>`).join("") || `<div class="muted-label">Open review</div>`}
+        </div>`;
+      }
+      calendarHtml = `<div class="card"><div class="card-header"><div class="card-title">7-Day Schedule</div></div><div class="week-grid">${cols}</div></div>`;
+    } else {
+      const mDate = new Date(state.plannerMonthDate.getFullYear(), state.plannerMonthDate.getMonth(), 1);
+      const yr = mDate.getFullYear(), mo = mDate.getMonth();
+      const startOffset = mDate.getDay();
+      const firstCell = new Date(yr, mo, 1 - startOffset);
+      const monthTitle = mDate.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      let cells = "";
+      for (let c = 0; c < 35; c++) {
+        const cd = new Date(firstCell.getFullYear(), firstCell.getMonth(), firstCell.getDate() + c);
+        const iso = `${cd.getFullYear()}-${String(cd.getMonth() + 1).padStart(2, "0")}-${String(cd.getDate()).padStart(2, "0")}`;
+        const items = data.tasks.filter((t) => t.due === iso);
+        const exs = data.exams.filter((ex) => ex.date.startsWith(iso));
+        cells += `<div class="month-cell ${cd.getMonth() !== mo ? "other-month" : ""} ${iso === todayISO(0) ? "is-today" : ""}">
+          <span class="mono" style="font-size:11px;font-weight:600;">${cd.getDate()}</span>
+          ${exs.map((ex) => `<div class="badge badge-danger" style="font-size:10px;padding:1px 4px;">${esc(ex.subject)} Exam</div>`).join("")}
+          ${items.slice(0, 2).map((t) => `<div class="badge" style="font-size:10px;padding:1px 4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;">${esc(t.title.slice(0, 14))}</div>`).join("")}
+        </div>`;
+      }
+      calendarHtml = `
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">${esc(monthTitle)}</div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-xs" id="moPrev">${icon("chevron-left", 14)}</button>
+              <button class="btn btn-xs" id="moToday">Today</button>
+              <button class="btn btn-xs" id="moNext">${icon("chevron-right", 14)}</button>
+            </div>
+          </div>
+          <div class="month-grid">${cells}</div>
+        </div>
+      `;
     }
 
     const sylBySubj = {};
@@ -1600,205 +1541,279 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     }
 
     root.innerHTML = `
-      <h2 style="margin-bottom:12px;">🗓️ Study Planner, Syllabus & GPA</h2>
-      <div class="glass-panel">
-        <div class="grid-3">
-          <input id="pSubj" class="input-dark" placeholder="Subject (e.g. DBMS)"/>
-          <input id="pTitle" class="input-dark" placeholder="Task / topic"/>
-          <input id="pDue" type="date" class="input-dark" value="${todayISO(3)}"/>
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Planner & Academic Schedule</h1>
+          <p class="page-subtitle">Tasks, deadlines, exam calendar, syllabus coverage, and GPA tracking</p>
         </div>
-        <div class="grid-3" style="margin-top:10px;align-items:center;">
-          <input id="pHours" type="number" step="0.5" min="0.5" value="2" class="input-dark" placeholder="Est. hours"/>
-          <div><label style="font-size:12px;color:var(--muted);">Difficulty: <span id="pDiffVal">3</span>/5</label><input id="pDiff" type="range" min="1" max="5" value="3"/></div>
-          <button class="btn-primary" id="pAddBtn">➕ Add Task</button>
+        <div class="page-actions">
+          <div class="segmented">
+            <button class="seg-btn ${state.plannerTab === "schedule" ? "active" : ""}" data-ptab="schedule">Schedule & Tasks</button>
+            <button class="seg-btn ${state.plannerTab === "academic" ? "active" : ""}" data-ptab="academic">Syllabus & GPA</button>
+          </div>
+          ${pendingOnly.length ? `<button class="btn" id="exportIcsBtn">${icon("download", 14)} Export .ics</button>` : ""}
+          <button class="btn btn-primary" id="pNewTaskBtn">${icon("plus", 15)} New Task</button>
         </div>
       </div>
 
-      <div class="glass-panel" style="margin-top:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <b>Smart Priority List</b>
-          ${pending.length ? `<button class="btn-soft" id="exportIcsBtn">📅 Export Calendar (.ics)</button>` : ""}
-        </div>
-        ${pending.length ? pending.map((t) => `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);">
-            <span>${priorityLabel(t)} · <b>${esc(t.subject)}</b> – ${esc(t.title)} <span style="color:var(--muted)">(Due ${t.due} · ${t.hours}h)</span></span>
-            <div style="display:flex;gap:6px;">
-              <button class="btn-soft" data-pfoc="${esc(t.subject)}">▶</button>
-              <button class="btn-soft" data-pdone="${t.id}">✅</button>
-              <button class="btn-soft" data-pdel="${t.id}">🗑️</button>
+      ${state.plannerTab === "schedule" ? `
+        <div class="card" style="margin-bottom:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+            <span class="muted-label">Task completion: ${completedCount}/${data.tasks.length} (${taskPct}%)</span>
+            <div class="segmented">
+              <button class="seg-btn ${state.plannerView === "day" ? "active" : ""}" data-pview="day">Day</button>
+              <button class="seg-btn ${state.plannerView === "week" ? "active" : ""}" data-pview="week">Week</button>
+              <button class="seg-btn ${state.plannerView === "month" ? "active" : ""}" data-pview="month">Month</button>
             </div>
-          </div>`).join("") : `<p style="color:var(--muted);font-size:13px;">All caught up! Add a task above.</p>`}
-      </div>
-
-      <div class="glass-panel" style="margin-top:14px;">
-        <b>📅 Smart 7-Day Study Timetable</b>
-        <div class="week-grid">${weekHtml}</div>
-      </div>
-
-      <div class="grid-2" style="margin-top:14px;">
-        <div class="glass-panel">
-          <b>📚 Syllabus Progress Tracker</b>
-          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
-            <input id="sylSubj" class="input-dark" style="flex:1;min-width:100px;" placeholder="Subject"/>
-            <input id="sylTop" class="input-dark" style="flex:2;min-width:130px;" placeholder="Chapter / Unit name"/>
-            <button class="btn-primary-sm" id="sylAddBtn">➕</button>
           </div>
-          ${Object.entries(sylBySubj).map(([sub, items]) => {
-            const pct = Math.round((100 * items.filter((i) => i.done).length) / items.length);
-            return `<div style="margin-top:12px;">
-              <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;"><b>${esc(sub)}</b><span>${pct}% Mastered</span></div>
-              <div class="progress-bg" style="margin-bottom:6px;"><div class="progress-fill" style="width:${pct}%"></div></div>
-              ${items.map((it) => `<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:3px 0;"><label style="cursor:pointer;"><input type="checkbox" data-syltog="${it.id}" ${it.done ? "checked" : ""}/> <span style="${it.done ? "text-decoration:line-through;opacity:0.6" : ""}">${esc(it.topic)}</span></label><button class="btn-icon" style="font-size:12px;" data-syldel="${it.id}">✕</button></div>`).join("")}
-            </div>`;
-          }).join("") || `<p style="font-size:12.5px;color:var(--muted);margin-top:10px;">Add chapters to track your % syllabus mastery.</p>`}
+          <div class="progress-track"><div class="progress-fill" style="width:${taskPct}%"></div></div>
         </div>
 
-        <div class="glass-panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <b>🎓 GPA Calculator · <span style="color:var(--s)">${computeGpa()}/${data.gpaScale}</span></b>
-            <button class="btn-soft" style="padding:4px 9px;font-size:11.5px;" id="toggleScaleBtn">${data.gpaScale}-pt Scale</button>
+        ${calendarHtml}
+
+        <div class="card" style="margin-top:18px;">
+          <div class="card-header" style="flex-wrap:wrap;">
+            <div class="card-title">Task List (${filtered.length})</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input id="pFilterQ" class="input" style="width:190px;height:31px;" value="${esc(state.plannerQuery)}" placeholder="Filter tasks..." />
+              <select id="pFilterSubj" class="select" style="width:140px;height:31px;">
+                <option value="all">All Subjects</option>
+                ${subjects.map((s) => `<option value="${esc(s)}" ${state.plannerFilterSubject === s ? "selected" : ""}>${esc(s)}</option>`).join("")}
+              </select>
+              <select id="pFilterStatus" class="select" style="width:125px;height:31px;">
+                <option value="pending" ${state.plannerFilterStatus === "pending" ? "selected" : ""}>Pending</option>
+                <option value="done" ${state.plannerFilterStatus === "done" ? "selected" : ""}>Completed</option>
+                <option value="all" ${state.plannerFilterStatus === "all" ? "selected" : ""}>All</option>
+              </select>
+            </div>
           </div>
-          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
-            <input id="gpaSubj" class="input-dark" style="flex:2;min-width:110px;" placeholder="Course"/>
-            <input id="gpaCr" type="number" min="1" max="10" value="4" class="input-dark" style="width:68px;" title="Credits"/>
-            <select id="gpaGr" class="input-dark" style="width:76px;"><option>O</option><option>A+</option><option selected>A</option><option>B+</option><option>B</option><option>C</option><option>D</option></select>
-            <button class="btn-primary-sm" id="gpaAddBtn">➕</button>
-          </div>
-          <div style="margin-top:10px;">
-            ${data.courses.map((c) => `<div class="quest-row"><span><b>${esc(c.name)}</b> (${c.credits} cr)</span><span><b style="color:var(--s)">${esc(c.grade)}</b> <button class="btn-icon" style="font-size:12px;" data-gpdel="${c.id}">✕</button></span></div>`).join("") || `<p style="font-size:12.5px;color:var(--muted);">Add your semester courses to track GPA.</p>`}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Task</th><th>Subject</th><th>Due Date</th><th>Priority</th><th>Est.</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${filtered.map((t) => {
+                  const pm = priorityMeta(t);
+                  return `<tr>
+                    <td>
+                      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                        <input type="checkbox" data-pdone="${esc(t.id)}" ${t.done ? "checked" : ""}/>
+                        <span style="${t.done ? "text-decoration:line-through;color:var(--text-secondary);" : "font-weight:500;"}">${esc(t.title)}</span>
+                      </label>
+                    </td>
+                    <td><span class="badge">${esc(t.subject)}</span></td>
+                    <td class="mono">${esc(t.due)}</td>
+                    <td><span class="badge ${pm.cls}">${pm.label}</span></td>
+                    <td class="mono">${t.hours}h</td>
+                    <td>
+                      <div style="display:flex;gap:4px;">
+                        <button class="btn btn-xs" data-pfoc="${esc(t.subject)}" title="Focus">${icon("play", 12)}</button>
+                        <button class="btn btn-xs" data-pedit="${esc(t.id)}" title="Edit">${icon("edit", 12)}</button>
+                        <button class="btn btn-xs" data-pdel="${esc(t.id)}" title="Delete">${icon("trash-2", 12)}</button>
+                      </div>
+                    </td>
+                  </tr>`;
+                }).join("") || `<tr><td colspan="6" class="muted-text">No tasks match the selected filters.</td></tr>`}
+              </tbody>
+            </table>
           </div>
         </div>
-      </div>
+      ` : `
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-header"><div class="card-title">Syllabus Progress Tracker</div></div>
+            <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+              <input id="sylSubj" class="input" style="flex:1;min-width:110px;" placeholder="Subject"/>
+              <input id="sylTop" class="input" style="flex:2;min-width:140px;" placeholder="Chapter or unit name"/>
+              <button class="btn btn-primary" id="sylAddBtn">Add</button>
+            </div>
+            ${Object.entries(sylBySubj).map(([sub, items]) => {
+              const pct = Math.round((100 * items.filter((i) => i.done).length) / items.length);
+              return `<div style="margin-bottom:14px;">
+                <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;"><strong>${esc(sub)}</strong><span class="mono">${pct}%</span></div>
+                <div class="progress-track" style="margin-bottom:6px;"><div class="progress-fill" style="width:${pct}%"></div></div>
+                ${items.map((it) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 0;">
+                  <label style="cursor:pointer;display:flex;align-items:center;gap:7px;"><input type="checkbox" data-syltog="${esc(it.id)}" ${it.done ? "checked" : ""}/> <span style="${it.done ? "text-decoration:line-through;color:var(--text-secondary);" : ""}">${esc(it.topic)}</span></label>
+                  <button class="icon-btn" data-syldel="${esc(it.id)}">${icon("x", 13)}</button>
+                </div>`).join("")}
+              </div>`;
+            }).join("") || `<div class="muted-label">Add units or chapters to monitor syllabus completion by subject.</div>`}
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div><div class="card-title">GPA Calculator</div><div class="muted-label">Weighted GPA: <span class="mono" style="font-weight:600;color:var(--accent);">${computeGpa()} / ${data.gpaScale}</span></div></div>
+              <button class="btn btn-sm" id="toggleScaleBtn">${data.gpaScale}-pt Scale</button>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+              <input id="gpaSubj" class="input" style="flex:2;min-width:120px;" placeholder="Course name"/>
+              <input id="gpaCr" type="number" min="1" max="10" value="4" class="input" style="width:70px;" title="Credits"/>
+              <select id="gpaGr" class="select" style="width:78px;"><option>O</option><option>A+</option><option selected>A</option><option>B+</option><option>B</option><option>C</option><option>D</option></select>
+              <button class="btn btn-primary" id="gpaAddBtn">Add</button>
+            </div>
+            ${data.courses.map((c) => `
+              <div class="list-row">
+                <span><strong>${esc(c.name)}</strong> <span class="muted-label">(${c.credits} cr)</span></span>
+                <span style="display:flex;align-items:center;gap:8px;"><span class="badge badge-accent mono">${esc(c.grade)}</span><button class="icon-btn" data-gpdel="${esc(c.id)}">${icon("x", 13)}</button></span>
+              </div>
+            `).join("") || `<div class="muted-label">Add semester courses to calculate GPA.</div>`}
+          </section>
+        </div>
+      `}
     `;
 
-    document.getElementById("pDiff").oninput = (e) => { document.getElementById("pDiffVal").textContent = e.target.value; };
-    document.getElementById("pAddBtn").onclick = () => {
-      const title = document.getElementById("pTitle").value.trim(); if (!title) return toast("Enter a task name.");
-      data.tasks.push({ id: "t_" + Date.now(), subject: document.getElementById("pSubj").value.trim() || "General", title, due: document.getElementById("pDue").value || todayISO(3), hours: Number(document.getElementById("pHours").value || 2), difficulty: Number(document.getElementById("pDiff").value || 3), done: false });
-      persist(); toast("Task added!"); render();
-    };
-    root.querySelectorAll("[data-pfoc]").forEach((b) => { b.onclick = () => { startTimer(b.dataset.pfoc, 25); state.page = "timer"; render(); }; });
-    root.querySelectorAll("[data-pdone]").forEach((b) => {
-      b.onclick = () => {
-        const t = data.tasks.find((x) => x.id === b.dataset.pdone); if (t) t.done = true; persist();
-        floatXpPopup("+50 XP ✅");
-        const [em, ti, su] = pickQuip(WIN_QUIPS); showVibePopup(em, ti, `${t ? t.title : "Task"} done! +50 XP — ${su}`, "win");
-        playBellChime(); fireConfetti(); notifyUser("Task Completed! 💅", `${t?.title || "Task"} (+50 XP)`); render();
+    root.querySelectorAll("[data-ptab]").forEach((b) => { b.onclick = () => { state.plannerTab = b.dataset.ptab; render(); }; });
+    root.querySelectorAll("[data-pview]").forEach((b) => { b.onclick = () => { state.plannerView = b.dataset.pview; render(); }; });
+    document.getElementById("pNewTaskBtn").onclick = () => openQuickTaskModal(null);
+
+    if (document.getElementById("moPrev")) document.getElementById("moPrev").onclick = () => { state.plannerMonthDate = new Date(state.plannerMonthDate.getFullYear(), state.plannerMonthDate.getMonth() - 1, 1); render(); };
+    if (document.getElementById("moNext")) document.getElementById("moNext").onclick = () => { state.plannerMonthDate = new Date(state.plannerMonthDate.getFullYear(), state.plannerMonthDate.getMonth() + 1, 1); render(); };
+    if (document.getElementById("moToday")) document.getElementById("moToday").onclick = () => { state.plannerMonthDate = new Date(); render(); };
+
+    if (document.getElementById("pFilterQ")) document.getElementById("pFilterQ").oninput = (e) => { state.plannerQuery = e.target.value; render(); };
+    if (document.getElementById("pFilterSubj")) document.getElementById("pFilterSubj").onchange = (e) => { state.plannerFilterSubject = e.target.value; render(); };
+    if (document.getElementById("pFilterStatus")) document.getElementById("pFilterStatus").onchange = (e) => { state.plannerFilterStatus = e.target.value; render(); };
+
+    root.querySelectorAll("[data-pdone]").forEach((cb) => {
+      cb.onchange = () => {
+        const t = data.tasks.find((x) => x.id === cb.dataset.pdone);
+        if (t) {
+          t.done = cb.checked; persist();
+          if (t.done) { toast(`Completed "${t.title}" (+50 XP).`); playBellChime(); }
+          render();
+        }
       };
     });
-    root.querySelectorAll("[data-pdel]").forEach((b) => {
-      b.onclick = () => {
-        const t = data.tasks.find((x) => x.id === b.dataset.pdel);
-        data.tasks = data.tasks.filter((x) => x.id !== b.dataset.pdel); persist();
-        if (t && !t.done) { const [em, ti, su] = pickQuip(FLOP_QUIPS); showVibePopup(em, ti, `Skipped "${t.title}" — ${su}`, "flop"); }
-        render();
+    root.querySelectorAll("[data-pfoc]").forEach((b) => { b.onclick = () => { startTimer(b.dataset.pfoc, 25); state.page = "focus"; render(); }; });
+    root.querySelectorAll("[data-pedit]").forEach((b) => { b.onclick = () => { const t = data.tasks.find((x) => x.id === b.dataset.pedit); if (t) openQuickTaskModal(t); }; });
+    root.querySelectorAll("[data-pdel]").forEach((b) => { b.onclick = () => { data.tasks = data.tasks.filter((x) => x.id !== b.dataset.pdel); persist(); toast("Task deleted."); render(); }; });
+
+    if (document.getElementById("sylAddBtn")) {
+      document.getElementById("sylAddBtn").onclick = () => {
+        const topic = document.getElementById("sylTop").value.trim(); if (!topic) return toast("Enter chapter name.");
+        data.syllabus.push({ id: "sy_" + Date.now(), subject: document.getElementById("sylSubj").value.trim() || "General", topic, done: false });
+        persist(); render();
       };
-    });
-    document.getElementById("sylAddBtn").onclick = () => {
-      const topic = document.getElementById("sylTop").value.trim(); if (!topic) return toast("Enter chapter name.");
-      data.syllabus.push({ id: "sy_" + Date.now(), subject: document.getElementById("sylSubj").value.trim() || "General", topic, done: false });
-      persist(); render();
-    };
-    root.querySelectorAll("[data-syltog]").forEach((c) => {
-      c.onchange = () => { const it = data.syllabus.find((x) => x.id === c.dataset.syltog); if (it) it.done = c.checked; persist(); render(); };
-    });
-    root.querySelectorAll("[data-syldel]").forEach((b) => {
-      b.onclick = () => { data.syllabus = data.syllabus.filter((x) => x.id !== b.dataset.syldel); persist(); render(); };
-    });
-    document.getElementById("toggleScaleBtn").onclick = () => { data.gpaScale = data.gpaScale === 10 ? 4 : 10; persist(); render(); };
-    document.getElementById("gpaAddBtn").onclick = () => {
-      const name = document.getElementById("gpaSubj").value.trim(); if (!name) return toast("Enter course name.");
-      data.courses.push({ id: "c_" + Date.now(), name, credits: Number(document.getElementById("gpaCr").value || 4), grade: document.getElementById("gpaGr").value });
-      persist(); render();
-    };
-    root.querySelectorAll("[data-gpdel]").forEach((b) => {
-      b.onclick = () => { data.courses = data.courses.filter((x) => x.id !== b.dataset.gpdel); persist(); render(); };
-    });
+      root.querySelectorAll("[data-syltog]").forEach((c) => { c.onchange = () => { const it = data.syllabus.find((x) => x.id === c.dataset.syltog); if (it) it.done = c.checked; persist(); render(); }; });
+      root.querySelectorAll("[data-syldel]").forEach((b) => { b.onclick = () => { data.syllabus = data.syllabus.filter((x) => x.id !== b.dataset.syldel); persist(); render(); }; });
+      document.getElementById("toggleScaleBtn").onclick = () => { data.gpaScale = data.gpaScale === 10 ? 4 : 10; persist(); render(); };
+      document.getElementById("gpaAddBtn").onclick = () => {
+        const name = document.getElementById("gpaSubj").value.trim(); if (!name) return toast("Enter course name.");
+        data.courses.push({ id: "c_" + Date.now(), name, credits: Number(document.getElementById("gpaCr").value || 4), grade: document.getElementById("gpaGr").value });
+        persist(); render();
+      };
+      root.querySelectorAll("[data-gpdel]").forEach((b) => { b.onclick = () => { data.courses = data.courses.filter((x) => x.id !== b.dataset.gpdel); persist(); render(); }; });
+    }
     if (document.getElementById("exportIcsBtn")) {
       document.getElementById("exportIcsBtn").onclick = () => {
         const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Astrivo//EN"];
-        for (const t of pending) { const d = t.due.replace(/-/g, ""); lines.push("BEGIN:VEVENT", `UID:${t.id}@astrivo`, `DTSTART:${d}T180000`, `DTEND:${d}T190000`, `SUMMARY:[${t.subject}] ${t.title}`, "END:VEVENT"); }
+        for (const t of pendingOnly) { const d = t.due.replace(/-/g, ""); lines.push("BEGIN:VEVENT", `UID:${t.id}@astrivo`, `DTSTART:${d}T180000`, `DTEND:${d}T190000`, `SUMMARY:[${t.subject}] ${t.title}`, "END:VEVENT"); }
         lines.push("END:VCALENDAR");
-        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" })); a.download = "astrivo_roadmap.ics"; a.click(); toast("Exported calendar (.ics)!");
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" })); a.download = "astrivo_roadmap.ics"; a.click();
+        toast("Exported calendar (.ics).");
       };
     }
   }
 
-  // ---------------- Page 3: Focus Studio + Multi-Channel Lo-Fi Mixer ----------------
-  function renderTimer(root) {
+  // ---------------- Page 3: Distraction-Free Focus Timer ----------------
+  function renderFocus(root) {
     const subs = allSubjects(), t = state.timer;
     const rem = t.end ? Math.max(0, (t.end - Date.now()) / 1000) : (t.pausedLeft || 0);
     const pct = t.total ? Math.min(100, Math.max(0, (1 - rem / t.total) * 100)) : 0;
     const m = String(Math.floor(rem / 60)).padStart(2, "0"), s = String(Math.floor(rem % 60)).padStart(2, "0");
+    const todayMins = data.sessions.filter((x) => x.date === todayISO(0)).reduce((a, x) => a + Number(x.minutes || 0), 0);
+    const todaySessions = data.sessions.filter((x) => x.date === todayISO(0)).length;
 
     root.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-        <h2>⏱️ Deep Focus Studio</h2>
-        <button class="pill-accent" id="zenModeBtn">🧘 Enter Fullscreen Zen Mode</button>
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Focus Studio</h1>
+          <p class="page-subtitle">Structured Pomodoro sprints, custom intervals, and ambient acoustics</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn" id="zenModeBtn">${icon("maximize-2", 15)} Fullscreen Mode</button>
+        </div>
       </div>
-      <div class="glass-panel">
-        <div class="grid-3">
-          <select id="tSubj" class="input-dark">${subs.map((x) => `<option ${x === t.subject ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
-          <input id="tMins" type="number" min="1" max="120" value="25" class="input-dark"/>
-          <button class="btn-primary" id="tStartCustom">▶ Start Custom</button>
-        </div>
-        <div class="grid-4" style="margin-top:12px;">
-          <button class="btn-soft" id="pre25">⚡ 25m Sprint</button>
-          <button class="btn-soft" id="pre50">🔥 50m Deep Flow</button>
-          <button class="btn-soft" id="pre90">🧠 90m Marathon</button>
-          <button class="btn-soft" id="preBrk">☕ Chill Break (5m)</button>
-        </div>
 
-        <div class="ring-wrap" id="timerRingTarget">
-          <div class="ring-outer" id="ringOuter" style="background:conic-gradient(${t.end ? (t.isBreak ? "var(--s)" : "var(--p)") : "#f59e0b"} ${pct}%, var(--surface-soft) 0)">
+      <div class="layout-split">
+        <div class="card focus-center">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%;max-width:440px;">
+            <select id="tSubj" class="select" style="flex:1;min-width:140px;">${subs.map((x) => `<option ${x === t.subject ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
+            <input id="tMins" type="number" min="1" max="180" value="25" class="input" style="width:90px;" aria-label="Custom minutes"/>
+            <button class="btn btn-primary" id="tStartCustom">Start</button>
+          </div>
+
+          <div class="ring-outer" id="ringOuter" style="background:conic-gradient(var(--accent) ${pct}%, var(--muted-bg) 0)">
             <div class="ring-inner">
               <div class="ring-time" id="ringTime">${m}:${s}</div>
-              <div class="ring-sub">${t.end ? (t.isBreak ? "☕ Chill Break" : `Flowing · ${esc(t.subject)}`) : t.pausedLeft ? "⏸️ Paused" : "Ready when you are"}</div>
+              <div class="ring-sub">${t.end ? (t.isBreak ? "Break interval" : esc(t.subject)) : t.pausedLeft ? "Paused" : "Ready"}</div>
             </div>
           </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;">
+            ${t.end || t.pausedLeft
+              ? `<button class="btn btn-primary" id="tPause">${icon(t.end ? "pause" : "play", 15)} ${t.end ? "Pause" : "Resume"}</button>
+                 <button class="btn" id="tResetBtn">Reset</button>`
+              : ""}
+            ${(t.end || t.pausedLeft) && !t.isBreak ? `<button class="btn btn-soft" id="tLogEarly">${icon("check", 15)} Log Elapsed</button>` : ""}
+          </div>
+
+          <div class="segmented" style="flex-wrap:wrap;">
+            <button class="seg-btn" id="pre25">Pomodoro 25m</button>
+            <button class="seg-btn" id="pre50">Deep 50m</button>
+            <button class="seg-btn" id="preSBrk">Short Break 5m</button>
+            <button class="seg-btn" id="preLBrk">Long Break 15m</button>
+          </div>
+          ${state.timerMsg ? `<div class="badge badge-accent" style="margin-top:12px;">${esc(state.timerMsg)}</div>` : ""}
         </div>
 
-        <div style="display:flex;justify-content:center;gap:10px;">
-          ${t.end || t.pausedLeft ? `<button class="btn-soft" id="tPause">${t.end ? "⏸ Pause" : "▶ Resume"}</button><button class="btn-soft" id="tStop">⏹ Stop</button>` : ""}
-          ${(t.end || t.pausedLeft) && !t.isBreak ? `<button class="btn-primary-sm" id="tLogEarly">✓ Log Elapsed</button>` : ""}
-        </div>
-        ${state.timerMsg ? `<p style="text-align:center;color:#10b981;margin-top:10px;font-weight:700;">${esc(state.timerMsg)}</p>` : ""}
-      </div>
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="grid-2">
+            <div class="stat-card">
+              <div class="stat-label"><span>Today's Focus</span></div>
+              <div class="stat-value">${todayMins}m</div>
+              <div class="stat-meta">${todaySessions} sessions today</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label"><span>Daily Goal</span></div>
+              <div class="stat-value">${data.daily_goal}m</div>
+              <div class="stat-meta">${Math.max(0, data.daily_goal - todayMins)}m remaining</div>
+            </div>
+          </div>
 
-      <div class="glass-panel" id="audioStudioTarget" style="margin-top:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <b>🎧 Multi-Channel Ambient Mixer</b>
-            <div class="eq-bars ${isMixerActive() ? "playing" : ""}">${Array(5).fill('<div class="eq-bar"></div>').join("")}</div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Ambient Soundscape</div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-xs" id="sndMuteAll">Mute</button>
+                <button class="btn btn-xs" id="sndBell">Test Chime</button>
+              </div>
+            </div>
+            <div class="mixer-grid">
+              ${[["rain", "Rain"], ["cafe", "Library / Cafe"], ["fire", "Warm Hearth"], ["brown", "Brown Noise"]].map(([k, lbl]) => `
+                <div class="mixer-channel">
+                  <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:12.5px;"><span>${lbl}</span><span class="mono" id="mxv_${k}">${mixerState.vols[k]}%</span></div>
+                  <input type="range" min="0" max="100" value="${mixerState.vols[k]}" data-mx="${k}" style="width:100%;" />
+                </div>`).join("")}
+            </div>
           </div>
-          <div style="display:flex;gap:8px;">
-            <button class="btn-soft" id="sndMuteAll">🔇 Mute All</button>
-            <button class="btn-soft" id="sndBell">🔔 Test Bell</button>
-          </div>
-        </div>
-        <div class="mixer-grid">
-          ${[["rain", "🌧️ Soft Rain"], ["cafe", "☕ Café Murmur"], ["fire", "🔥 Fireplace"], ["brown", "🌊 Brown Noise"]].map(([k, lbl]) => `
-            <div class="mixer-ch">
-              <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><b>${lbl}</b><span class="mono" id="mxv_${k}">${mixerState.vols[k]}%</span></div>
-              <input type="range" min="0" max="100" value="${mixerState.vols[k]}" data-mx="${k}" style="width:100%;"/>
-            </div>`).join("")}
-        </div>
-      </div>
 
-      <div class="grid-2">
-        <div class="glass-panel">
-          <b>🧘 60s Box Breathing Reset</b>
-          <div style="display:flex;align-items:center;gap:18px;margin-top:12px;">
-            <div id="breathOrb" style="width:54px;height:54px;border-radius:50%;background:radial-gradient(circle,var(--s),var(--p));box-shadow:0 0 24px var(--s);transition:transform 3.8s ease-in-out;"></div>
-            <div><div id="breathTxt" style="font-weight:700;">Box Breathing (4-4-4)</div><button class="btn-soft" id="breathBtn" style="margin-top:8px;">Start 60s Reset</button></div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Log Past Study Block</div></div>
+            <div style="display:flex;gap:8px;">
+              <input id="manSubj" class="input" value="${esc(subs[0])}" placeholder="Subject"/>
+              <input id="manMin" type="number" class="input" value="30" min="5" max="300" style="width:86px;"/>
+              <button class="btn btn-primary" id="manLogBtn">Log</button>
+            </div>
           </div>
-        </div>
-        <div class="glass-panel">
-          <b>📝 Log Past Study Session</b>
-          <div style="display:flex;gap:8px;margin-top:10px;">
-            <input id="manSubj" class="input-dark" value="${esc(subs[0])}" placeholder="Subject"/>
-            <input id="manMin" type="number" class="input-dark" value="30" min="5" max="300" style="width:90px;"/>
-            <button class="btn-primary-sm" id="manLogBtn">Log</button>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Recent Session History</div></div>
+            ${[...data.sessions].slice(-5).reverse().map((x) => `
+              <div class="list-row">
+                <span><strong>${esc(x.subject)}</strong> <span class="muted-label">${esc(x.date)}</span></span>
+                <span class="mono badge">${x.minutes}m</span>
+              </div>
+            `).join("") || `<div class="muted-label">No sessions logged yet.</div>`}
           </div>
         </div>
       </div>
@@ -1809,23 +1824,24 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     document.getElementById("tStartCustom").onclick = () => { startTimer(subj(), document.getElementById("tMins").value); render(); };
     document.getElementById("pre25").onclick = () => { startTimer(subj(), 25); render(); };
     document.getElementById("pre50").onclick = () => { startTimer(subj(), 50); render(); };
-    document.getElementById("pre90").onclick = () => { startTimer(subj(), 90); render(); };
-    document.getElementById("preBrk").onclick = () => { startTimer(subj(), 5, true); render(); };
+    document.getElementById("preSBrk").onclick = () => { startTimer(subj(), 5, true); render(); };
+    document.getElementById("preLBrk").onclick = () => { startTimer(subj(), 15, true); render(); };
 
     if (document.getElementById("tPause")) {
-      document.getElementById("tPause").onclick = () => { if (t.end) { t.pausedLeft = Math.max(1, (t.end - Date.now()) / 1000); t.end = null; } else { t.end = Date.now() + t.pausedLeft * 1000; t.pausedLeft = null; } render(); };
-      document.getElementById("tStop").onclick = () => {
+      document.getElementById("tPause").onclick = () => {
+        if (t.end) { t.pausedLeft = Math.max(1, (t.end - Date.now()) / 1000); t.end = null; }
+        else { t.end = Date.now() + t.pausedLeft * 1000; t.pausedLeft = null; }
+        render();
+      };
+      document.getElementById("tResetBtn").onclick = () => {
         if (!t.isBreak) { data.garden.wilted = true; persist(); }
-        t.end = null; t.pausedLeft = null; const [em, ti, su] = pickQuip(FLOP_QUIPS); showVibePopup(em, ti, `${su} (Plant wilted 🌱)`, "flop"); render();
+        t.end = null; t.pausedLeft = null; updateTimerPill(); render();
       };
     }
     if (document.getElementById("tLogEarly")) document.getElementById("tLogEarly").onclick = () => completeTimer(Math.max(1, Math.round((t.total - rem) / 60)));
 
     document.getElementById("sndBell").onclick = playBellChime;
-    document.getElementById("sndMuteAll").onclick = () => {
-      ["rain", "cafe", "fire", "brown"].forEach((k) => setMixerChannel(k, 0));
-      render();
-    };
+    document.getElementById("sndMuteAll").onclick = () => { ["rain", "cafe", "fire", "brown"].forEach((k) => setMixerChannel(k, 0)); render(); };
     root.querySelectorAll("[data-mx]").forEach((sl) => {
       sl.oninput = () => {
         setMixerChannel(sl.dataset.mx, sl.value);
@@ -1833,22 +1849,235 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         if (l) l.textContent = sl.value + "%";
       };
     });
-
-    let bTimer = null;
-    document.getElementById("breathBtn").onclick = () => {
-      const orb = document.getElementById("breathOrb"), txt = document.getElementById("breathTxt"), btn = document.getElementById("breathBtn");
-      if (bTimer) { clearInterval(bTimer); bTimer = null; orb.style.transform = "scale(1)"; txt.textContent = "Box Breathing (4-4-4)"; btn.textContent = "Start 60s Reset"; return; }
-      let step = 0; const steps = [["Inhale slowly… (4s)", 1.55], ["Hold steady… (4s)", 1.55], ["Exhale gently… (4s)", 0.9], ["Rest empty… (4s)", 0.9]]; btn.textContent = "Stop";
-      const run = () => { const [tStr, sc] = steps[step % 4]; txt.textContent = tStr; orb.style.transform = `scale(${sc})`; if (++step >= 16) { clearInterval(bTimer); bTimer = null; txt.textContent = "Reset complete!"; orb.style.transform = "scale(1)"; btn.textContent = "Start 60s Reset"; } };
-      run(); bTimer = setInterval(run, 4000);
-    };
     document.getElementById("manLogBtn").onclick = () => {
-      const mins = Math.max(1, Number(document.getElementById("manMin").value || 30)), s = document.getElementById("manSubj").value.trim() || "General";
-      data.sessions.push({ date: todayISO(0), subject: s, minutes: mins }); persist(); toast(`Logged ${mins}m for ${s}!`); render();
+      const mins = Math.max(1, Number(document.getElementById("manMin").value || 30));
+      const s = document.getElementById("manSubj").value.trim() || "General";
+      data.sessions.push({ date: todayISO(0), subject: s, minutes: mins });
+      persist(); toast(`Logged ${mins}m for ${s}.`); render();
     };
   }
 
-  // ---------------- Page 4: Smart Notes Studio ----------------
+  // ---------------- Page 4: My Notes & Notebooks Workspace ----------------
+  function renderNotes(root) {
+    const nbKeys = Object.keys(data.notebooks).sort();
+    const nq = state.notesSearch.trim().toLowerCase();
+    const filteredKeys = nbKeys.filter((k) => !nq || k.toLowerCase().includes(nq) || (data.notebooks[k] || "").toLowerCase().includes(nq));
+    const notes = state.notesText;
+    const words = notes.trim() ? notes.trim().split(/\s+/).length : 0;
+    const flashcardsCount = makeFlashcards(notes).length;
+
+    let insightHtml = "";
+    if (words < 30) {
+      insightHtml = `<p class="muted-label">Write or import at least 30 words to enable automated summary, concept map, flashcards, and quizzes.</p>`;
+    } else if (state.notesPanelTab === "summary") {
+      const sents = summarizeText(notes, 4), kws = extractKeywords(notes, 10);
+      insightHtml = `
+        <ul style="margin:6px 0 12px 18px;line-height:1.65;">${sents.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">${kws.map((k) => `<span class="badge">${esc(k)}</span>`).join("")}</div>
+      `;
+    } else {
+      insightHtml = `<canvas id="conceptCanvas" style="width:100%;height:300px;display:block;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:grab;"></canvas>`;
+    }
+
+    root.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Notes & Notebooks</h1>
+          <p class="page-subtitle">Organize study material, import documents or YouTube transcripts, and generate study tools</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn" id="loadSampleBtn">Load Sample OS Notes</button>
+          <button class="btn" id="exportMdBtn">${icon("download", 14)} Export .md</button>
+          <button class="btn btn-primary" id="goCardsBtn">${icon("layers", 14)} Study Flashcards (${flashcardsCount})</button>
+        </div>
+      </div>
+
+      <div class="notes-layout">
+        <!-- Notebook Sidebar -->
+        <aside class="nb-sidebar">
+          <div style="display:flex;gap:6px;">
+            <input id="nbSearchInp" class="input" style="height:31px;" value="${esc(state.notesSearch)}" placeholder="Search notebooks..." />
+          </div>
+          <button class="nb-item ${state.activeNotebook === "(Scratchpad)" ? "active" : ""}" data-nb="(Scratchpad)">
+            <span>Draft Scratchpad</span>
+            <span class="muted-label mono">${state.activeNotebook === "(Scratchpad)" ? words : (data.scratchpad || "").trim().split(/\s+/).filter(Boolean).length}w</span>
+          </button>
+          <div style="border-top:1px solid var(--border);margin:2px 0;"></div>
+          <div style="display:flex;flex-direction:column;gap:2px;max-height:380px;overflow-y:auto;">
+            ${filteredKeys.map((k) => `
+              <div style="display:flex;align-items:center;gap:4px;">
+                <button class="nb-item ${state.activeNotebook === k ? "active" : ""}" data-nb="${esc(k)}">
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(k)}</span>
+                  <span class="muted-label mono">${(data.notebooks[k] || "").trim().split(/\s+/).filter(Boolean).length}w</span>
+                </button>
+                <button class="icon-btn" style="width:26px;height:26px;" data-nbdel="${esc(k)}" title="Delete">${icon("trash-2", 13)}</button>
+              </div>
+            `).join("") || `<div class="muted-label" style="padding:6px;">No matching notebooks.</div>`}
+          </div>
+        </aside>
+
+        <!-- Main Editor & Study Actions -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <section class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+              <div style="display:flex;gap:8px;flex:1;min-width:220px;">
+                <input id="nbSaveName" class="input" value="${state.activeNotebook === "(Scratchpad)" ? "" : esc(state.activeNotebook)}" placeholder="Notebook title (e.g. Operating Systems)"/>
+                <button class="btn btn-primary" id="nbSaveBtn">Save</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="badge" id="autosaveBadge">${esc(state.autosaveStatus)}</span>
+                <span class="muted-label mono">${words} words · ${Math.max(1, Math.round(words / 200))}m read</span>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:12px;">
+              <label class="dropzone" id="noteDropZone">
+                <span id="noteReadStatus" class="muted-label">Drop PDF, DOCX, TXT, or Image (OCR)</span>
+                <span class="btn btn-xs">${icon("upload", 12)} Browse</span>
+                <input type="file" id="noteFileUp" accept=".pdf,.doc,.docx,.txt,.md,.rtf,.csv,.tsv,.json,.html,.htm,.log,.png,.jpg,.jpeg,.webp,.bmp,.gif,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*,text/*" style="display:none;"/>
+              </label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input id="ytUrlInp" class="input" placeholder="Paste YouTube URL to import transcript..."/>
+                <button class="btn" id="ytFetchBtn">Import</button>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <button class="btn btn-sm" id="voiceNotesBtn">${icon("mic", 14)} Voice Dictation</button>
+              <button class="btn btn-sm" id="aiPolishBtn">${icon("sparkles", 14)} AI Structure & Clean</button>
+              <button class="btn btn-sm" id="goVaultFromNotesBtn">${icon("alert-circle", 14)} Mistake Vault (${data.mistake_vault.length})</button>
+            </div>
+
+            <textarea id="notesTextarea" class="editor-textarea" placeholder="Write, paste, or import lecture notes here...">${esc(notes)}</textarea>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div class="segmented">
+                <button class="seg-btn ${state.notesPanelTab === "summary" ? "active" : ""}" data-nptab="summary">Key Summary & Terms</button>
+                <button class="seg-btn ${state.notesPanelTab === "map" ? "active" : ""}" data-nptab="map">Concept Map</button>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-xs" id="quickQuizFromNotesBtn">Generate Quiz</button>
+              </div>
+            </div>
+            ${insightHtml}
+          </section>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("nbSearchInp").oninput = (e) => { state.notesSearch = e.target.value; render(); };
+    root.querySelectorAll("[data-nb]").forEach((b) => {
+      b.onclick = () => {
+        state.activeNotebook = b.dataset.nb;
+        state.notesText = b.dataset.nb === "(Scratchpad)" ? (data.scratchpad || "") : (data.notebooks[b.dataset.nb] || "");
+        state.autosaveStatus = "Saved";
+        render();
+      };
+    });
+    root.querySelectorAll("[data-nbdel]").forEach((b) => {
+      b.onclick = () => {
+        delete data.notebooks[b.dataset.nbdel];
+        if (state.activeNotebook === b.dataset.nbdel) { state.activeNotebook = "(Scratchpad)"; state.notesText = data.scratchpad || ""; }
+        persist(); toast("Notebook removed."); render();
+      };
+    });
+
+    document.getElementById("nbSaveBtn").onclick = () => {
+      const name = document.getElementById("nbSaveName").value.trim();
+      if (!name) return toast("Enter a notebook title first.");
+      data.notebooks[name] = state.notesText;
+      state.activeNotebook = name;
+      state.autosaveStatus = "Saved";
+      persist(); toast(`Saved notebook "${name}".`); render();
+    };
+
+    const ta = document.getElementById("notesTextarea");
+    let saveTimer = null;
+    ta.oninput = (e) => {
+      state.notesText = e.target.value;
+      state.autosaveStatus = "Saving...";
+      const badge = document.getElementById("autosaveBadge");
+      if (badge) badge.textContent = "Saving...";
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        if (state.activeNotebook !== "(Scratchpad)") data.notebooks[state.activeNotebook] = state.notesText;
+        else data.scratchpad = state.notesText;
+        persist();
+        state.autosaveStatus = "Saved";
+        const b = document.getElementById("autosaveBadge");
+        if (b) b.textContent = "Saved";
+      }, 450);
+    };
+
+    document.getElementById("loadSampleBtn").onclick = () => { state.notesText = SAMPLE_NOTES; state.quiz = null; state.fcIdx = 0; state.fcFlip = false; render(); };
+    document.getElementById("exportMdBtn").onclick = () => {
+      const title = state.activeNotebook === "(Scratchpad)" ? "notes" : state.activeNotebook.toLowerCase().replace(/\s+/g, "_");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([state.notesText], { type: "text/markdown" }));
+      a.download = `${title}.md`; a.click();
+    };
+    document.getElementById("goCardsBtn").onclick = () => { state.flashTab = "cards"; state.page = "flashcards"; render(); };
+    document.getElementById("quickQuizFromNotesBtn").onclick = () => { state.flashTab = "quiz"; state.page = "flashcards"; render(); };
+    document.getElementById("goVaultFromNotesBtn").onclick = () => { state.page = "vault"; render(); };
+
+    document.getElementById("voiceNotesBtn").onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return toast("Voice dictation requires a browser with SpeechRecognition support.");
+      if (state._sr) { state._sr.stop(); state._sr = null; document.getElementById("voiceNotesBtn").textContent = "Voice Dictation"; return; }
+      const rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = "en-US";
+      const base = state.notesText ? state.notesText.trim() + "\n" : "";
+      rec.onresult = (ev) => { let txt = ""; for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript; state.notesText = base + txt.trim(); ta.value = state.notesText; };
+      rec.onend = () => { state._sr = null; const vb = document.getElementById("voiceNotesBtn"); if (vb) vb.textContent = "Voice Dictation"; };
+      rec.start(); state._sr = rec; document.getElementById("voiceNotesBtn").textContent = "Stop Recording";
+      toast("Listening for dictation...");
+    };
+
+    document.getElementById("aiPolishBtn").onclick = async () => {
+      if (!state.notesText.trim()) return toast("Add notes first.");
+      const btn = document.getElementById("aiPolishBtn"); btn.disabled = true; btn.textContent = "Structuring...";
+      state.notesText = await polishWithAiIfAvailable(state.notesText, (msg) => { btn.textContent = msg; });
+      if (state.activeNotebook !== "(Scratchpad)") { data.notebooks[state.activeNotebook] = state.notesText; persist(); }
+      toast("Notes structured."); render();
+    };
+
+    document.getElementById("ytFetchBtn").onclick = async () => {
+      const url = document.getElementById("ytUrlInp").value.trim(); if (!url) return toast("Paste a YouTube URL.");
+      toast("Fetching transcript...");
+      try {
+        const r = await fetch(`/api/youtube?url=${encodeURIComponent(url)}`);
+        const res = await r.json();
+        if (!r.ok) return toast(res.error || "Unable to fetch captions.");
+        state.notesText = res.transcript; state.quiz = null; toast("Transcript imported."); render();
+      } catch { toast("Network error while fetching YouTube captions."); }
+    };
+
+    const handleFileUpload = async (f) => {
+      if (!f) return;
+      const stEl = document.getElementById("noteReadStatus");
+      const setStatus = (msg) => { if (stEl) stEl.textContent = msg; };
+      try {
+        const text = await extractAnyFile(f, setStatus);
+        if (!text || !text.trim()) return toast("No readable text found in file.");
+        state.notesText = text; state.quiz = null; state.fcIdx = 0; state.fcFlip = false;
+        toast(`Imported ${f.name}.`); render();
+      } catch (err) {
+        setStatus("Import failed");
+        toast(err?.message || "Could not read file.");
+      }
+    };
+    const fileInput = document.getElementById("noteFileUp"), dropZone = document.getElementById("noteDropZone");
+    fileInput.onchange = (e) => handleFileUpload(e.target.files[0]);
+    dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add("dragover"); };
+    dropZone.ondragleave = () => dropZone.classList.remove("dragover");
+    dropZone.ondrop = (e) => { e.preventDefault(); dropZone.classList.remove("dragover"); if (e.dataTransfer?.files?.[0]) handleFileUpload(e.dataTransfer.files[0]); };
+
+    root.querySelectorAll("[data-nptab]").forEach((b) => { b.onclick = () => { state.notesPanelTab = b.dataset.nptab; render(); }; });
+    if (state.notesPanelTab === "map" && words >= 30) drawConceptMapCanvas(extractKeywords(notes, 10));
+  }
+
+  // ---------------- Page 5: Flashcards & Assessments ----------------
   function gradeActiveQuiz() {
     if (!state.quiz) return;
     const answers = state.quiz.map((_, i) => state.quizAnswers[i] || null);
@@ -1856,11 +2085,14 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     data.quizzes.push({ date: todayISO(0), score, total: state.quiz.length });
     const existing = new Set(data.mistake_vault.map((x) => x.question));
     let added = 0;
-    state.quiz.forEach((q, i) => { if (answers[i] !== q.answer && !existing.has(q.question)) { data.mistake_vault.push({ question: q.question, options: q.options, answer: q.answer, source: q.source, streak: 0 }); existing.add(q.question); added++; } });
+    state.quiz.forEach((q, i) => {
+      if (answers[i] !== q.answer && !existing.has(q.question)) {
+        data.mistake_vault.push({ question: q.question, options: q.options, answer: q.answer, source: q.source, streak: 0 });
+        existing.add(q.question); added++;
+      }
+    });
     persist(); state.quizDone = true; state.quizDeadline = null;
-    if (added) toast(`🎯 ${added} missed question(s) added to Mistake Vault!`);
-    if (score / Math.max(1, state.quiz.length) >= 0.6) { const [em, ti] = pickQuip(WIN_QUIPS); showVibePopup(em, ti, `Scored ${score}/${state.quiz.length}!`, "win"); fireConfetti(); }
-    else { const [em, ti, su] = pickQuip(FLOP_QUIPS); showVibePopup(em, ti, `Scored ${score}/${state.quiz.length} — hit Mistake Vault! ${su}`, "flop"); }
+    toast(`Quiz scored ${score}/${state.quiz.length}.${added ? ` ${added} question(s) added to Mistake Vault.` : ""}`);
     render();
   }
 
@@ -1870,798 +2102,968 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     const score = state.mockQuiz.filter((q, i) => answers[i] === q.answer).length;
     data.quizzes.push({ date: todayISO(0), score, total: state.mockQuiz.length });
     const existing = new Set(data.mistake_vault.map((x) => x.question));
-    state.mockQuiz.forEach((q, i) => { if (answers[i] !== q.answer && !existing.has(q.question)) { data.mistake_vault.push({ question: q.question, options: q.options, answer: q.answer, source: q.source, streak: 0 }); existing.add(q.question); } });
-    persist(); state.mockDone = true; state.mockDeadline = null; render();
-  }
-
-  function drawConceptMapCanvas(terms) {
-    const cvs = document.getElementById("conceptCanvas"); if (!cvs) return;
-    const ctx = cvs.getContext("2d"), dpr = window.devicePixelRatio || 1;
-    cvs.width = cvs.offsetWidth * dpr; cvs.height = 330 * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const W = cvs.offsetWidth, H = 330, th = THEMES[data.theme] || THEMES["Midnight Bento"];
-    const nodes = [{ label: "CORE NOTES", x: W / 2, y: H / 2, vx: 0, vy: 0, r: 28, core: true }];
-    terms.slice(0, 10).forEach((t, i) => { const a = (i / Math.max(1, Math.min(10, terms.length))) * 6.28; nodes.push({ label: t, x: W / 2 + Math.cos(a) * (95 + (i % 2) * 35), y: H / 2 + Math.sin(a) * (95 + (i % 2) * 35), vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4, r: 18, core: false }); });
-    let drag = null;
-    cvs.onmousedown = (e) => { const r = cvs.getBoundingClientRect(); drag = nodes.find((n) => Math.hypot(n.x - (e.clientX - r.left), n.y - (e.clientY - r.top)) < n.r + 12) || null; };
-    window.onmousemove = (e) => { if (!drag) return; const r = cvs.getBoundingClientRect(); drag.x = Math.max(30, Math.min(W - 30, e.clientX - r.left)); drag.y = Math.max(30, Math.min(H - 30, e.clientY - r.top)); };
-    window.onmouseup = () => { drag = null; };
-    function loop() {
-      if (!document.body.contains(cvs)) return;
-      ctx.clearRect(0, 0, W, H);
-      for (let i = 1; i < nodes.length; i++) {
-        const n = nodes[i]; if (n !== drag) { n.x += n.vx; n.y += n.vy; if (n.x < 45 || n.x > W - 45) n.vx *= -1; if (n.y < 36 || n.y > H - 30) n.vy *= -1; }
-        ctx.strokeStyle = th.s + "55"; ctx.beginPath(); ctx.moveTo(nodes[0].x, nodes[0].y); ctx.lineTo(n.x, n.y); ctx.stroke();
+    state.mockQuiz.forEach((q, i) => {
+      if (answers[i] !== q.answer && !existing.has(q.question)) {
+        data.mistake_vault.push({ question: q.question, options: q.options, answer: q.answer, source: q.source, streak: 0 });
+        existing.add(q.question);
       }
-      for (const n of nodes) {
-        ctx.save(); ctx.shadowColor = n.core ? th.s : th.p; ctx.shadowBlur = 16; ctx.fillStyle = n.core ? th.p : "#1e293b"; ctx.strokeStyle = n.core ? "#fff" : th.s; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 6.28); ctx.fill(); ctx.stroke(); ctx.restore();
-        ctx.fillStyle = "#f8fafc"; ctx.font = "600 12px sans-serif"; ctx.textAlign = "center"; ctx.fillText(n.label, n.x, n.y + n.r + 14);
-      }
-      requestAnimationFrame(loop);
-    }
-    requestAnimationFrame(loop);
-  }
-
-  // ---------------- Multi-Format Smart File Reader (PDF / Word / Image / Text + AI / OCR) ----------------
-  const _extCache = {};
-  function loadExtScript(src) {
-    if (_extCache[src]) return _extCache[src];
-    _extCache[src] = new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = src; s.async = true;
-      s.onload = () => resolve();
-      s.onerror = () => { delete _extCache[src]; reject(new Error("Failed to load reader library: " + src)); };
-      document.head.appendChild(s);
     });
-    return _extCache[src];
+    persist(); state.mockDone = true; state.mockDeadline = null;
+    toast(`Mock exam scored ${score}/${state.mockQuiz.length}.`);
+    render();
   }
 
-  function cleanExtractedText(raw) {
-    return String(raw || "")
-      .replace(/\r\n?/g, "\n")
-      .replace(/([a-zA-Z])-\n([a-zA-Z])/g, "$1$2")
-      .split("\n")
-      .filter((ln) => !/^\s*(?:page\s+\d+(?:\s+of\s+\d+)?|\d{1,4})\s*$/i.test(ln))
-      .reduce((acc, ln) => {
-        const t = ln.trim();
-        if (!t) { acc.push(""); return acc; }
-        const prev = acc[acc.length - 1];
-        const isList = /^(?:[•\-\*]|\d+[\.\)]|[A-Z][A-Za-z0-9\s]{1,34}:)/.test(t);
-        if (prev && !isList && !/[.!?:\)]$/.test(prev)) acc[acc.length - 1] = prev + " " + t;
-        else acc.push(t);
-        return acc;
-      }, [])
-      .join("\n")
-      .replace(/\n{3,}/g, "\n\n")
-      .trim();
-  }
+  function renderFlashcards(root) {
+    const notesCtx = getActiveNotesContext(state.flashSource);
+    const allCards = makeFlashcards(notesCtx);
+    const dueCards = state.fcDueOnly ? allCards.filter((c) => !data.cards[cardId(c)] || data.cards[cardId(c)].due <= todayISO(0)) : allCards;
+    const masteredCount = allCards.filter((c) => (data.cards[cardId(c)]?.box || 0) >= 3).length;
 
-  async function tryAiCall(payload) {
-    const order = payload.imageBase64
-      ? (state.apiKeys.claude && !state.apiKeys.gemini ? ["claude", "gemini"] : ["gemini", "claude"])
-      : [state.aiProvider !== "offline" ? state.aiProvider : "gemini", "groq", "claude"];
-    for (const prov of [...new Set(order)]) {
-      try {
-        const r = await fetch("/api/ai", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...payload, provider: prov, apiKey: state.apiKeys[prov] || "" }),
-        });
-        const out = await r.json();
-        if (r.ok && out.text) return out.text.trim();
-      } catch {}
-    }
-    return null;
-  }
-
-  async function polishWithAiIfAvailable(rawText, setStatus) {
-    const cleaned = cleanExtractedText(rawText);
-    if (!cleaned || cleaned.length < 30) return cleaned;
-    setStatus("🧠 Structuring study notes…");
-    const aiText = await tryAiCall({
-      prompt: `Clean and organize these study notes cleanly for flashcards, summaries, and quizzes. Fix any OCR/PDF errors, keep all facts and formulas, and write clear "Term: definition" or "X is Y" lines:\n\n${cleaned.slice(0, 12000)}`,
-      systemOverride: "You clean raw document/OCR text into accurate, structured student notes without adding fluff.",
-    });
-    return aiText || cleaned;
-  }
-
-  function compressDataUrl(dataUrl, maxDim = 1800) {
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const cvs = document.createElement("canvas");
-        cvs.width = Math.max(1, Math.round(img.width * scale));
-        cvs.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = cvs.getContext("2d");
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, cvs.width, cvs.height);
-        ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
-        resolve(cvs.toDataURL("image/jpeg", 0.88).split(",")[1]);
-      };
-      img.onerror = () => resolve(dataUrl.split(",")[1] || "");
-      img.src = dataUrl;
-    });
-  }
-
-  async function ocrOffline(source, setStatus) {
-    setStatus("🔎 Loading offline OCR engine…");
-    await loadExtScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
-    const res = await window.Tesseract.recognize(source, "eng", {
-      logger: (m) => {
-        if (m.status === "recognizing text") setStatus(`🔎 Reading text (OCR ${Math.round((m.progress || 0) * 100)}%)…`);
-      },
-    });
-    return res?.data?.text || "";
-  }
-
-  async function readImageSmart(fileOrDataUrl, setStatus) {
-    const dataUrl = typeof fileOrDataUrl === "string"
-      ? fileOrDataUrl
-      : await new Promise((res) => { const rd = new FileReader(); rd.onload = () => res(rd.result); rd.readAsDataURL(fileOrDataUrl); });
-    setStatus("🤖 Reading image with AI Vision…");
-    const b64 = await compressDataUrl(dataUrl);
-    const aiText = await tryAiCall({ imageBase64: b64, imageMime: "image/jpeg" });
-    if (aiText) return aiText;
-    return await ocrOffline(dataUrl, setStatus);
-  }
-
-  async function extractPdfSmart(file, setStatus) {
-    setStatus("📕 Loading PDF reader…");
-    await loadExtScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
-    const buf = await file.arrayBuffer();
-    const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
-    const total = Math.min(pdf.numPages, 35);
-    const pageTexts = [];
-    let scannedPages = 0;
-
-    for (let p = 1; p <= total; p++) {
-      setStatus(`📕 Reading PDF page ${p}/${total}…`);
-      const page = await pdf.getPage(p);
-      const tc = await page.getTextContent();
-      const lines = {};
-      for (const item of tc.items || []) {
-        const y = Math.round((item.transform?.[5] || 0) / 4) * 4;
-        if (!lines[y]) lines[y] = [];
-        lines[y].push({ x: item.transform?.[4] || 0, str: item.str || "" });
-      }
-      const txt = Object.keys(lines)
-        .sort((a, b) => Number(b) - Number(a))
-        .map((y) => lines[y].sort((a, b) => a.x - b.x).map((i) => i.str).join(" ").replace(/\s+/g, " ").trim())
-        .filter(Boolean)
-        .join("\n");
-
-      if (txt.replace(/\s+/g, "").length >= 25) {
-        pageTexts.push(txt);
+    let tabBody = "";
+    if (state.flashTab === "cards") {
+      if (!dueCards.length) {
+        tabBody = `<div class="card">
+          <div class="card-title">No flashcards available</div>
+          <p class="muted-text" style="margin-top:6px;">Load notes in My Notes (or click Sample Notes below) or uncheck "Due only" to review all cards.</p>
+          <div style="margin-top:12px;"><button class="btn" id="fcLoadSampleBtn">Load Sample OS Notes</button></div>
+        </div>`;
       } else {
-        scannedPages++;
-        if (scannedPages <= 8) {
-          setStatus(`🖼️ Scanning image page ${p}/${total}…`);
-          const vp = page.getViewport({ scale: 2.0 });
-          const cvs = document.createElement("canvas");
-          cvs.width = vp.width; cvs.height = vp.height;
-          await page.render({ canvasContext: cvs.getContext("2d"), viewport: vp }).promise;
-          const imgTxt = await readImageSmart(cvs.toDataURL("image/jpeg", 0.9), setStatus);
-          if (imgTxt.trim()) pageTexts.push(imgTxt.trim());
-        }
-      }
-    }
-
-    let combined = pageTexts.join("\n\n");
-    if (!combined.trim() && file.size <= 3.5 * 1024 * 1024) {
-      setStatus("🤖 Sending PDF directly to AI…");
-      const b64 = await new Promise((res) => { const rd = new FileReader(); rd.onload = () => res(rd.result.split(",")[1]); rd.readAsDataURL(file); });
-      const aiPdf = await tryAiCall({ imageBase64: b64, imageMime: "application/pdf" });
-      if (aiPdf) combined = aiPdf;
-    }
-    return await polishWithAiIfAvailable(combined, setStatus);
-  }
-
-  async function extractAnyFile(file, setStatus) {
-    const name = file.name.toLowerCase();
-    const type = (file.type || "").toLowerCase();
-
-    if (type.startsWith("image/") || /\.(png|jpe?g|webp|bmp|gif|tiff?)$/.test(name)) {
-      return cleanExtractedText(await readImageSmart(file, setStatus));
-    }
-    if (type === "application/pdf" || /\.pdf$/.test(name)) {
-      return await extractPdfSmart(file, setStatus);
-    }
-    if (/\.docx$/.test(name) || type.includes("wordprocessingml")) {
-      setStatus("📘 Reading Word (.docx) document…");
-      await loadExtScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js");
-      const res = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-      return await polishWithAiIfAvailable(res.value || "", setStatus);
-    }
-    if (/\.doc$/.test(name) || type === "application/msword") {
-      setStatus("📘 Extracting legacy Word (.doc) text…");
-      const raw = new TextDecoder("utf-8", { fatal: false }).decode(await file.arrayBuffer());
-      const runs = raw.match(/[A-Za-z0-9][A-Za-z0-9 ,.;:()'"\-/\n]{12,}/g) || [];
-      return await polishWithAiIfAvailable(runs.join("\n"), setStatus);
-    }
-    if (/\.rtf$/.test(name)) {
-      const rtf = await file.text();
-      const plain = rtf.replace(/\\par[d]?/g, "\n").replace(/\{\*?\\[^}]+\}|\\[a-z]+\d*\s?|[{}]/g, "");
-      return await polishWithAiIfAvailable(plain, setStatus);
-    }
-    if (/\.html?$/.test(name)) {
-      const doc = new DOMParser().parseFromString(await file.text(), "text/html");
-      return cleanExtractedText(doc.body?.innerText || doc.body?.textContent || "");
-    }
-    setStatus("📄 Reading text file…");
-    return cleanExtractedText(await file.text());
-  }
-
-  // ---------------- Page 4: Smart Notes Studio ----------------
-  function renderNotes(root) {
-    const nbNames = ["(Unsaved scratchpad)", ...Object.keys(data.notebooks).sort()];
-    const tools = [
-      ["summary", "📌", "Summary"], ["map", "🕸️", "Concept Map"], ["cards", "🃏", "3D Flashcards"],
-      ["quiz", "❓", "Smart Quiz"], ["vault", "🎯", `Mistake Vault (${data.mistake_vault.length})`], ["mock", "📝", "Mock Exam"],
-    ];
-    const notes = state.notesText, words = notes.trim() ? notes.trim().split(/\s+/).length : 0;
-
-    let bodyHtml = "";
-    if (state.notesTab === "vault") {
-      bodyHtml = `<div class="glass-panel" style="border-color:var(--s);"><b>🎯 Mistake Vault</b><p style="font-size:12.5px;color:var(--muted);margin:4px 0 12px;">Answer each missed question right <b>2 times in a row</b> to master & clear it.</p>${
-        data.mistake_vault.length ? data.mistake_vault.map((item, idx) => `<div class="glass-panel" style="margin-top:10px;"><div><b>Q${idx + 1}.</b> ${esc(item.question)} <span style="color:var(--s)">(Streak: ${item.streak}/2)</span></div><div style="display:flex;flex-wrap:wrap;gap:12px;margin:10px 0;">${item.options.map((opt) => `<label style="cursor:pointer;"><input type="radio" name="mv_${idx}" value="${esc(opt)}"/> ${esc(opt)}</label>`).join("")}</div><button class="btn-primary-sm" data-mvchk="${idx}">Check Answer</button></div>`).join("") : `<p style="color:#10b981;font-weight:700;">🎉 Mistake Vault is completely clear!</p>`
-      }</div>`;
-    } else if (state.notesTab === "mock") {
-      bodyHtml = `<div class="glass-panel"><b>📝 Multi-Notebook Mock Exam</b><div style="display:flex;gap:10px;margin:10px 0;flex-wrap:wrap;align-items:center;"><select id="mockTime" class="input-dark" style="width:160px;"><option value="0">Untimed</option><option value="5">5 Minutes</option><option value="10">10 Minutes</option><option value="15">15 Minutes</option></select><button class="btn-primary" id="startMockBtn">🚀 Start 10-Question Exam</button><span id="mockTimerBox" class="mono" style="font-weight:700;color:#f59e0b;"></span></div>${
-        state.mockQuiz ? state.mockQuiz.map((q, i) => `<div style="padding:10px 0;border-bottom:1px solid var(--border);"><div><b>Exam Q${i + 1}.</b> ${esc(q.question)}</div><div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;">${q.options.map((o) => `<label><input type="radio" name="mq_${i}" value="${esc(o)}" ${state.mockAnswers[i] === o ? "checked" : ""} ${state.mockDone ? "disabled" : ""}/> ${esc(o)}</label>`).join("")}</div></div>`).join("") + (!state.mockDone ? `<button class="btn-primary" id="submitMockBtn" style="margin-top:12px;">Finish & Grade</button>` : `<p style="color:#10b981;font-weight:700;margin-top:10px;">Score: ${state.mockQuiz.filter((q, i) => state.mockAnswers[i] === q.answer).length}/${state.mockQuiz.length}</p>`) : `<p style="color:var(--muted);font-size:13px;">Combines your active notes and saved Subject Notebooks.</p>`
-      }</div>`;
-    } else if (words < 30) {
-      bodyHtml = `<div class="glass-panel"><p style="color:var(--muted);">Add ~30 words above (or click <b>Use Sample OS Notes</b>) to unlock Summary, Concept Map, 3D Flashcards, and Smart Quiz.</p></div>`;
-    } else if (state.notesTab === "summary") {
-      const sents = summarizeText(notes, 4), kws = extractKeywords(notes, 12);
-      bodyHtml = `<div class="glass-panel"><div class="grid-3" style="margin-bottom:12px;"><div class="metric-card"><div class="metric-lbl">Words</div><div class="metric-val">${words}</div></div><div class="metric-card"><div class="metric-lbl">Key Terms</div><div class="metric-val">${kws.length}</div></div><div class="metric-card"><div class="metric-lbl">Read Time</div><div class="metric-val">${Math.max(1, Math.round(words / 200))} min</div></div></div><b>📌 Summary</b><ul style="margin:8px 0 12px 18px;line-height:1.6;">${sents.map((s) => `<li>${esc(s)}</li>`).join("")}</ul><b>🔑 Keywords</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">${kws.map((k) => `<span class="pill-btn">${esc(k)}</span>`).join("")}</div></div>`;
-    } else if (state.notesTab === "map") {
-      bodyHtml = `<div class="glass-panel"><b>🕸️ Interactive Concept Map (Drag nodes around!)</b><canvas id="conceptCanvas" style="width:100%;height:330px;display:block;margin-top:8px;cursor:grab;background:#070b19;border-radius:14px;"></canvas></div>`;
-    } else if (state.notesTab === "cards") {
-      const allCards = makeFlashcards(notes);
-      const cards = state.fcDueOnly ? allCards.filter((c) => !data.cards[cardId(c)] || data.cards[cardId(c)].due <= todayISO(0)) : allCards;
-      if (!cards.length) { bodyHtml = `<div class="glass-panel"><p>No cards found (or all reviewed today!). Try "X is Y" sentences.</p></div>`; }
-      else {
-        state.fcIdx = Math.min(state.fcIdx, cards.length - 1);
-        const card = cards[state.fcIdx], box = data.cards[cardId(card)]?.box || 0;
-        bodyHtml = `
-          <div class="glass-panel">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-size:12.5px;color:var(--muted);">Card ${state.fcIdx + 1}/${cards.length} · Leitner Box ${box}/5</span>
-              <label style="font-size:12.5px;"><input type="checkbox" id="fcDueChk" ${state.fcDueOnly ? "checked" : ""}/> Due only</label>
-            </div>
-            <div class="fc-scene">
-              <div class="fc-flipper ${state.fcFlip ? "flipped" : ""}" id="fcBox">
-                <div class="fc-face"><h3>${esc(card.front)}</h3><span style="font-size:12px;color:var(--muted);margin-top:10px;">Tap card to flip 🔄</span></div>
-                <div class="fc-face fc-back"><b>✅ Answer</b><p style="margin-top:8px;font-size:15px;line-height:1.5;">${esc(card.back)}</p></div>
+        state.fcIdx = Math.min(state.fcIdx, dueCards.length - 1);
+        const card = dueCards[state.fcIdx], box = data.cards[cardId(card)]?.box || 0;
+        tabBody = `<div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span class="muted-label mono">Card ${state.fcIdx + 1} / ${dueCards.length} · Leitner Box ${box}/5 · ${masteredCount} mastered</span>
+            <label style="font-size:12.5px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="fcDueChk" ${state.fcDueOnly ? "checked" : ""}/> Due only</label>
+          </div>
+          <div class="fc-scene">
+            <div class="fc-flipper ${state.fcFlip ? "flipped" : ""}" id="fcBox">
+              <div class="fc-face">
+                <span class="badge" style="margin-bottom:10px;">Prompt</span>
+                <h3 style="font-size:18px;font-weight:600;">${esc(card.front)}</h3>
+                <span class="muted-label" style="margin-top:12px;">Click card to reveal answer</span>
+              </div>
+              <div class="fc-face fc-back">
+                <span class="badge badge-accent" style="margin-bottom:10px;">Answer</span>
+                <p style="font-size:15px;line-height:1.6;max-width:540px;">${esc(card.back)}</p>
               </div>
             </div>
-            <div class="grid-3">
-              <button class="btn-soft" id="fcPrev">◀ Prev</button>
-              <button class="btn-primary-sm" id="fcFlipBtn">🔄 Flip 3D</button>
-              <button class="btn-soft" id="fcNext">Next ▶</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;">
+              <button class="btn" id="fcPrev">${icon("chevron-left", 15)} Previous</button>
+              <button class="btn" id="fcFlipBtn">Flip Card</button>
+              <button class="btn" id="fcNext">Next ${icon("chevron-right", 15)}</button>
             </div>
-            ${state.fcFlip ? `<div class="grid-2" style="margin-top:10px;"><button class="btn-soft" id="fcKnow">✅ I Knew It</button><button class="btn-soft" id="fcSoon">🔁 Show Again Soon</button></div>` : ""}
-          </div>`;
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-danger" id="fcSoon">Needs Review</button>
+              <button class="btn btn-primary" id="fcKnow">Know It</button>
+            </div>
+          </div>
+        </div>`;
       }
-    } else if (state.notesTab === "quiz") {
-      bodyHtml = `<div class="glass-panel"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;"><select id="qSpeed" class="input-dark" style="width:160px;"><option value="0">Untimed</option><option value="60">⏱️ 60s Speed Mode</option><option value="120">⏱️ 120s Exam Mode</option></select><button class="btn-primary" id="genQuizBtn">🎲 Generate Smart Quiz</button><span id="quizTimerBox" class="mono" style="font-weight:700;color:#f59e0b;"></span></div>${
-        state.quiz ? state.quiz.map((q, i) => `<div style="padding:10px 0;border-bottom:1px solid var(--border);"><div><b>Q${i + 1}.</b> ${esc(q.question)}</div><div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:7px;">${q.options.map((o) => `<label style="cursor:pointer;"><input type="radio" name="qz_${i}" value="${esc(o)}" ${state.quizAnswers[i] === o ? "checked" : ""} ${state.quizDone ? "disabled" : ""}/> ${esc(o)}</label>`).join("")}</div>${state.quizDone && state.quizAnswers[i] !== q.answer ? `<div style="color:#f43f5e;font-size:12.5px;margin-top:5px;">Answer: <b>${esc(q.answer)}</b> <button class="btn-soft" style="padding:2px 8px;font-size:11px;margin-left:6px;" data-askmiss="${i}">🤖 Ask ${TUTOR_NAME}</button></div>` : ""}</div>`).join("") + (!state.quizDone ? `<button class="btn-primary" id="submitQuizBtn" style="margin-top:12px;">Submit Answers</button>` : `<h3 style="color:#10b981;margin-top:10px;">Score: ${state.quiz.filter((q, i) => state.quizAnswers[i] === q.answer).length}/${state.quiz.length}</h3>`) : `<p style="color:var(--muted);font-size:13px;">Smart distractors built directly from your notes' domain terms.</p>`
-      }</div>`;
+    } else if (state.flashTab === "quiz") {
+      tabBody = `<div class="card">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+          <select id="qSpeed" class="select" style="width:165px;"><option value="0">Untimed</option><option value="60">60 Seconds</option><option value="120">2 Minutes</option></select>
+          <button class="btn btn-primary" id="genQuizBtn">Generate Practice Quiz</button>
+          <span id="quizTimerBox" class="mono badge badge-warning"></span>
+        </div>
+        ${state.quiz ? state.quiz.map((q, i) => `
+          <div class="list-row" style="flex-direction:column;align-items:flex-start;">
+            <div style="font-weight:500;">Q${i + 1}. ${esc(q.question)}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;">
+              ${q.options.map((o) => `<label style="cursor:pointer;display:flex;align-items:center;gap:6px;"><input type="radio" name="qz_${i}" value="${esc(o)}" ${state.quizAnswers[i] === o ? "checked" : ""} ${state.quizDone ? "disabled" : ""}/> ${esc(o)}</label>`).join("")}
+            </div>
+            ${state.quizDone && state.quizAnswers[i] !== q.answer ? `<div style="margin-top:6px;display:flex;align-items:center;gap:8px;"><span class="badge badge-danger">Correct answer: ${esc(q.answer)}</span><button class="btn btn-xs" data-askmiss="${i}">Ask AI Tutor</button></div>` : ""}
+          </div>
+        `).join("") + (!state.quizDone ? `<button class="btn btn-primary" id="submitQuizBtn" style="margin-top:14px;">Submit & Grade</button>` : `<div class="badge badge-accent" style="margin-top:12px;">Score: ${state.quiz.filter((q, i) => state.quizAnswers[i] === q.answer).length} / ${state.quiz.length}</div>`)
+        : `<p class="muted-text">Generates multiple-choice questions using distractors drawn directly from your selected notes.</p>`}
+      </div>`;
+    } else {
+      tabBody = `<div class="card">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+          <select id="mockTime" class="select" style="width:165px;"><option value="0">Untimed</option><option value="5">5 Minutes</option><option value="10">10 Minutes</option><option value="15">15 Minutes</option></select>
+          <button class="btn btn-primary" id="startMockBtn">Start 10-Question Mock Exam</button>
+          <span id="mockTimerBox" class="mono badge badge-warning"></span>
+        </div>
+        ${state.mockQuiz ? state.mockQuiz.map((q, i) => `
+          <div class="list-row" style="flex-direction:column;align-items:flex-start;">
+            <div style="font-weight:500;">Exam Q${i + 1}. ${esc(q.question)}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;">
+              ${q.options.map((o) => `<label style="cursor:pointer;display:flex;align-items:center;gap:6px;"><input type="radio" name="mq_${i}" value="${esc(o)}" ${state.mockAnswers[i] === o ? "checked" : ""} ${state.mockDone ? "disabled" : ""}/> ${esc(o)}</label>`).join("")}
+            </div>
+          </div>
+        `).join("") + (!state.mockDone ? `<button class="btn btn-primary" id="submitMockBtn" style="margin-top:14px;">Finish Mock Exam</button>` : `<div class="badge badge-accent" style="margin-top:12px;">Exam Score: ${state.mockQuiz.filter((q, i) => state.mockAnswers[i] === q.answer).length} / ${state.mockQuiz.length}</div>`)
+        : `<p class="muted-text">Combines your active scratchpad and saved notebooks into a comprehensive assessment.</p>`}
+      </div>`;
     }
 
+    const srcOpts = [["active", "Active Notes"], ["all", "All Notebooks"], ...Object.keys(data.notebooks).map((k) => [`nb:${k}`, `Notebook: ${k}`])];
     root.innerHTML = `
-      <h2 style="margin-bottom:10px;">📝 Smart Notes Studio</h2>
-      <div class="glass-panel">
-        <div class="grid-3">
-          <select id="nbSelect" class="input-dark">${nbNames.map((n) => `<option ${n === state.activeNotebook ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
-          <input id="nbSaveName" class="input-dark" value="${state.activeNotebook === "(Unsaved scratchpad)" ? "" : esc(state.activeNotebook)}" placeholder="Save as subject (e.g. DBMS)"/>
-          <button class="btn-primary-sm" id="nbSaveBtn">💾 Save Notebook</button>
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Flashcards & Assessments</h1>
+          <p class="page-subtitle">Spaced-repetition review, quick knowledge checks, and timed mock exams</p>
         </div>
-        <div class="grid-2" style="margin-top:10px;">
-          <div>
-            <label style="font-size:12px;color:var(--muted);font-weight:700;">📎 Upload PDF, Word, Image, or Text (All Formats · AI + OCR)</label>
-            <label class="dropzone" id="noteDropZone">
-              <span id="noteReadStatus" style="font-size:12.5px;color:var(--muted);font-weight:600;">Drop PDF / DOCX / Photo / TXT or click to browse…</span>
-              <span class="pill-btn" style="padding:4px 10px;">Browse</span>
-              <input type="file" id="noteFileUp" accept=".pdf,.doc,.docx,.txt,.md,.rtf,.csv,.tsv,.json,.html,.htm,.log,.png,.jpg,.jpeg,.webp,.bmp,.gif,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*,text/*" style="display:none;"/>
-            </label>
+        <div class="page-actions">
+          <select id="fcSrcSel" class="select" style="width:200px;">${srcOpts.map(([v, l]) => `<option value="${esc(v)}" ${state.flashSource === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+          <div class="segmented">
+            <button class="seg-btn ${state.flashTab === "cards" ? "active" : ""}" data-ftab="cards">Flashcards</button>
+            <button class="seg-btn ${state.flashTab === "quiz" ? "active" : ""}" data-ftab="quiz">Quiz</button>
+            <button class="seg-btn ${state.flashTab === "mock" ? "active" : ""}" data-ftab="mock">Mock Exam</button>
           </div>
-          <div><label style="font-size:12px;color:var(--muted);font-weight:700;">🎬 Import YouTube Captions</label><div style="display:flex;gap:6px;margin-top:4px;"><input id="ytUrlInp" class="input-dark" placeholder="https://youtube.com/watch?v=..."/><button class="btn-soft" id="ytFetchBtn">⬇ Fetch</button></div></div>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;flex-wrap:wrap;gap:8px;">
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn-soft" id="loadSampleBtn">⚡ Sample Notes</button>
-            <button class="btn-soft" id="voiceNotesBtn">🎤 Voice Notes</button>
-            <button class="btn-primary-sm" id="aiPolishBtn" title="Clean up notes & generate crisp definitions for flashcards/summary">✨ AI Polish & Structure</button>
-          </div>
-          <span style="font-size:12px;color:var(--muted);">${words} words · ${makeFlashcards(notes).length} flashcards ready</span>
-        </div>
-        <textarea id="notesTextarea" rows="6" placeholder="Paste lecture notes or upload any PDF / Word / Photo / TXT above…">${esc(notes)}</textarea>
       </div>
-
-      <div class="section-title">🚀 Study Tools</div>
-      <div class="grid-6" id="studioBar" style="margin-bottom:14px;">
-        ${tools.map(([k, ico, lbl]) => `<button class="studio-btn ${state.notesTab === k ? "active" : ""}" data-st="${k}"><span style="font-size:20px">${ico}</span><span>${lbl}</span></button>`).join("")}
-      </div>
-      ${bodyHtml}
+      ${tabBody}
     `;
 
-    document.getElementById("nbSelect").onchange = (e) => { state.activeNotebook = e.target.value; if (data.notebooks[state.activeNotebook]) state.notesText = data.notebooks[state.activeNotebook]; render(); };
-    document.getElementById("nbSaveBtn").onclick = () => { const name = document.getElementById("nbSaveName").value.trim(); if (!name) return toast("Enter a notebook name."); data.notebooks[name] = state.notesText; state.activeNotebook = name; persist(); toast(`Saved "${name}"!`); render(); };
-    document.getElementById("loadSampleBtn").onclick = () => { state.notesText = SAMPLE_NOTES; state.quiz = null; state.fcIdx = 0; state.fcFlip = false; render(); };
-    document.getElementById("notesTextarea").oninput = (e) => { state.notesText = e.target.value; };
-    document.getElementById("voiceNotesBtn").onclick = () => {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return toast("Voice dictation needs Chrome / Edge SpeechRecognition.");
-      if (state._sr) { state._sr.stop(); state._sr = null; toast("🎤 Stopped recording."); document.getElementById("voiceNotesBtn").textContent = "🎤 Voice Notes"; return; }
-      const rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = "en-US";
-      let base = state.notesText ? state.notesText.trim() + "\n" : "";
-      rec.onresult = (ev) => {
-        let txt = ""; for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
-        state.notesText = base + txt.trim();
-        const ta = document.getElementById("notesTextarea"); if (ta) ta.value = state.notesText;
-      };
-      rec.onend = () => { state._sr = null; const vb = document.getElementById("voiceNotesBtn"); if (vb) vb.textContent = "🎤 Voice Notes"; };
-      rec.start(); state._sr = rec;
-      document.getElementById("voiceNotesBtn").textContent = "🛑 Stop Mic";
-      toast("🎤 Listening… speak your study notes!");
-    };
-    document.getElementById("aiPolishBtn").onclick = async () => {
-      if (!state.notesText.trim()) return toast("Add or upload notes first!");
-      const btn = document.getElementById("aiPolishBtn");
-      btn.disabled = true; btn.textContent = "🧠 Polishing…";
-      state.notesText = await polishWithAiIfAvailable(state.notesText, (msg) => { btn.textContent = msg; });
-      state.quiz = null; state.fcIdx = 0; state.fcFlip = false;
-      toast(`✨ Polished! ${makeFlashcards(state.notesText).length} flashcards & summary ready.`);
-      render();
-    };
-    document.getElementById("ytFetchBtn").onclick = async () => {
-      const url = document.getElementById("ytUrlInp").value.trim(); if (!url) return toast("Paste a YouTube URL.");
-      toast("Fetching captions…"); const r = await fetch(`/api/youtube?url=${encodeURIComponent(url)}`); const res = await r.json();
-      if (!r.ok) return toast("❌ " + (res.error || "Failed")); state.notesText = res.transcript; state.quiz = null; toast("🎬 Imported transcript!"); render();
-    };
+    document.getElementById("fcSrcSel").onchange = (e) => { state.flashSource = e.target.value; state.fcIdx = 0; state.fcFlip = false; render(); };
+    root.querySelectorAll("[data-ftab]").forEach((b) => { b.onclick = () => { state.flashTab = b.dataset.ftab; render(); }; });
+    if (document.getElementById("fcLoadSampleBtn")) document.getElementById("fcLoadSampleBtn").onclick = () => { state.notesText = SAMPLE_NOTES; state.flashSource = "active"; render(); };
 
-    const handleFileUpload = async (f) => {
-      if (!f) return;
-      const stEl = document.getElementById("noteReadStatus");
-      const setStatus = (msg) => { if (stEl) stEl.textContent = msg; };
-      try {
-        const text = await extractAnyFile(f, setStatus);
-        if (!text || !text.trim()) {
-          setStatus("⚠️ Could not find readable text in this file.");
-          return toast("⚠️ No readable text found in file.");
-        }
-        state.notesText = text;
-        state.quiz = null;
-        state.fcIdx = 0;
-        state.fcFlip = false;
-        const wc = text.trim().split(/\s+/).length;
-        const fcCount = makeFlashcards(text).length;
-        toast(`✅ Read ${f.name}: ${wc} words · ${fcCount} flashcards ready!`);
-        render();
-      } catch (err) {
-        setStatus("❌ Failed to read file");
-        toast("❌ " + (err?.message || "Could not read file."));
-      }
-    };
-
-    const fileInput = document.getElementById("noteFileUp");
-    const dropZone = document.getElementById("noteDropZone");
-    fileInput.onchange = (e) => handleFileUpload(e.target.files[0]);
-    dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add("dragover"); };
-    dropZone.ondragleave = () => dropZone.classList.remove("dragover");
-    dropZone.ondrop = (e) => {
-      e.preventDefault(); dropZone.classList.remove("dragover");
-      if (e.dataTransfer?.files?.[0]) handleFileUpload(e.dataTransfer.files[0]);
-    };
-    root.querySelectorAll("[data-st]").forEach((b) => { b.onclick = () => { state.notesTab = b.dataset.st; render(); }; });
-    if (state.notesTab === "map" && words >= 30) drawConceptMapCanvas(extractKeywords(notes, 10));
-    if (state.notesTab === "cards") {
-      if (document.getElementById("fcDueChk")) document.getElementById("fcDueChk").onchange = (e) => { state.fcDueOnly = e.target.checked; render(); };
-      const toggleFlip = () => { state.fcFlip = !state.fcFlip; const el = document.getElementById("fcBox"); if (el) el.classList.toggle("flipped", state.fcFlip); setTimeout(() => render(), 240); };
-      if (document.getElementById("fcBox")) document.getElementById("fcBox").onclick = toggleFlip;
-      if (document.getElementById("fcFlipBtn")) document.getElementById("fcFlipBtn").onclick = toggleFlip;
-      if (document.getElementById("fcPrev")) document.getElementById("fcPrev").onclick = () => { state.fcIdx = Math.max(0, state.fcIdx - 1); state.fcFlip = false; render(); };
-      if (document.getElementById("fcNext")) document.getElementById("fcNext").onclick = () => { state.fcIdx++; state.fcFlip = false; render(); };
+    if (state.flashTab === "cards" && dueCards.length) {
+      document.getElementById("fcDueChk").onchange = (e) => { state.fcDueOnly = e.target.checked; render(); };
+      const toggleFlip = () => { state.fcFlip = !state.fcFlip; document.getElementById("fcBox")?.classList.toggle("flipped", state.fcFlip); };
+      document.getElementById("fcBox").onclick = toggleFlip;
+      document.getElementById("fcFlipBtn").onclick = toggleFlip;
+      document.getElementById("fcPrev").onclick = () => { state.fcIdx = Math.max(0, state.fcIdx - 1); state.fcFlip = false; render(); };
+      document.getElementById("fcNext").onclick = () => { state.fcIdx = (state.fcIdx + 1) % dueCards.length; state.fcFlip = false; render(); };
       const rate = (knew) => {
-        const allC = makeFlashcards(notes), cards = state.fcDueOnly ? allC.filter((c) => !data.cards[cardId(c)] || data.cards[cardId(c)].due <= todayISO(0)) : allC;
-        const cid = cardId(cards[state.fcIdx]), cur = data.cards[cid]?.box || 0, nextBox = knew ? Math.min(5, cur + 1) : 1;
-        data.cards[cid] = { box: nextBox, due: todayISO([1, 2, 4, 8, 16][nextBox - 1]) }; persist(); state.fcIdx++; state.fcFlip = false; render();
+        const cid = cardId(dueCards[state.fcIdx]), cur = data.cards[cid]?.box || 0, nextBox = knew ? Math.min(5, cur + 1) : 1;
+        data.cards[cid] = { box: nextBox, due: todayISO([1, 2, 4, 8, 16][nextBox - 1]) };
+        persist(); state.fcIdx++; state.fcFlip = false; render();
       };
-      if (document.getElementById("fcKnow")) document.getElementById("fcKnow").onclick = () => rate(true);
-      if (document.getElementById("fcSoon")) document.getElementById("fcSoon").onclick = () => rate(false);
+      document.getElementById("fcKnow").onclick = () => rate(true);
+      document.getElementById("fcSoon").onclick = () => rate(false);
     }
-    if (state.notesTab === "quiz") {
-      if (document.getElementById("genQuizBtn")) document.getElementById("genQuizBtn").onclick = () => { state.quiz = smartMakeQuiz(notes, 5); state.quizDone = false; state.quizAnswers = {}; const sec = Number(document.getElementById("qSpeed").value || 0); state.quizDeadline = sec ? Date.now() + sec * 1000 : null; render(); };
+    if (state.flashTab === "quiz") {
+      document.getElementById("genQuizBtn").onclick = () => {
+        const qz = smartMakeQuiz(notesCtx, 5);
+        if (!qz.length) return toast("Add more detailed notes (~40+ words) first.");
+        state.quiz = qz; state.quizDone = false; state.quizAnswers = {};
+        const sec = Number(document.getElementById("qSpeed").value || 0);
+        state.quizDeadline = sec ? Date.now() + sec * 1000 : null;
+        render();
+      };
       root.querySelectorAll('input[name^="qz_"]').forEach((i) => { i.onchange = () => { state.quizAnswers[Number(i.name.slice(3))] = i.value; }; });
       if (document.getElementById("submitQuizBtn")) document.getElementById("submitQuizBtn").onclick = gradeActiveQuiz;
-      root.querySelectorAll("[data-askmiss]").forEach((b) => { b.onclick = () => { const q = state.quiz[Number(b.dataset.askmiss)]; state.pendingTutorQ = `Explain why "${q.answer}" is the correct concept in: ${q.source}`; state.page = "tutor"; render(); }; });
+      root.querySelectorAll("[data-askmiss]").forEach((b) => { b.onclick = () => { const q = state.quiz[Number(b.dataset.askmiss)]; state.pendingTutorQ = `Explain why "${q.answer}" is correct in: ${q.source}`; state.page = "tutor"; render(); }; });
     }
-    if (state.notesTab === "vault") {
-      root.querySelectorAll("[data-mvchk]").forEach((b) => {
-        b.onclick = () => {
-          const i = Number(b.dataset.mvchk), sel = root.querySelector(`input[name="mv_${i}"]:checked`)?.value, item = data.mistake_vault[i];
-          if (sel === item.answer) { item.streak++; if (item.streak >= 2) { data.mistake_vault.splice(i, 1); toast("🏆 Mastered & cleared!"); } else toast("✅ Right! 1 more time to clear."); }
-          else { item.streak = 0; toast(`❌ Answer: ${item.answer}`); }
-          persist(); render();
-        };
-      });
-    }
-    if (state.notesTab === "mock") {
-      if (document.getElementById("startMockBtn")) document.getElementById("startMockBtn").onclick = () => { const combined = [notes, ...Object.values(data.notebooks)].filter(Boolean).join("\n\n"); state.mockQuiz = smartMakeQuiz(combined, 10); state.mockDone = false; state.mockAnswers = {}; const mins = Number(document.getElementById("mockTime").value || 0); state.mockDeadline = mins ? Date.now() + mins * 60000 : null; render(); };
+    if (state.flashTab === "mock") {
+      document.getElementById("startMockBtn").onclick = () => {
+        const combined = [state.notesText, ...Object.values(data.notebooks)].filter(Boolean).join("\n\n");
+        const mq = smartMakeQuiz(combined, 10);
+        if (!mq.length) return toast("Add notes to build a mock exam.");
+        state.mockQuiz = mq; state.mockDone = false; state.mockAnswers = {};
+        const mins = Number(document.getElementById("mockTime").value || 0);
+        state.mockDeadline = mins ? Date.now() + mins * 60000 : null;
+        render();
+      };
       root.querySelectorAll('input[name^="mq_"]').forEach((i) => { i.onchange = () => { state.mockAnswers[Number(i.name.slice(3))] = i.value; }; });
       if (document.getElementById("submitMockBtn")) document.getElementById("submitMockBtn").onclick = gradeMockExam;
     }
   }
 
-  // ---------------- Page 5: Nova AI & Feynman Tutor ----------------
+  // ---------------- Page 6: AI Tutor (Q&A + Feynman Mode) ----------------
   function renderTutor(root) {
-    const nbChoices = [["active", "Active Smart Notes"], ["all", "All Saved Notebooks"], ...Object.keys(data.notebooks).map((k) => [`nb:${k}`, `Notebook: ${k}`])];
-    state.tutorCtx = state.tutorCtx || "active"; state.tutorMode = state.tutorMode || "qa";
+    const nbChoices = [["active", "Active Notes"], ["all", "All Notebooks"], ...Object.keys(data.notebooks).map((k) => [`nb:${k}`, `Notebook: ${k}`])];
+    const msgs = state.tutorMode === "feynman" ? state.feynmanChat : state.chat;
+    const suggestions = state.tutorMode === "feynman"
+      ? ["Deadlock occurs when processes wait cyclically on held resources...", "Virtual memory separates logical addresses from physical RAM frames via paging..."]
+      : ["Summarize the key points from my notes", "Create a structured exam checklist", "Explain deadlock conditions simply", "What are the top key terms to memorize?"];
+
     root.innerHTML = `
-      <h2 style="margin-bottom:10px;">🤖 Ask ${TUTOR_NAME} (AI Tutor)</h2>
-      <div class="glass-panel" id="tutorConfigTarget">
-        <div class="grid-3">
-          <select id="tProv" class="input-dark"><option value="offline" ${state.aiProvider === "offline" ? "selected" : ""}>${TUTOR_NAME} Offline (Built-in)</option><option value="gemini" ${state.aiProvider === "gemini" ? "selected" : ""}>${TUTOR_NAME} · Gemini (Free API)</option><option value="groq" ${state.aiProvider === "groq" ? "selected" : ""}>${TUTOR_NAME} · Groq Llama 3.3</option><option value="claude" ${state.aiProvider === "claude" ? "selected" : ""}>${TUTOR_NAME} · Claude</option></select>
-          <select id="tStyle" class="input-dark"><option value="qa" ${state.tutorMode === "qa" ? "selected" : ""}>💬 Q&A with ${TUTOR_NAME}</option><option value="feynman" ${state.tutorMode === "feynman" ? "selected" : ""}>🧠 Feynman Mode (Teach ${TUTOR_NAME})</option></select>
-          <select id="tCtx" class="input-dark">${nbChoices.map(([v, l]) => `<option value="${esc(v)}" ${state.tutorCtx === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">${TUTOR_NAME} AI Study Tutor</h1>
+          <p class="page-subtitle">Contextual Q&A, Feynman active recall grading, OCR upload, and note synthesis</p>
         </div>
-        ${state.aiProvider !== "offline" ? `<div style="margin-top:10px;"><input id="tApiKey" type="password" class="input-dark" value="${esc(state.apiKeys[state.aiProvider] || "")}" placeholder="Paste ${state.aiProvider.toUpperCase()} API key (${state.aiProvider === "gemini" ? "Free: aistudio.google.com/apikey" : state.aiProvider === "groq" ? "Free: console.groq.com/keys" : "Anthropic key"})"/></div>` : ""}
+        <div class="page-actions">
+          <div class="segmented">
+            <button class="seg-btn ${state.tutorMode === "qa" ? "active" : ""}" data-tmode="qa">Q&A Assistant</button>
+            <button class="seg-btn ${state.tutorMode === "feynman" ? "active" : ""}" data-tmode="feynman">Feynman Mode</button>
+          </div>
+          <button class="btn" id="tClearBtn">${icon("trash-2", 14)} Clear</button>
+        </div>
       </div>
-      <div class="glass-panel" style="margin-top:12px;">
-        <div id="chatLog" style="display:flex;flex-direction:column;gap:10px;max-height:360px;overflow-y:auto;margin-bottom:12px;">
-          ${(state.tutorMode === "feynman" ? state.feynmanChat : state.chat).map((m) => `<div style="padding:10px 14px;border-radius:14px;background:${m.role === "user" ? "color-mix(in srgb, var(--p) 18%, var(--surface-soft))" : "var(--surface-soft)"};border:1px solid var(--border);white-space:pre-wrap;font-size:13.5px;line-height:1.5;"><b>${m.role === "user" ? "You" : `🤖 ${TUTOR_NAME}`}:</b>\n${esc(m.content)}</div>`).join("") || `<p style="color:var(--muted);font-size:13px;">${state.tutorMode === "feynman" ? `Explain a concept in plain English — ${TUTOR_NAME} will score coverage and spot gaps!` : `Ask ${TUTOR_NAME} anything about your notes, or say 'summarize'!`}</p>`}
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="grid-3">
+          <div>
+            <label class="field-label">Model Provider</label>
+            <select id="tProv" class="select">
+              <option value="offline" ${state.aiProvider === "offline" ? "selected" : ""}>Built-in Offline Tutor</option>
+              <option value="gemini" ${state.aiProvider === "gemini" ? "selected" : ""}>Google Gemini</option>
+              <option value="groq" ${state.aiProvider === "groq" ? "selected" : ""}>Groq Llama 3.3</option>
+              <option value="claude" ${state.aiProvider === "claude" ? "selected" : ""}>Anthropic Claude</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Reference Context</label>
+            <select id="tCtx" class="select">${nbChoices.map(([v, l]) => `<option value="${esc(v)}" ${state.tutorCtx === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+          </div>
+          <div>
+            <label class="field-label">Attach Document / Image (OCR)</label>
+            <label class="btn" style="width:100%;justify-content:center;">${icon("upload", 14)} <span id="tFileLbl">Upload PDF / Image / TXT</span>
+              <input type="file" id="tFileUp" accept=".pdf,.doc,.docx,.txt,.md,.png,.jpg,.jpeg,.webp" style="display:none;" />
+            </label>
+          </div>
         </div>
-        <div style="display:flex;gap:8px;"><button class="btn-soft" id="micBtn" title="Speak">🎙️</button><input id="tutorInput" class="input-dark" placeholder="${state.tutorMode === "feynman" ? `Teach ${TUTOR_NAME} a concept…` : `Ask ${TUTOR_NAME} about your notes…`}"/> <button class="btn-primary-sm" id="tutorSendBtn">Send</button></div>
+        ${state.aiProvider !== "offline" ? `<div style="margin-top:12px;"><label class="field-label">${state.aiProvider.toUpperCase()} API Key (session only)</label><input id="tApiKey" type="password" class="input" value="${esc(state.apiKeys[state.aiProvider] || "")}" placeholder="Enter your API key..."/></div>` : ""}
+      </div>
+
+      <div class="card">
+        <div class="chat-thread" id="chatLog">
+          ${msgs.length ? msgs.map((m, i) => `
+            <div class="chat-msg ${m.role}">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:12px;font-weight:600;color:var(--text-secondary);">${m.role === "user" ? "You" : TUTOR_NAME}</span>
+                ${m.role === "assistant" ? `<button class="btn btn-xs" data-tcopy="${i}">${icon("copy", 12)} Copy</button>` : ""}
+              </div>
+              <div>${formatMarkdown(m.content)}</div>
+            </div>
+          `).join("") : `
+            <div style="padding:24px 8px;text-align:center;">
+              <div class="card-title" style="margin-bottom:6px;">${state.tutorMode === "feynman" ? "Explain a concept in plain language" : "Ask a question grounded in your notes"}</div>
+              <p class="muted-label" style="max-width:480px;margin:0 auto 14px;">${state.tutorMode === "feynman" ? "Write your explanation below. Nova will score concept coverage and highlight missing details." : "Responses reference your active notebook or uploaded materials automatically."}</p>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+                ${suggestions.map((s) => `<button class="btn btn-sm" data-tsug="${esc(s)}">${esc(s)}</button>`).join("")}
+              </div>
+            </div>
+          `}
+          ${state.tutorLoading ? `<div class="chat-msg assistant muted-label">Generating response...</div>` : ""}
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+          <button class="btn" id="micBtn" title="Voice Input">${icon("mic", 15)}</button>
+          <input id="tutorInput" class="input" placeholder="${state.tutorMode === "feynman" ? "Explain a topic as if teaching someone..." : "Ask a question about your notes..."}" />
+          <button class="btn btn-primary" id="tutorSendBtn">${icon("send", 15)} Send</button>
+        </div>
       </div>
     `;
+
+    root.querySelectorAll("[data-tmode]").forEach((b) => { b.onclick = () => { state.tutorMode = b.dataset.tmode; render(); }; });
     document.getElementById("tProv").onchange = (e) => { state.aiProvider = e.target.value; render(); };
-    document.getElementById("tStyle").onchange = (e) => { state.tutorMode = e.target.value; render(); };
     document.getElementById("tCtx").onchange = (e) => { state.tutorCtx = e.target.value; };
     if (document.getElementById("tApiKey")) document.getElementById("tApiKey").oninput = (e) => { state.apiKeys[state.aiProvider] = e.target.value; };
+    document.getElementById("tClearBtn").onclick = () => {
+      if (state.tutorMode === "feynman") state.feynmanChat = [];
+      else state.chat = [];
+      render();
+    };
+
+    document.getElementById("tFileUp").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const lbl = document.getElementById("tFileLbl");
+      try {
+        const text = await extractAnyFile(f, (msg) => { if (lbl) lbl.textContent = msg; });
+        if (!text.trim()) return toast("No text extracted from file.");
+        state.notesText = (state.notesText ? state.notesText + "\n\n" : "") + text;
+        state.tutorCtx = "active";
+        toast(`Loaded text from ${f.name} into Active Notes context.`);
+        render();
+      } catch (err) {
+        toast(err?.message || "Failed to process file.");
+        if (lbl) lbl.textContent = "Upload PDF / Image / TXT";
+      }
+    };
+
     const inp = document.getElementById("tutorInput");
     if (state.pendingTutorQ) { inp.value = state.pendingTutorQ; state.pendingTutorQ = null; }
+    root.querySelectorAll("[data-tsug]").forEach((b) => { b.onclick = () => { inp.value = b.dataset.tsug; inp.focus(); }; });
+    root.querySelectorAll("[data-tcopy]").forEach((b) => {
+      b.onclick = () => {
+        const item = msgs[Number(b.dataset.tcopy)];
+        if (item) { navigator.clipboard.writeText(item.content); toast("Copied response to clipboard."); }
+      };
+    });
+
     document.getElementById("micBtn").onclick = () => {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return toast("Needs Chrome/Brave/Edge.");
-      const rec = new SR(); rec.lang = "en-US"; document.getElementById("micBtn").textContent = "🔴";
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return toast("Speech recognition requires Chrome or Edge.");
+      const rec = new SR(); rec.lang = "en-US";
       rec.onresult = (e) => { inp.value = e.results[0][0].transcript; };
-      rec.onend = () => { if (document.getElementById("micBtn")) document.getElementById("micBtn").textContent = "🎙️"; };
-      rec.start();
+      rec.start(); toast("Listening...");
     };
+
     async function sendMsg() {
-      const q = inp.value.trim(); if (!q) return;
-      const notes = getActiveNotesContext(state.tutorCtx), list = state.tutorMode === "feynman" ? state.feynmanChat : state.chat;
-      list.push({ role: "user", content: q }); inp.value = ""; render();
-      let reply = ""; const key = state.apiKeys[state.aiProvider];
-      if (state.aiProvider === "offline" || !key) { reply = state.tutorMode === "feynman" ? evaluateFeynmanOffline(q, notes) : smartOfflineAnswer(q, notes); }
-      else {
+      const q = inp.value.trim(); if (!q || state.tutorLoading) return;
+      const notes = getActiveNotesContext(state.tutorCtx);
+      const list = state.tutorMode === "feynman" ? state.feynmanChat : state.chat;
+      list.push({ role: "user", content: q });
+      inp.value = "";
+      state.tutorLoading = true;
+      render();
+
+      let reply = "";
+      const key = state.apiKeys[state.aiProvider];
+      if (state.aiProvider === "offline" || !key) {
+        reply = state.tutorMode === "feynman" ? evaluateFeynmanOffline(q, notes) : smartOfflineAnswer(q, notes);
+      } else {
         try {
           const sys = state.tutorMode === "feynman" ? `Grade this student's Feynman explanation against their notes (Clarity Score 0-100%, strengths, gaps):\n\n${notes.slice(0, 12000)}` : "";
-          const out = await (await fetch("/api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: state.aiProvider, apiKey: key, prompt: q, notes, history: list.slice(0, -1), systemOverride: sys }) })).json();
-          reply = out.text || `⚠️ ${out.error || "AI failed"} — Offline fallback:\n\n${smartOfflineAnswer(q, notes)}`;
-        } catch { reply = smartOfflineAnswer(q, notes); }
+          const r = await fetch("/api/ai", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ provider: state.aiProvider, apiKey: key, prompt: q, notes, history: list.slice(0, -1), systemOverride: sys }),
+          });
+          const out = await r.json();
+          reply = out.text || `Provider notice: ${out.error || "Request failed"}\n\n${smartOfflineAnswer(q, notes)}`;
+        } catch {
+          reply = smartOfflineAnswer(q, notes);
+        }
       }
-      list.push({ role: "assistant", content: reply }); render();
-      const log = document.getElementById("chatLog"); if (log) log.scrollTop = log.scrollHeight;
+      state.tutorLoading = false;
+      list.push({ role: "assistant", content: reply });
+      render();
+      const log = document.getElementById("chatLog");
+      if (log) log.scrollTop = log.scrollHeight;
     }
-    document.getElementById("tutorSendBtn").onclick = sendMsg; inp.onkeydown = (e) => { if (e.key === "Enter") sendMsg(); };
+    document.getElementById("tutorSendBtn").onclick = sendMsg;
+    inp.onkeydown = (e) => { if (e.key === "Enter") sendMsg(); };
   }
 
-  // ---------------- Page 6: Real-Time Co-Study Room ----------------
+  // ---------------- Page 7: Co-Study Rooms ----------------
   let roomPollTimer = null;
   async function syncRoom(actionPayload = null) {
     const t = state.timer, xp = computeXP(data);
-    const status = t.end ? `🔥 Studying ${t.subject}` : t.pausedLeft ? "⏸️ Paused" : "🟢 Online";
+    const status = t.end ? `Focusing: ${t.subject}` : t.pausedLeft ? "Paused" : "Online";
     const body = actionPayload || { action: "heartbeat", code: state.roomCode, memberId: state.memberId, name: state.memberName, status, xp: xp.total, level: xp.level };
     try {
-      const r = await fetch("/api/room", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, code: state.roomCode, name: state.memberName }) });
+      const r = await fetch("/api/room", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...body, code: state.roomCode, name: state.memberName }),
+      });
       const res = await r.json();
-      if (r.ok && res.room) { state.roomData = res.room; if (state.page === "costudy") drawCoStudyFeed(); }
-    } catch {}
+      if (r.ok && res.room) {
+        state.roomData = res.room;
+        state.roomConnected = true;
+        if (state.page === "rooms") drawCoStudyFeed();
+      } else { state.roomConnected = false; }
+    } catch { state.roomConnected = false; if (state.page === "rooms") drawCoStudyFeed(); }
   }
 
   function drawCoStudyFeed() {
-    const feedEl = document.getElementById("coStudyFeed"); if (!feedEl || !state.roomData) return;
-    const rm = state.roomData, members = Object.values(rm.members || {}).sort((a, b) => b.xp - a.xp);
+    const feedEl = document.getElementById("coStudyFeed");
+    const statusEl = document.getElementById("roomStatusBadge");
+    if (statusEl) {
+      statusEl.textContent = state.roomConnected === true ? "Connected" : state.roomConnected === false ? "Offline" : "Connecting...";
+      statusEl.className = `badge ${state.roomConnected === true ? "badge-accent" : state.roomConnected === false ? "badge-danger" : ""}`;
+    }
+    if (!feedEl) return;
+    if (!state.roomData) {
+      feedEl.innerHTML = `<div class="card"><span class="muted-label">Waiting for room state from /api/room...</span></div>`;
+      return;
+    }
+    const rm = state.roomData;
+    const members = Object.values(rm.members || {}).sort((a, b) => b.xp - a.xp);
     let grpHtml = "";
     if (rm.timer && rm.timer.end > Date.now()) {
       const rem = Math.ceil((rm.timer.end - Date.now()) / 1000);
-      grpHtml = `<div class="glass-panel" style="margin-bottom:12px;border-color:var(--s);">🔥 <b>Group Sprint (${esc(rm.timer.topic)})</b> by ${esc(rm.timer.host)} · <span class="mono">${String(Math.floor(rem / 60)).padStart(2, "0")}:${String(rem % 60).padStart(2, "0")}</span></div>`;
+      grpHtml = `<div class="card" style="margin-bottom:16px;border-color:var(--accent);background:var(--accent-soft);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span><strong>Shared Sprint:</strong> ${esc(rm.timer.topic)} <span class="muted-label">hosted by ${esc(rm.timer.host)}</span></span>
+          <span class="mono" style="font-size:18px;font-weight:600;">${String(Math.floor(rem / 60)).padStart(2, "0")}:${String(rem % 60).padStart(2, "0")}</span>
+        </div>
+      </div>`;
     }
-    feedEl.innerHTML = `${grpHtml}<div class="grid-2" style="margin-top:0"><div class="glass-panel"><b>👥 Room ${esc(state.roomCode)} (${members.length} online)</b>${members.map((m, i) => `<div class="quest-row"><span><b>#${i + 1} ${esc(m.name)}</b> (Lvl ${m.level}) · ${esc(m.status)}</span><b style="color:var(--s)">${m.xp} XP</b></div>`).join("") || `<p style="color:var(--muted);font-size:13px;">Connecting…</p>`}</div><div class="glass-panel"><b>💬 Room Chat</b><div style="max-height:200px;overflow-y:auto;margin-top:8px;font-size:13px;line-height:1.5;">${(rm.cheers || []).slice(-10).reverse().map((c) => `<div>${esc(c)}</div>`).join("") || `<p style="color:var(--muted);">Say hi or start a group sprint!</p>`}</div></div></div>`;
+    feedEl.innerHTML = `${grpHtml}
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-header"><div class="card-title">Room Members (${members.length})</div><span class="badge mono">${esc(state.roomCode)}</span></div>
+          ${members.map((m, i) => `
+            <div class="list-row">
+              <span><strong>#${i + 1} ${esc(m.name)}</strong> <span class="muted-label">Lvl ${m.level} · ${esc(m.status)}</span></span>
+              <span class="mono badge badge-accent">${m.xp} XP</span>
+            </div>
+          `).join("") || `<div class="muted-label">No active members yet.</div>`}
+        </section>
+        <section class="card">
+          <div class="card-header"><div class="card-title">Room Activity & Chat</div></div>
+          <div style="max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
+            ${(rm.cheers || []).slice(-12).reverse().map((c) => `<div style="font-size:13px;padding:6px 8px;background:var(--muted-bg);border-radius:6px;">${esc(c)}</div>`).join("") || `<div class="muted-label">Send a check-in or start a group focus timer.</div>`}
+          </div>
+        </section>
+      </div>
+    `;
   }
 
-  function renderCoStudy(root) {
+  function renderRooms(root) {
     const inviteUrl = `${window.location.origin}/?room=${encodeURIComponent(state.roomCode)}`;
     root.innerHTML = `
-      <h2 style="margin-bottom:10px;">👥 Co-Study Room</h2>
-      <div class="glass-panel" id="coStudyTarget">
-        <div class="grid-3"><input id="rmName" class="input-dark" value="${esc(state.memberName)}" placeholder="Your name"/><input id="rmCode" class="input-dark" value="${esc(state.roomCode)}" placeholder="Room code"/><button class="btn-soft" id="copyInviteBtn">🔗 Copy Invite Link</button></div>
-        <div class="grid-4" style="margin-top:10px;"><input id="grpTopic" class="input-dark" value="Deep Work Sprint"/><button class="btn-primary-sm" id="grp25Btn">▶ Group 25m</button><button class="btn-soft" id="grp50Btn">🔥 Group 50m</button><button class="btn-soft" id="grpStopBtn">⏹ End Timer</button></div>
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Co-Study Rooms</h1>
+          <p class="page-subtitle">Real-time synchronized study sprint timer, member status, and live discussion</p>
+        </div>
+        <div class="page-actions">
+          <span id="roomStatusBadge" class="badge">Connecting...</span>
+          <button class="btn" id="newRoomBtn">New Room Code</button>
+          <button class="btn btn-primary" id="copyInviteBtn">${icon("copy", 14)} Copy Invite Link</button>
+        </div>
       </div>
-      <div id="coStudyFeed" style="margin-top:12px;"></div>
-      <div class="glass-panel" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"><input id="rmChatInp" class="input-dark" style="flex:1;" placeholder="Send a message or cheer…"/><button class="btn-primary-sm" id="rmSendBtn">Send 💬</button><button class="btn-soft" id="ch1Btn">🔥 Cheer</button><button class="btn-soft" id="ch2Btn">⚡ Focus</button></div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div><label class="field-label">Your Display Name</label><input id="rmName" class="input" value="${esc(state.memberName)}" /></div>
+          <div><label class="field-label">Room Code</label><input id="rmCode" class="input mono" value="${esc(state.roomCode)}" /></div>
+          <div><label class="field-label">Shared Sprint Topic</label><input id="grpTopic" class="input" value="Deep Work Session" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="grp25Btn">${icon("play", 14)} Start 25m Sprint</button>
+          <button class="btn" id="grp50Btn">${icon("play", 14)} Start 50m Sprint</button>
+          <button class="btn" id="grpStopBtn">${icon("square", 14)} Stop Room Timer</button>
+        </div>
+      </div>
+
+      <div id="coStudyFeed"></div>
+
+      <div class="card" style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="rmChatInp" class="input" style="flex:1;min-width:200px;" placeholder="Share a status update or question with the room..." />
+        <button class="btn btn-primary" id="rmSendBtn">Send</button>
+        <button class="btn" id="ch1Btn">Check-in</button>
+        <button class="btn" id="ch2Btn">Deep Focus</button>
+      </div>
     `;
+
     document.getElementById("rmName").onchange = (e) => { state.memberName = e.target.value.trim() || "Scholar"; localStorage.setItem("sb_mname", state.memberName); syncRoom(); };
     document.getElementById("rmCode").onchange = (e) => { state.roomCode = e.target.value.trim().toUpperCase() || "NIGHT-OWLS"; syncRoom(); };
-    document.getElementById("copyInviteBtn").onclick = () => { navigator.clipboard.writeText(inviteUrl); toast("🔗 Invite link copied!"); };
+    document.getElementById("newRoomBtn").onclick = () => { state.roomCode = "STUDY-" + Math.random().toString(36).slice(2, 6).toUpperCase(); syncRoom(); render(); };
+    document.getElementById("copyInviteBtn").onclick = () => { navigator.clipboard.writeText(inviteUrl); toast("Invite link copied."); };
     document.getElementById("grp25Btn").onclick = () => syncRoom({ action: "start_timer", minutes: 25, topic: document.getElementById("grpTopic").value });
     document.getElementById("grp50Btn").onclick = () => syncRoom({ action: "start_timer", minutes: 50, topic: document.getElementById("grpTopic").value });
     document.getElementById("grpStopBtn").onclick = () => syncRoom({ action: "stop_timer" });
     document.getElementById("rmSendBtn").onclick = () => { const i = document.getElementById("rmChatInp"); if (!i.value.trim()) return; syncRoom({ action: "message", text: i.value.trim() }); i.value = ""; };
-    document.getElementById("ch1Btn").onclick = () => syncRoom({ action: "message", prefix: "🔥", text: "Keep going!" });
-    document.getElementById("ch2Btn").onclick = () => syncRoom({ action: "message", prefix: "⚡", text: "Pure focus mode!" });
+    document.getElementById("ch1Btn").onclick = () => syncRoom({ action: "message", prefix: "[Check-in]", text: "Starting next block." });
+    document.getElementById("ch2Btn").onclick = () => syncRoom({ action: "message", prefix: "[Focus]", text: "Heads down for 25 minutes." });
     syncRoom();
     if (roomPollTimer) clearInterval(roomPollTimer);
-    roomPollTimer = setInterval(() => { if (state.page === "costudy") syncRoom(); else { clearInterval(roomPollTimer); roomPollTimer = null; } }, 2500);
+    roomPollTimer = setInterval(() => { if (state.page === "rooms") syncRoom(); else { clearInterval(roomPollTimer); roomPollTimer = null; } }, 2500);
   }
 
-  // ---------------- Silky-Smooth GPU-Accelerated Gen-Z Guide + Welcome Flow ----------------
-  const ROAM_SPOTS = [
-    { page: "dashboard", sel: "#heroTarget", title: "1/8 · Home Studio", text: "Yo! Your command hub—live XP, streaks & 1-tap sprints right here. ✨" },
-    { page: "dashboard", sel: "#topSearchWrap", title: "2/8 · Top Search + Dock", text: "Search up top or tap any tool chip below—zero digging. 🔍" },
-    { page: "dashboard", sel: "#heatmapTarget", title: "3/8 · Streak Heatmap", text: "Stack glowing squares daily. Don't let the streak flop! 🔥" },
-    { page: "planner", sel: "#pageRoot", title: "4/8 · Planner & Timetable", text: "Deadlines auto-sorted + instant 7-day schedule. Zero overwhelm. 🗓️" },
-    { page: "timer", sel: "#timerRingTarget", title: "5/8 · Focus Studio", text: "25m sprint or 50m flow + rain beats & box breathing. 🎧" },
-    { page: "notes", sel: "#studioBar", title: "6/8 · Notes & 3D Cards", text: "Drop notes or YT links -> instant mind maps, mocks & 3D cards. 🃏" },
-    { page: "tutor", sel: "#tutorConfigTarget", title: "7/8 · Nova AI & Feynman", text: "Stuck? Ask Nova—or teach it back in Feynman mode to slay exams. 🧠" },
-    { page: "costudy", sel: "#coStudyTarget", title: "8/8 · Study Room", text: "Share 1 link to sprint with friends on a synced live timer! 👥" },
-  ];
-
-  let roamState = { idx: 0, auto: true, voice: false, timer: null, typeTimer: null, lastX: 200 };
-
-  function buildSvgFallback() {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 230"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs><ellipse cx="90" cy="216" rx="46" ry="9" fill="rgba(0,0,0,0.35)"/><rect x="60" y="182" width="22" height="30" rx="6" fill="#1e293b"/><rect x="98" y="182" width="22" height="30" rx="6" fill="#1e293b"/><ellipse cx="69" cy="213" rx="14" ry="6" fill="#0f172a"/><ellipse cx="111" cy="213" rx="14" ry="6" fill="#0f172a"/><path d="M40 124 C36 102,144 102,140 124 L146 184 C146 193,34 193,34 184 Z" fill="url(#g1)" stroke="#0f172a" stroke-width="2.5"/><path d="M76 122 L90 144 L104 122" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><ellipse cx="38" cy="158" rx="9" ry="12" fill="#f6cfb2"/><ellipse cx="142" cy="158" rx="9" ry="12" fill="#f6cfb2"/><ellipse cx="90" cy="68" rx="42" ry="42" fill="#f6cfb2"/><path d="M44 64 C44 26,64 14,90 14 C116 14,136 26,136 64" fill="none" stroke="#38bdf8" stroke-width="7" stroke-linecap="round"/><rect x="34" y="54" width="14" height="28" rx="7" fill="#6366f1"/><rect x="132" y="54" width="14" height="28" rx="7" fill="#6366f1"/><path d="M48 50 C48 20,66 16,90 16 C114 16,132 20,132 50 C122 36,108 32,90 32 C72 32,58 36,48 50 Z" fill="#1e1b4b"/><rect x="57" y="55" width="28" height="16" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><rect x="95" y="55" width="28" height="16" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><line x1="85" y1="62" x2="95" y2="62" stroke="#38bdf8" stroke-width="2.5"/><path d="M80 86 Q90 95 100 86" stroke="#be6b5c" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
-    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-  }
-
-  function applyTransparentSticker(rawDataUrl, imgEl) {
-    const tmp = new Image();
-    tmp.onload = () => {
-      try {
-        const cw = 240, ch = Math.round((tmp.height / tmp.width) * 240) || 240;
-        const cvs = document.createElement("canvas"); cvs.width = cw; cvs.height = ch;
-        const ctx = cvs.getContext("2d"); ctx.drawImage(tmp, 0, 0, cw, ch);
-        const im = ctx.getImageData(0, 0, cw, ch), d = im.data, vis = new Uint8Array(cw * ch), q = [];
-        const isBg = (i) => d[i] >= 228 && d[i + 1] >= 228 && d[i + 2] >= 228;
-        for (let x = 0; x < cw; x++) q.push(x, (ch - 1) * cw + x);
-        for (let y = 0; y < ch; y++) q.push(y * cw, y * cw + cw - 1);
-        while (q.length) {
-          const p = q.pop(); if (vis[p]) continue; vis[p] = 1;
-          const idx = p * 4; if (!isBg(idx)) continue; d[idx + 3] = 0;
-          const x = p % cw, y = (p / cw) | 0;
-          if (x > 0) q.push(p - 1); if (x < cw - 1) q.push(p + 1); if (y > 0) q.push(p - cw); if (y < ch - 1) q.push(p + cw);
-        }
-        ctx.putImageData(im, 0, 0); imgEl.src = cvs.toDataURL("image/png");
-      } catch { imgEl.src = rawDataUrl; }
-    };
-    tmp.src = rawDataUrl;
-  }
-
-  function stopRoamingGuide() {
-    state.roamGuide = false;
-    if (roamState.timer) clearInterval(roamState.timer);
-    if (roamState.typeTimer) clearInterval(roamState.typeTimer);
-    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch {}
-    document.querySelectorAll(".sb-spotlight").forEach((el) => el.classList.remove("sb-spotlight"));
-    document.getElementById("sb-roam-root")?.remove();
-    renderChrome();
-  }
-
-  function startRoamingGuide(autoVoice = false) {
-    roamState.voice = Boolean(autoVoice);
-    state.roamGuide = true; renderChrome();
-    if (document.getElementById("sb-roam-root")) return;
-
-    const root = document.createElement("div");
-    root.id = "sb-roam-root";
-    root.style.transform = `translate3d(${roamState.lastX}px, 160px, 0)`;
+  // ---------------- Page 8: Goals & Habits ----------------
+  function renderHabits(root) {
+    const days7 = Array.from({ length: 7 }, (_, i) => todayISO(i - 6));
+    const gardenStages = ["Seedling", "Sprout", "Sapling", "Mature Bloom"];
     root.innerHTML = `
-      <div class="sb-bubble">
-        <div class="sb-b-title"><span id="sbGTitle">🎙️ Focus Coach</span><button class="btn-icon" id="sbGClose">✕</button></div>
-        <div class="sb-b-text" id="sbGText"></div>
-        <div class="sb-dots" id="sbDots"></div>
-        <div class="sb-b-ctrls">
-          <button class="pill-btn" style="padding:4px 9px;font-size:11px" id="sbGPrev">◀</button>
-          <button class="pill-accent" style="padding:4px 10px;font-size:11px" id="sbGAuto">⏸ Auto</button>
-          <button class="pill-btn" style="padding:4px 9px;font-size:11px" id="sbGNext">Next ▶</button>
-          <button class="pill-btn" style="padding:4px 9px;font-size:11px" id="sbGVoice">${roamState.voice ? "🔊" : "🔇"}</button>
-          <label class="pill-btn" style="padding:4px 8px;font-size:11px;cursor:pointer;" title="Upload custom guide image">📸<input type="file" id="sbGPhoto" accept="image/*" style="display:none"/></label>
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Goals & Habits</h1>
+          <p class="page-subtitle">Daily study time targets, consistency tracking, and focus milestone growth</p>
         </div>
       </div>
-      <div class="sb-actor" id="sbActor"><img class="sb-kim-img" id="sbKimImg" alt="Guide"/><div class="sb-stick"></div></div>
-    `;
-    document.body.appendChild(root);
 
-    const dotsBox = document.getElementById("sbDots");
-    dotsBox.innerHTML = ROAM_SPOTS.map((_, i) => `<button class="sb-dot" data-dot="${i}" title="Step ${i + 1}"></button>`).join("");
-    dotsBox.querySelectorAll(".sb-dot").forEach((d) => { d.onclick = () => goSpot(Number(d.dataset.dot)); });
-
-    const imgEl = document.getElementById("sbKimImg");
-    const savedImg = localStorage.getItem(GUIDE_IMG_KEY);
-    if (savedImg) applyTransparentSticker(savedImg, imgEl); else imgEl.src = buildSvgFallback();
-
-    document.getElementById("sbGPhoto").onchange = (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      const rd = new FileReader();
-      rd.onload = () => { try { localStorage.setItem(GUIDE_IMG_KEY, rd.result); } catch {} applyTransparentSticker(rd.result, imgEl); toast("📸 Custom guide photo set!"); };
-      rd.readAsDataURL(f);
-    };
-
-    const speak = (txt) => {
-      if (!roamState.voice || !("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(txt.replace(/[^\w\s.,!?'-]/g, ""));
-      u.volume = 1; u.rate = 1.05; u.pitch = 1.0;
-      window.speechSynthesis.speak(u);
-    };
-
-    function goSpot(n) {
-      roamState.idx = (n + ROAM_SPOTS.length) % ROAM_SPOTS.length;
-      const spot = ROAM_SPOTS[roamState.idx];
-      if (state.page !== spot.page) { state.page = spot.page; render(); }
-      document.querySelectorAll(".sb-spotlight").forEach((el) => el.classList.remove("sb-spotlight"));
-      dotsBox.querySelectorAll(".sb-dot").forEach((d, i) => d.classList.toggle("active", i === roamState.idx));
-      document.getElementById("sbGTitle").textContent = "🎙️ " + spot.title;
-      if (roamState.typeTimer) clearInterval(roamState.typeTimer);
-      const tBox = document.getElementById("sbGText"); let c = 0;
-      roamState.typeTimer = setInterval(() => { c += 3; tBox.textContent = spot.text.slice(0, c); if (c >= spot.text.length) clearInterval(roamState.typeTimer); }, 15);
-      speak(spot.text);
-
-      requestAnimationFrame(() => {
-        const target = document.querySelector(spot.sel);
-        let dx = Math.min(window.innerWidth - 260, Math.max(80, window.innerWidth * 0.42));
-        let dy = Math.min(window.innerHeight - 190, Math.max(210, window.innerHeight * 0.45));
-        if (target) {
-          const r0 = target.getBoundingClientRect();
-          if (r0.top < 70 || r0.bottom > window.innerHeight - 40) target.scrollIntoView({ behavior: "smooth", block: "center" });
-          setTimeout(() => {
-            target.classList.add("sb-spotlight");
-            const r = target.getBoundingClientRect();
-            dx = r.left > 200 ? Math.min(window.innerWidth - 240, r.left - 135) : Math.min(window.innerWidth - 260, r.right + 18);
-            dy = Math.max(210, Math.min(window.innerHeight - 170, r.top + Math.min(r.height * 0.45, 95)));
-            walkTo(dx, dy, r.left + r.width / 2);
-          }, 260);
-        } else { walkTo(dx, dy, dx + 120); }
-      });
-    }
-
-    function walkTo(x, y, faceX) {
-      const actor = document.getElementById("sbActor"); if (!actor) return;
-      actor.classList.add("walking"); actor.classList.toggle("flip", x < roamState.lastX);
-      root.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
-      roamState.lastX = x;
-      setTimeout(() => { if (!actor) return; actor.classList.remove("walking"); actor.classList.toggle("flip", faceX < x); }, 1150);
-    }
-
-    document.getElementById("sbGClose").onclick = stopRoamingGuide;
-    document.getElementById("sbGPrev").onclick = () => goSpot(roamState.idx - 1);
-    document.getElementById("sbGNext").onclick = () => goSpot(roamState.idx + 1);
-    document.getElementById("sbGAuto").onclick = function () { roamState.auto = !roamState.auto; this.textContent = roamState.auto ? "⏸ Auto" : "▶ Play"; };
-    document.getElementById("sbGVoice").onclick = function () { roamState.voice = !roamState.voice; this.textContent = roamState.voice ? "🔊" : "🔇"; if (roamState.voice) speak(ROAM_SPOTS[roamState.idx].text); else window.speechSynthesis?.cancel(); };
-
-    goSpot(0);
-    roamState.timer = setInterval(() => { if (roamState.auto && state.roamGuide) goSpot(roamState.idx + 1); }, 5600);
-  }
-
-  function toggleRoamingGuide() {
-    if (state.roamGuide) stopRoamingGuide(); else startRoamingGuide(true);
-  }
-
-  // Full-Screen ASTRIVO Intro Splash (Always plays on load; Welcome steps only when not signed in)
-  function playAstrivoSplash(withGuide = false) {
-    const overlay = document.getElementById("welcomeOverlay");
-    if (!overlay) return;
-    document.body.classList.add("splash-active");
-    overlay.classList.remove("hidden", "warp-out", "launch-a");
-    overlay.innerHTML = `
-      <div class="astrivo-stage">
-        <div class="astro-ring astro-ring-1"></div>
-        <div class="astro-ring astro-ring-2"></div>
-        <div class="astro-ring astro-ring-3"></div>
-        <div class="splash-logo-wrap">
-          <img src="/astrivo-logo.jpg" alt="${APP_NAME}" class="splash-logo-img" />
-          <div class="splash-fly-a" aria-hidden="true">
-            <svg viewBox="0 0 100 100">
-              <defs>
-                <linearGradient id="flyAGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#38bdf8"/>
-                  <stop offset="60%" stop-color="#6366f1"/>
-                  <stop offset="100%" stop-color="#a855f7"/>
-                </linearGradient>
-              </defs>
-              <polygon points="50,8 86,86 64,86 50,52 36,86 14,86" fill="url(#flyAGrad)" stroke="#e0f2fe" stroke-width="2"/>
-              <polygon points="50,56 62,84 38,84" fill="#ffffff"/>
-            </svg>
-            <div class="splash-a-trail"></div>
+      <div class="grid-2" style="margin-bottom:18px;">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Daily Study Goal</div></div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <input id="hbGoalInp" type="number" min="15" max="720" step="15" class="input" style="max-width:140px;" value="${data.daily_goal}"/>
+            <button class="btn btn-primary" id="hbGoalSave">Update Minutes/Day</button>
           </div>
         </div>
-        <div class="astrivo-hero-word">${APP_NAME.toUpperCase()}</div>
-        <div class="astrivo-sub-word">YOUR STUDY UNIVERSE</div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Focus Streak Progression</div><span class="badge badge-accent">${data.garden.harvested} Completed Cycles</span></div>
+          <div class="muted-label">4 uninterrupted study sprints complete one cycle (${esc(gardenStages[Math.min(3, data.garden.stage || 0)])} · Stage ${data.garden.stage || 0}/4)</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" style="flex-wrap:wrap;">
+          <div class="card-title">7-Day Habit Matrix</div>
+          <div style="display:flex;gap:8px;">
+            <input id="newHabInp" class="input" style="width:200px;height:31px;" placeholder="Add a daily habit..." />
+            <button class="btn btn-primary btn-sm" id="newHabBtn">Add Habit</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Habit</th>
+                ${days7.map((d) => `<th class="mono" style="text-align:center;">${d.slice(5)}</th>`).join("")}
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.habits.map((h) => `<tr>
+                <td style="font-weight:500;">${esc(h.label)}</td>
+                ${days7.map((d) => `<td style="text-align:center;"><input type="checkbox" data-hmat="${esc(h.id)}::${d}" ${h.history?.[d] ? "checked" : ""}/></td>`).join("")}
+                <td style="text-align:right;"><button class="icon-btn" data-hdel="${esc(h.id)}">${icon("trash-2", 14)}</button></td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
-    const delay = data.prefs.fx ? 1650 : 300;
-    setTimeout(() => {
-      overlay.classList.add("launch-a");
-      setTimeout(() => {
-        document.body.classList.remove("splash-active", "site-reveal");
-        void document.body.offsetWidth;
-        document.body.classList.add("site-reveal");
-        overlay.classList.add("warp-out");
-        setTimeout(() => {
-          overlay.classList.add("hidden");
-          overlay.classList.remove("warp-out", "launch-a");
-          overlay.innerHTML = `<div class="welcome-card" id="welcomeCard"></div>`;
-          setTimeout(() => {
-            document.body.classList.remove("site-reveal");
-            playBellChime();
-            fireConfetti();
-            if (withGuide) startRoamingGuide(true);
-          }, 260);
-        }, 620);
-      }, data.prefs.fx ? 360 : 50);
-    }, delay);
+
+    document.getElementById("hbGoalSave").onclick = () => {
+      data.daily_goal = Math.max(15, Number(document.getElementById("hbGoalInp").value || 120));
+      persist(); toast("Daily goal saved."); render();
+    };
+    document.getElementById("newHabBtn").onclick = () => {
+      const label = document.getElementById("newHabInp").value.trim(); if (!label) return toast("Enter habit name.");
+      data.habits.push({ id: "h_" + Date.now(), label, history: {} });
+      persist(); render();
+    };
+    root.querySelectorAll("[data-hmat]").forEach((cb) => {
+      cb.onchange = () => {
+        const [hid, day] = cb.dataset.hmat.split("::");
+        const h = data.habits.find((x) => x.id === hid);
+        if (h) { h.history = h.history || {}; h.history[day] = cb.checked; persist(); }
+      };
+    });
+    root.querySelectorAll("[data-hdel]").forEach((b) => {
+      b.onclick = () => { data.habits = data.habits.filter((x) => x.id !== b.dataset.hdel); persist(); render(); };
+    });
   }
 
-  function showWelcomeOverlay(force = false) {
-    const isSignedIn = Boolean(data.user && data.user.name && data.user.name.trim());
-    if (!force && isSignedIn) { playAstrivoSplash(false); return; }
-    const overlay = document.getElementById("welcomeOverlay");
-    const card = document.getElementById("welcomeCard");
-    if (!overlay || !card) return;
-    document.body.classList.add("splash-active");
-    overlay.classList.remove("hidden", "warp-out");
+  // ---------------- Page 9: Analytics ----------------
+  function renderAnalytics(root) {
+    const days14 = minutesPerDay(data.sessions, 14);
+    const max14 = Math.max(30, ...days14.map((d) => d.minutes));
+    const heatDays = minutesPerDay(data.sessions, 84);
 
-    const drawStep1 = () => {
-      const uname = isSignedIn ? `, ${esc(data.user.name.trim())}` : "";
-      card.innerHTML = `
-        <div class="welcome-orb" style="padding:0;overflow:hidden;background:#070b1a;"><img src="/astrivo-logo.jpg" alt="${APP_NAME}" class="welcome-logo-img" /></div>
-        <div class="welcome-pill">ASTRIVO OS</div>
-        <h1 class="welcome-title">Yo${uname}, ready to cook?</h1>
-        <p class="welcome-sub">Sprints, 3D flashcards & AI notes — zero clutter.</p>
-        <div class="welcome-actions">
-          <button class="btn-primary" id="welNextBtn" style="padding:11px 28px;font-size:14px;">Next →</button>
+    const subjTotals = {};
+    for (const s of data.sessions) subjTotals[s.subject || "General"] = (subjTotals[s.subject || "General"] || 0) + Number(s.minutes || 0);
+    const subjEntries = Object.entries(subjTotals).sort((a, b) => b[1] - a[1]);
+    const totalMins = data.sessions.reduce((a, s) => a + Number(s.minutes || 0), 0);
+    const quizTotalQ = data.quizzes.reduce((a, q) => a + Number(q.total || 0), 0);
+    const quizRight = data.quizzes.reduce((a, q) => a + Number(q.score || 0), 0);
+    const quizPct = quizTotalQ ? Math.round((quizRight / quizTotalQ) * 100) : 0;
+
+    root.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Study Analytics</h1>
+          <p class="page-subtitle">Recorded study volume, subject distribution, consistency heatmap, and session logs</p>
         </div>
-        ${!isSignedIn ? `<button class="welcome-link" id="welSignBtn">Sign in so I skip this next time →</button>` : ""}
-      `;
-      document.getElementById("welNextBtn").onclick = drawStep2;
-      if (document.getElementById("welSignBtn")) {
-        document.getElementById("welSignBtn").onclick = () => { document.body.classList.remove("splash-active"); overlay.classList.add("hidden"); openAuthModal(); };
+        <div class="page-actions">
+          <button class="btn" id="exportWrappedBtn">${icon("download", 14)} Export Summary Card (PNG)</button>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:18px;">
+        <div class="stat-card"><div class="stat-label">Total Study Time</div><div class="stat-value">${(totalMins / 60).toFixed(1)}h</div><div class="stat-meta">${totalMins} minutes total</div></div>
+        <div class="stat-card"><div class="stat-label">Current Streak</div><div class="stat-value">${computeStreak(data.sessions)}d</div><div class="stat-meta">Consecutive active days</div></div>
+        <div class="stat-card"><div class="stat-label">Quiz Accuracy</div><div class="stat-value">${quizPct}%</div><div class="stat-meta">${data.quizzes.length} assessments taken</div></div>
+        <div class="stat-card"><div class="stat-label">Tasks Completed</div><div class="stat-value">${data.tasks.filter((t) => t.done).length}/${data.tasks.length}</div><div class="stat-meta">Readiness ${computeReadiness(data)}%</div></div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:18px;">
+        <section class="card">
+          <div class="card-header"><div class="card-title">14-Day Daily Study Minutes</div></div>
+          <div class="bar-chart">
+            ${days14.map((d) => `<div class="bar-col" title="${d.iso}: ${d.minutes}m">
+              <div class="bar-track"><div class="bar-fill" style="height:${d.minutes ? Math.max(5, Math.round((d.minutes / max14) * 100)) : 0}%"></div></div>
+              <span class="bar-lbl mono" style="font-size:10px;">${d.day.slice(3)}</span>
+            </div>`).join("")}
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header"><div class="card-title">Subject Distribution</div></div>
+          ${subjEntries.map(([sub, mins]) => {
+            const p = totalMins ? Math.round((mins / totalMins) * 100) : 0;
+            return `<div style="margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;"><strong>${esc(sub)}</strong><span class="mono muted-label">${mins}m (${p}%)</span></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${p}%"></div></div>
+            </div>`;
+          }).join("") || `<div class="muted-label">Record study sessions to populate subject distribution.</div>`}
+        </section>
+      </div>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-header"><div class="card-title">12-Week Activity Heatmap</div></div>
+          <div class="heatmap-grid">
+            ${heatDays.map((d) => {
+              const lvl = d.minutes >= 90 ? "l4" : d.minutes >= 45 ? "l3" : d.minutes >= 20 ? "l2" : d.minutes > 0 ? "l1" : "";
+              return `<div class="hm-cell ${lvl}" title="${d.iso}: ${d.minutes}m"></div>`;
+            }).join("")}
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header"><div class="card-title">Study History</div></div>
+          <div class="table-wrap" style="max-height:240px;overflow-y:auto;">
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Subject</th><th>Duration</th></tr></thead>
+              <tbody>
+                ${[...data.sessions].reverse().slice(0, 20).map((s) => `<tr><td class="mono">${esc(s.date)}</td><td>${esc(s.subject)}</td><td class="mono">${s.minutes}m</td></tr>`).join("") || `<tr><td colspan="3" class="muted-text">No sessions recorded.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    `;
+
+    document.getElementById("exportWrappedBtn").onclick = () => {
+      const cvs = document.createElement("canvas"); cvs.width = 900; cvs.height = 500;
+      const ctx = cvs.getContext("2d");
+      ctx.fillStyle = "#F7F6F2"; ctx.fillRect(0, 0, 900, 500);
+      ctx.strokeStyle = "#E8E9E4"; ctx.lineWidth = 2; ctx.strokeRect(24, 24, 852, 452);
+      ctx.fillStyle = "#527B61"; ctx.font = "600 18px sans-serif"; ctx.fillText("ASTRIVO · STUDY REPORT", 60, 80);
+      ctx.fillStyle = "#202321"; ctx.font = "600 54px sans-serif"; ctx.fillText(`${(totalMins / 60).toFixed(1)} Hours Studied`, 60, 165);
+      ctx.fillStyle = "#747A74"; ctx.font = "400 24px sans-serif";
+      ctx.fillText(`Top Subject: ${subjEntries[0]?.[0] || "None"} (${subjEntries[0]?.[1] || 0} min)`, 60, 240);
+      ctx.fillText(`Active Streak: ${computeStreak(data.sessions)} days  ·  Readiness: ${computeReadiness(data)}%`, 60, 290);
+      ctx.fillText(`Quiz Accuracy: ${quizPct}%  ·  XP Level: ${computeXP(data).level}`, 60, 340);
+      const a = document.createElement("a"); a.href = cvs.toDataURL("image/png"); a.download = "astrivo_study_summary.png"; a.click();
+      toast("Downloaded Study Summary PNG.");
+    };
+  }
+
+  // ---------------- Page 10: Mistake Vault ----------------
+  function renderVault(root) {
+    root.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Mistake Vault</h1>
+          <p class="page-subtitle">Answer each previously missed question correctly twice in a row to clear it</p>
+        </div>
+        <div class="page-actions">
+          <span class="badge badge-accent mono">${data.mistake_vault.length} active item(s)</span>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        ${data.mistake_vault.length ? data.mistake_vault.map((item, idx) => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+              <div style="font-weight:600;">Q${idx + 1}. ${esc(item.question)}</div>
+              <span class="badge mono">Streak ${item.streak || 0}/2</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:12px;">
+              ${item.options.map((opt) => `<label style="cursor:pointer;display:flex;align-items:center;gap:6px;"><input type="radio" name="mv_${idx}" value="${esc(opt)}" /> ${esc(opt)}</label>`).join("")}
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary btn-sm" data-mvchk="${idx}">Verify Answer</button>
+              <button class="btn btn-sm" data-mvask="${idx}">Explain with AI Tutor</button>
+            </div>
+          </div>
+        `).join("") : `
+          <div class="card">
+            <div class="card-title">Mistake Vault is clear</div>
+            <p class="muted-text" style="margin-top:6px;">Missed questions from Quizzes and Mock Exams will appear here for targeted mastery.</p>
+          </div>
+        `}
+      </div>
+    `;
+
+    root.querySelectorAll("[data-mvchk]").forEach((b) => {
+      b.onclick = () => {
+        const i = Number(b.dataset.mvchk), sel = root.querySelector(`input[name="mv_${i}"]:checked`)?.value, item = data.mistake_vault[i];
+        if (!sel) return toast("Select an answer first.");
+        if (sel === item.answer) {
+          item.streak = (item.streak || 0) + 1;
+          if (item.streak >= 2) { data.mistake_vault.splice(i, 1); toast("Mastered and cleared from vault."); }
+          else toast("Correct. Answer correctly one more time to clear.");
+        } else { item.streak = 0; toast(`Incorrect. Expected: ${item.answer}`); }
+        persist(); render();
+      };
+    });
+    root.querySelectorAll("[data-mvask]").forEach((b) => {
+      b.onclick = () => {
+        const item = data.mistake_vault[Number(b.dataset.mvask)];
+        state.pendingTutorQ = `Explain why "${item.answer}" is the right answer for: ${item.source || item.question}`;
+        state.page = "tutor"; render();
+      };
+    });
+  }
+
+  // ---------------- Page 11: Achievements & Customization Rewards ----------------
+  function renderAchievements(root) {
+    const xp = computeXP(data);
+    const balance = Math.max(0, xp.total - (data.shop.spentXp || 0));
+    const totalMins = data.sessions.reduce((a, s) => a + Number(s.minutes || 0), 0);
+    const streak = computeStreak(data.sessions);
+    const doneTasks = data.tasks.filter((t) => t.done).length;
+
+    const milestones = [
+      { title: "First Focus Block", desc: "Complete your first recorded study session", ok: data.sessions.length >= 1 },
+      { title: "Task Execution", desc: "Complete 5 scheduled tasks", ok: doneTasks >= 5 },
+      { title: "Consistent Rhythm", desc: "Maintain a 3-day study streak", ok: streak >= 3 },
+      { title: "Ten Hours Logged", desc: "Accumulate 600 focus minutes", ok: totalMins >= 600 },
+      { title: "Assessment Readiness", desc: "Score 80%+ on any practice quiz", ok: data.quizzes.some((q) => (q.score / Math.max(1, q.total)) >= 0.8) },
+      { title: "Knowledge Builder", desc: "Save 2 or more notebooks", ok: Object.keys(data.notebooks).length >= 2 },
+    ];
+
+    root.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Achievements & XP</h1>
+          <p class="page-subtitle">Rank progression, study milestones, and unlockable profile customizations</p>
+        </div>
+        <div class="page-actions">
+          <span class="badge badge-accent mono">${xp.total} Total XP · ${balance} Available</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div>
+            <div class="card-title">Level ${xp.level} · ${esc(xp.rank)}</div>
+            <div class="muted-label">${data.shop.equippedTitle ? `Equipped: ${esc(data.shop.equippedTitle.replace("title:", ""))}` : "No title equipped"}</div>
+          </div>
+          <span class="mono muted-label">${xp.inLvl} / 500 XP to Level ${xp.level + 1}</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${Math.round(xp.pct * 100)}%"></div></div>
+      </div>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-header"><div class="card-title">Milestones</div></div>
+          ${milestones.map((m) => `
+            <div class="list-row">
+              <div>
+                <div style="font-weight:500;">${esc(m.title)}</div>
+                <div class="muted-label">${esc(m.desc)}</div>
+              </div>
+              <span class="badge ${m.ok ? "badge-accent" : ""}">${m.ok ? "Unlocked" : "Locked"}</span>
+            </div>
+          `).join("")}
+        </section>
+
+        <section class="card">
+          <div class="card-header"><div class="card-title">XP Customization Rewards</div><span class="mono badge">${balance} XP</span></div>
+          ${SHOP_ITEMS.map((item) => {
+            const owned = data.shop.unlocked.includes(item.id);
+            const equipped = data.shop.equippedTitle === item.id || data.shop.equippedSound === item.id;
+            return `<div class="list-row">
+              <span style="font-weight:500;">${esc(item.label)}</span>
+              ${owned
+                ? `<button class="btn btn-sm ${equipped ? "btn-primary" : ""}" data-eq="${esc(item.id)}">${equipped ? "Equipped" : "Equip"}</button>`
+                : `<button class="btn btn-sm" data-buy="${esc(item.id)}">Unlock (${item.cost} XP)</button>`}
+            </div>`;
+          }).join("")}
+        </section>
+      </div>
+    `;
+
+    root.querySelectorAll("[data-buy]").forEach((b) => {
+      b.onclick = () => {
+        const item = SHOP_ITEMS.find((x) => x.id === b.dataset.buy);
+        if (!item || balance < item.cost) return toast("Insufficient available XP.");
+        data.shop.spentXp += item.cost;
+        data.shop.unlocked.push(item.id);
+        if (item.kind === "title") data.shop.equippedTitle = item.id;
+        if (item.kind === "sound") data.shop.equippedSound = item.id;
+        persist(); toast(`Unlocked ${item.label}.`); render();
+      };
+    });
+    root.querySelectorAll("[data-eq]").forEach((b) => {
+      b.onclick = () => {
+        const item = SHOP_ITEMS.find((x) => x.id === b.dataset.eq);
+        if (!item) return;
+        if (item.kind === "title") data.shop.equippedTitle = data.shop.equippedTitle === item.id ? "" : item.id;
+        if (item.kind === "sound") data.shop.equippedSound = item.id;
+        persist(); render();
+      };
+    });
+  }
+
+  // ---------------- Page 12: Profile ----------------
+  function renderProfile(root) {
+    const u = data.user || {};
+    root.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Profile & Notifications</h1>
+          <p class="page-subtitle">Personal identity and study reminder alerts</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-header"><div class="card-title">Student Details</div></div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div><label class="field-label">Full Name</label><input id="authName" class="input" value="${esc(u.name || "")}" placeholder="e.g. Abhinav"/></div>
+            <div><label class="field-label">Email Address</label><input id="authEmail" type="email" class="input" value="${esc(u.email || "")}" placeholder="For session alerts (/api/notify)"/></div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="authDesk" ${u.notifyDesktop !== false ? "checked" : ""}/> Enable Desktop Push Notifications</label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="authMail" ${u.notifyEmail !== false ? "checked" : ""}/> Enable Email Notifications</label>
+            <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;">
+              <button class="btn btn-primary" id="authSaveBtn">Save Profile</button>
+              <button class="btn" id="authTestBtn">Test Notification</button>
+              ${u.name || u.email ? `<button class="btn btn-danger" id="authSignOut">Clear Profile</button>` : ""}
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header"><div class="card-title">About Astrivo</div></div>
+          <p class="muted-text" style="margin-bottom:14px;">Academic productivity workspace built for focused revision, intelligent note structuring, spaced repetition, and collaborative study blocks.</p>
+          <div class="card-muted">
+            <div style="font-size:12px;font-weight:600;margin-bottom:4px;">Engineering Credits</div>
+            <div class="muted-label">Main Lead Dev: Abhinav</div>
+            <div class="muted-label">Co-Devs: Mrityunjay, Agrima, Aman</div>
+          </div>
+        </section>
+      </div>
+    `;
+
+    document.getElementById("authSaveBtn").onclick = async () => {
+      const name = document.getElementById("authName").value.trim(), email = document.getElementById("authEmail").value.trim();
+      if (!name) return toast("Enter your name first.");
+      data.user = { name, email, notifyDesktop: document.getElementById("authDesk").checked, notifyEmail: document.getElementById("authMail").checked };
+      state.memberName = name; localStorage.setItem("sb_mname", name);
+      if (data.user.notifyDesktop && "Notification" in window && Notification.permission === "default") await Notification.requestPermission().catch(() => {});
+      persist(); toast("Profile saved."); render();
+    };
+    document.getElementById("authTestBtn").onclick = async () => {
+      const email = document.getElementById("authEmail").value.trim(), name = document.getElementById("authName").value.trim() || "Scholar";
+      if ("Notification" in window && Notification.permission !== "granted") await Notification.requestPermission().catch(() => {});
+      if ("Notification" in window && Notification.permission === "granted") new Notification(APP_NAME, { body: `Alerts active for ${name}.` });
+      toast("Notification test dispatched.");
+      if (email) {
+        try {
+          const r = await fetch("/api/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, name, subject: `${APP_NAME} Alert Test`, message: `Your ${APP_NAME} study alerts are configured.` }) });
+          const res = await r.json();
+          toast(res.sent ? `Test email sent to ${email}.` : res.message || "Alert test complete.");
+        } catch { toast("Could not reach /api/notify."); }
       }
     };
-
-    const drawStep2 = () => {
-      card.innerHTML = `
-        <div class="welcome-pill">🚀 QUICK VIBE CHECK</div>
-        <h1 class="welcome-title" style="font-size:28px;">All your study tools, 1 tap.</h1>
-        <div class="welcome-tags">
-          <span class="welcome-tag">⏱️ Focus & Beats</span>
-          <span class="welcome-tag">🃏 3D Cards & Maps</span>
-          <span class="welcome-tag">🧠 AI & Co-Study</span>
-        </div>
-        <p class="welcome-sub">Want the 15-sec tour guide or dive right in?</p>
-        <div class="welcome-actions">
-          <button class="btn-primary" id="welGuideBtn" style="padding:11px 22px;font-size:13.5px;">🎙️ Guide Me</button>
-          <button class="btn-soft" id="welSkipBtn" style="padding:11px 20px;font-size:13.5px;background:rgba(255,255,255,0.08);color:#fff;">Skip →</button>
-        </div>
-      `;
-      document.getElementById("welGuideBtn").onclick = () => playAstrivoSplash(true);
-      document.getElementById("welSkipBtn").onclick = () => playAstrivoSplash(false);
-    };
-
-    drawStep1();
+    if (document.getElementById("authSignOut")) {
+      document.getElementById("authSignOut").onclick = () => { data.user = { name: "", email: "", notifyDesktop: true, notifyEmail: true }; persist(); toast("Profile cleared."); render(); };
+    }
   }
 
-  // ---------------- Global Listeners & Render ----------------
-  document.getElementById("brandHomeBtn").onclick = () => { state.page = "dashboard"; render(); };
+  // ---------------- Page 13: Settings ----------------
+  function renderSettings(root) {
+    root.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Settings</h1>
+          <p class="page-subtitle">Appearance, interface density, audio feedback, and sample data</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-header"><div class="card-title">Appearance & Theme</div></div>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div>
+              <label class="field-label">Color Theme</label>
+              <div class="segmented">
+                <button class="seg-btn ${data.prefs.colorMode === "light" && !data.prefs.autoTheme ? "active" : ""}" id="setLightBtn">Light (#F7F6F2)</button>
+                <button class="seg-btn ${data.prefs.colorMode === "dark" && !data.prefs.autoTheme ? "active" : ""}" id="setDarkBtn">Dark Charcoal</button>
+                <button class="seg-btn ${data.prefs.autoTheme ? "active" : ""}" id="setAutoBtn">Day / Night Auto</button>
+              </div>
+            </div>
+            <div>
+              <label class="field-label">Interface Density</label>
+              <select id="setDensity" class="select">
+                <option value="cozy" ${data.prefs.density === "cozy" ? "selected" : ""}>Comfortable</option>
+                <option value="compact" ${data.prefs.density === "compact" ? "selected" : ""}>Compact</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header"><div class="card-title">Workspace Data & Helpers</div></div>
+          <p class="muted-label" style="margin-bottom:12px;">Populate sample Operating Systems & DBMS notes, tasks, and exams to preview every feature.</p>
+          <button class="btn" id="loadDemoBtn">Load Demo Study Workspace</button>
+        </section>
+      </div>
+    `;
+
+    document.getElementById("setLightBtn").onclick = () => { data.prefs.colorMode = "light"; data.prefs.autoTheme = false; persist(); render(); };
+    document.getElementById("setDarkBtn").onclick = () => { data.prefs.colorMode = "dark"; data.prefs.autoTheme = false; persist(); render(); };
+    document.getElementById("setAutoBtn").onclick = () => { data.prefs.autoTheme = true; persist(); render(); };
+    document.getElementById("setDensity").onchange = (e) => { data.prefs.density = e.target.value; persist(); applyPreferences(); };
+    document.getElementById("loadDemoBtn").onclick = () => { data = demoData(); persist(); toast("Sample study dataset loaded."); state.page = "overview"; render(); };
+  }
+
+  // ---------------- Page 14: Backup & Import ----------------
+  function renderBackup(root) {
+    root.innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Backup & Import</h1>
+          <p class="page-subtitle">Export local JSON backups, restore saved study data, or sync via Supabase ID</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-header"><div class="card-title">Local JSON Backup</div></div>
+          <p class="muted-label" style="margin-bottom:12px;">Compatible with existing <code>study_data.json</code> exports containing all sessions, tasks, quizzes, notebooks, and flashcards.</p>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <button class="btn btn-primary" id="exportJsonBtn">${icon("download", 15)} Export study_data.json</button>
+            <div>
+              <label class="field-label">Import Backup (.json)</label>
+              <input type="file" id="importJsonFile" accept=".json" class="input" style="padding-top:5px;" />
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header"><div class="card-title">Cloud Sync & Reset</div></div>
+          <p class="muted-label" style="margin-bottom:12px;">Optional remote synchronization via <code>/api/sync</code> when Supabase is configured.</p>
+          <div style="display:flex;gap:8px;margin-bottom:16px;">
+            <input type="text" id="syncIdInput" class="input" value="${esc(state.cloudSyncId)}" placeholder="Sync Profile ID"/>
+            <button class="btn" id="pullCloudBtn">Pull</button>
+            <button class="btn" id="pushCloudBtn">Push</button>
+          </div>
+          <button class="btn btn-danger" id="resetAllBtn">Reset All Local Data</button>
+        </section>
+      </div>
+    `;
+
+    document.getElementById("exportJsonBtn").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      a.download = "study_data.json"; a.click(); toast("Exported study_data.json.");
+    };
+    document.getElementById("importJsonFile").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try { data = ensureDefaults(JSON.parse(await f.text())); persist(); toast("Imported study_data.json."); render(); }
+      catch { toast("Invalid JSON backup file."); }
+    };
+    document.getElementById("pullCloudBtn").onclick = async () => {
+      const id = document.getElementById("syncIdInput").value.trim(); if (!id) return toast("Enter a Sync ID.");
+      state.cloudSyncId = id; localStorage.setItem(PROFILE_KEY, id);
+      try {
+        const res = await (await fetch(`/api/sync?userId=${encodeURIComponent(id)}`)).json();
+        if (!res.cloud) return toast("Cloud sync unavailable (Supabase env vars not set).");
+        if (res.data) { data = ensureDefaults(res.data); persist(false); toast("Restored profile from cloud."); render(); }
+        else toast("No cloud data found for this ID.");
+      } catch { toast("Could not reach /api/sync."); }
+    };
+    document.getElementById("pushCloudBtn").onclick = async () => {
+      const id = document.getElementById("syncIdInput").value.trim(); if (!id) return toast("Enter a Sync ID.");
+      state.cloudSyncId = id; localStorage.setItem(PROFILE_KEY, id);
+      try {
+        const res = await (await fetch("/api/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: id, data }) })).json();
+        toast(res.cloud ? "Synced to cloud." : "Saved locally.");
+      } catch { toast("Saved locally."); }
+    };
+    document.getElementById("resetAllBtn").onclick = () => {
+      if (!confirm("Reset all locally stored sessions, tasks, and notebooks?")) return;
+      data = ensureDefaults({}); state.notesText = ""; state.activeNotebook = "(Scratchpad)"; persist(); toast("Workspace reset."); render();
+    };
+  }
+
+  // ---------------- Global Event Wiring & Main Render ----------------
+  document.getElementById("brandHomeBtn").onclick = () => { state.page = "overview"; render(); };
+  document.getElementById("sidebarCollapseBtn").onclick = () => { data.prefs.sidebarCollapsed = !data.prefs.sidebarCollapsed; persist(); applyPreferences(); };
+  document.getElementById("mobileMenuBtn").onclick = () => {
+    state.mobileSidebarOpen = true;
+    document.getElementById("sidebar")?.classList.add("mobile-open");
+    document.getElementById("sidebarBackdrop")?.classList.remove("hidden");
+  };
+  document.getElementById("sidebarBackdrop").onclick = closeMobileSidebar;
   document.getElementById("openCmdBtn").onclick = openCommandPalette;
-  document.getElementById("openCustomizeBtn").onclick = openCustomizeDrawer;
-  document.getElementById("openAuthBtn").onclick = openAuthModal;
-  document.getElementById("toggleGuideBtn").onclick = toggleRoamingGuide;
-  initTopSearch();
+  document.getElementById("themeToggleBtn").onclick = () => {
+    const curDark = document.documentElement.getAttribute("data-theme") === "dark";
+    data.prefs.colorMode = curDark ? "light" : "dark";
+    data.prefs.autoTheme = false;
+    persist(); renderChrome();
+  };
+  document.getElementById("openCustomizeBtn").onclick = () => { state.page = "settings"; render(); };
+  document.getElementById("openAuthBtn").onclick = () => { state.page = "profile"; render(); };
+  document.getElementById("modalBackdrop").onclick = (e) => { if (e.target.id === "modalBackdrop") closeModal(); };
 
   const scratchModal = document.getElementById("scratchModal"), scratchTa = document.getElementById("scratchTextarea");
   scratchTa.value = data.scratchpad;
@@ -2669,45 +3071,39 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   document.getElementById("closeScratchBtn").onclick = () => scratchModal.classList.add("hidden");
   scratchTa.oninput = () => { data.scratchpad = scratchTa.value; persist(); };
 
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("button")) playUiTap();
-  });
-
-  document.addEventListener("mousemove", (e) => {
-    if (!data?.prefs?.cardTilt) return;
-    const card = e.target.closest(".glass-panel, .metric-card");
-    if (!card) return;
-    const r = card.getBoundingClientRect();
-    card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-    card.style.setProperty("--my", `${e.clientY - r.top}px`);
-  });
-
   window.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
-      const topInp = document.getElementById("topSearchInput");
-      if (topInp) { window.scrollTo({ top: 0, behavior: "smooth" }); topInp.focus(); }
-      else openCommandPalette();
+      openCommandPalette();
     } else if (e.key === "Escape") {
+      closeModal();
+      closeMobileSidebar();
       document.getElementById("zenOverlay")?.classList.add("hidden");
     }
   });
+
+  initTopSearch();
 
   function render() {
     renderChrome();
     updateTimerPill();
     const root = document.getElementById("pageRoot");
-    root.classList.remove("anim-enter");
-    void root.offsetWidth;
-    root.classList.add("anim-enter");
-    if (state.page === "dashboard") renderDashboard(root);
+    if (!root) return;
+    if (state.page === "overview") renderOverview(root);
     else if (state.page === "planner") renderPlanner(root);
-    else if (state.page === "timer") renderTimer(root);
+    else if (state.page === "focus") renderFocus(root);
     else if (state.page === "notes") renderNotes(root);
+    else if (state.page === "flashcards") renderFlashcards(root);
     else if (state.page === "tutor") renderTutor(root);
-    else if (state.page === "costudy") renderCoStudy(root);
+    else if (state.page === "rooms") renderRooms(root);
+    else if (state.page === "habits") renderHabits(root);
+    else if (state.page === "analytics") renderAnalytics(root);
+    else if (state.page === "vault") renderVault(root);
+    else if (state.page === "achievements") renderAchievements(root);
+    else if (state.page === "profile") renderProfile(root);
+    else if (state.page === "settings") renderSettings(root);
+    else if (state.page === "backup") renderBackup(root);
   }
 
   render();
-  showWelcomeOverlay(false);
 })();
