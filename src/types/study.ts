@@ -186,3 +186,17 @@ export interface ToastMessage {
   id: string;
   text: string;
 }
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: "STUDENT" | "ADMIN" | "SUPER_ADMIN";
+  status: "ACTIVE" | "SUSPENDED";
+  emailVerified?: boolean;
+  mustChangePassword?: boolean;
+  adminUsername?: string;
+  createdAt?: string;
+  lastLoginAt?: string;
+}
+

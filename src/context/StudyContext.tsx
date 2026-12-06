@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type {
   AiProvider,
+  AuthUser,
   ChatMessage,
   QuizQuestion,
   StudyData,
@@ -8,6 +9,15 @@ import type {
   TimerState,
   ToastMessage,
 } from "../types/study";
+import {
+  getAdminSession,
+  getStudentSession,
+  loadRemoteStudyState,
+  logoutAdmin,
+  logoutStudent,
+  migrateGuestStudyData,
+  saveRemoteStudyState,
+} from "../services/authService";
 import { dispatchNotification } from "../services/notifyService";
 import {
   getStoredSyncId,
@@ -91,6 +101,17 @@ interface StudyContextValue {
   memberId: string;
   memberName: string;
   setMemberName: (n: string) => void;
+  // Authenticated Sessions & RBAC
+  authUser: AuthUser | null;
+  authLoading: boolean;
+  setAuthUser: React.Dispatch<React.SetStateAction<AuthUser | null>>;
+  onStudentAuthenticated: (user: AuthUser) => Promise<void>;
+  signOutStudent: () => Promise<void>;
+  adminUser: AuthUser | null;
+  adminLoading: boolean;
+  setAdminUser: React.Dispatch<React.SetStateAction<AuthUser | null>>;
+  refreshAdminSession: () => Promise<void>;
+  signOutAdmin: () => Promise<void>;
 }
 
 const StudyContext = createContext<StudyContextValue | null>(null);
@@ -99,6 +120,11 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [data, setData] = useState<StudyData>(() => loadLocalData());
   const [cloudSyncId, setCloudSyncIdState] = useState<string>(() => getStoredSyncId());
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
+  const [adminUser, setAdminUser] = useState<AuthUser | null>(null);
+  const [adminLoading, setAdminLoading] = useState<boolean>(true);
+  const remoteSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [timer, setTimer] = useState<TimerState>({
     end: null,
@@ -167,12 +193,107 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const persistData = useCallback(
     (next: StudyData, pushCloud = true) => {
       saveLocalData(next);
-      if (pushCloud && cloudSyncId) {
+      if (pushCloud && authUser) {
+        if (remoteSaveTimerRef.current) clearTimeout(remoteSaveTimerRef.current);
+        remoteSaveTimerRef.current = setTimeout(() => {
+          saveRemoteStudyState(next).catch(() => {});
+        }, 400);
+      } else if (pushCloud && cloudSyncId) {
         pushCloudData(cloudSyncId, next);
       }
     },
-    [cloudSyncId]
+    [authUser, cloudSyncId]
   );
+
+  const onStudentAuthenticated = useCallback(
+    async (user: AuthUser) => {
+      setAuthUser(user);
+      setMemberNameState(user.name);
+      localStorage.setItem("sb_mname", user.name);
+      try {
+        const remote = await loadRemoteStudyState();
+        const remoteEmpty =
+          !remote.data.sessions.length &&
+          !remote.data.tasks.length &&
+          !Object.keys(remote.data.notebooks).length;
+        const localGuest = loadLocalData();
+        const localHasData =
+          localGuest.sessions.length > 0 ||
+          localGuest.tasks.length > 0 ||
+          Object.keys(localGuest.notebooks).length > 0;
+
+        if (remoteEmpty && localHasData) {
+          const merged = {
+            ...localGuest,
+            user: { ...localGuest.user, name: user.name, email: user.email },
+          };
+          await migrateGuestStudyData(merged);
+          setData(merged);
+          saveLocalData(merged);
+          toast("Migrated your saved study workspace to your SQLite account.");
+        } else {
+          const synced = {
+            ...remote.data,
+            user: { ...remote.data.user, name: user.name, email: user.email },
+          };
+          setData(synced);
+          saveLocalData(synced);
+        }
+      } catch {
+        // Fallback safely if SQLite endpoint temporarily unavailable
+      }
+    },
+    [toast]
+  );
+
+  const signOutStudent = useCallback(async () => {
+    try {
+      await logoutStudent();
+    } catch {}
+    setAuthUser(null);
+    toast("Signed out securely.");
+  }, [toast]);
+
+  const refreshAdminSession = useCallback(async () => {
+    setAdminLoading(true);
+    try {
+      const res = await getAdminSession();
+      setAdminUser(res.authenticated ? res.admin : null);
+    } catch {
+      setAdminUser(null);
+    } finally {
+      setAdminLoading(false);
+    }
+  }, []);
+
+  const signOutAdmin = useCallback(async () => {
+    try {
+      await logoutAdmin();
+    } catch {}
+    setAdminUser(null);
+    toast("Administrator session ended.");
+  }, [toast]);
+
+  // Restore student & admin sessions on mount (refresh persistence)
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const st = await getStudentSession();
+        if (active && st.authenticated && st.user) {
+          await onStudentAuthenticated(st.user);
+        }
+      } catch {
+        // ignore unauthenticated
+      } finally {
+        if (active) setAuthLoading(false);
+      }
+    })();
+    refreshAdminSession();
+    return () => {
+      active = false;
+    };
+  }, [onStudentAuthenticated, refreshAdminSession]);
 
   const updateData = useCallback(
     (updater: (prev: StudyData) => StudyData, pushCloud = true) => {
@@ -488,6 +609,16 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         memberId,
         memberName,
         setMemberName,
+        authUser,
+        authLoading,
+        setAuthUser,
+        onStudentAuthenticated,
+        signOutStudent,
+        adminUser,
+        adminLoading,
+        setAdminUser,
+        refreshAdminSession,
+        signOutAdmin,
       }}
     >
       {children}

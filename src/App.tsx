@@ -1,8 +1,14 @@
 import React, { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { StudyProvider } from "./context/StudyContext";
+import { StudyProvider, useStudy } from "./context/StudyContext";
 import { AppLayout } from "./components/layout/AppLayout";
+import { AdminLayout } from "./pages/admin/AdminLayout";
 
+// Student Pages
+const Login = lazy(() => import("./pages/Login").then((m) => ({ default: m.Login })));
+const Signup = lazy(() => import("./pages/Signup").then((m) => ({ default: m.Signup })));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword").then((m) => ({ default: m.ForgotPassword })));
+const ResetPassword = lazy(() => import("./pages/ResetPassword").then((m) => ({ default: m.ResetPassword })));
 const Dashboard = lazy(() => import("./pages/Dashboard").then((m) => ({ default: m.Dashboard })));
 const Planner = lazy(() => import("./pages/Planner").then((m) => ({ default: m.Planner })));
 const Focus = lazy(() => import("./pages/Focus").then((m) => ({ default: m.Focus })));
@@ -20,6 +26,42 @@ const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m
 const Backup = lazy(() => import("./pages/Backup").then((m) => ({ default: m.Backup })));
 const AboutUs = lazy(() => import("./pages/AboutUs").then((m) => ({ default: m.AboutUs })));
 
+// Separate Admin Portal Pages
+const AdminLogin = lazy(() => import("./pages/admin/AdminLogin").then((m) => ({ default: m.AdminLogin })));
+const AdminOverview = lazy(() => import("./pages/admin/AdminOverview").then((m) => ({ default: m.AdminOverview })));
+const AdminUsers = lazy(() => import("./pages/admin/AdminUsers").then((m) => ({ default: m.AdminUsers })));
+const AdminUserDetail = lazy(() => import("./pages/admin/AdminUsers").then((m) => ({ default: m.AdminUserDetail })));
+const AdminAnalytics = lazy(() => import("./pages/admin/AdminAnalytics").then((m) => ({ default: m.AdminAnalytics })));
+const AdminApplication = lazy(() => import("./pages/admin/AdminOps").then((m) => ({ default: m.AdminApplication })));
+const AdminSecurity = lazy(() => import("./pages/admin/AdminOps").then((m) => ({ default: m.AdminSecurity })));
+const AdminDatabase = lazy(() => import("./pages/admin/AdminOps").then((m) => ({ default: m.AdminDatabase })));
+const AdminSettings = lazy(() => import("./pages/admin/AdminOps").then((m) => ({ default: m.AdminSettings })));
+
+const RouteFallback: React.FC = () => (
+  <div className="min-h-screen flex items-center justify-center text-[13px] text-[var(--text-secondary)]">
+    Loading Astrivo...
+  </div>
+);
+
+const StudentProtectedShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { authUser, authLoading } = useStudy();
+  const location = useLocation();
+  if (authLoading) return <RouteFallback />;
+  if (!authUser) {
+    return <Navigate to="/login" state={{ from: `${location.pathname}${location.search}` }} replace />;
+  }
+  return <AppLayout>{children}</AppLayout>;
+};
+
+const AdminProtectedShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { adminUser, adminLoading } = useStudy();
+  if (adminLoading) return <RouteFallback />;
+  if (!adminUser || !["ADMIN", "SUPER_ADMIN"].includes(adminUser.role) || adminUser.mustChangePassword) {
+    return <Navigate to="/admin/login" replace />;
+  }
+  return <AdminLayout>{children}</AdminLayout>;
+};
+
 const RootRedirect: React.FC = () => {
   const { search } = useLocation();
   const params = new URLSearchParams(search);
@@ -29,42 +71,57 @@ const RootRedirect: React.FC = () => {
   return <Navigate to="/dashboard" replace />;
 };
 
-const RouteFallback: React.FC = () => (
-  <div className="py-12 text-center text-[13px] text-[var(--text-secondary)]">Loading workspace view...</div>
-);
-
 export const App: React.FC = () => (
   <BrowserRouter>
     <StudyProvider>
-      <AppLayout>
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route path="/" element={<RootRedirect />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/overview" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/planner" element={<Planner />} />
-            <Route path="/focus" element={<Focus />} />
-            <Route path="/timer" element={<Navigate to="/focus" replace />} />
-            <Route path="/notes" element={<Notes />} />
-            <Route path="/flashcards" element={<Flashcards />} />
-            <Route path="/quizzes" element={<Quizzes />} />
-            <Route path="/ai-tutor" element={<AITutor />} />
-            <Route path="/tutor" element={<Navigate to="/ai-tutor" replace />} />
-            <Route path="/study-rooms" element={<StudyRooms />} />
-            <Route path="/rooms" element={<Navigate to="/study-rooms" replace />} />
-            <Route path="/goals" element={<Goals />} />
-            <Route path="/habits" element={<Navigate to="/goals" replace />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/vault" element={<MistakeVault />} />
-            <Route path="/achievements" element={<Achievements />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/backup" element={<Backup />} />
-            <Route path="/about" element={<AboutUs />} />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Routes>
-        </Suspense>
-      </AppLayout>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          {/* Public Student Auth Routes */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+
+          {/* Separate Public Admin Auth Route */}
+          <Route path="/admin/login" element={<AdminLogin />} />
+
+          {/* Protected Admin Portal Routes */}
+          <Route path="/admin" element={<AdminProtectedShell><AdminOverview /></AdminProtectedShell>} />
+          <Route path="/admin/users" element={<AdminProtectedShell><AdminUsers /></AdminProtectedShell>} />
+          <Route path="/admin/users/:id" element={<AdminProtectedShell><AdminUserDetail /></AdminProtectedShell>} />
+          <Route path="/admin/application" element={<AdminProtectedShell><AdminApplication /></AdminProtectedShell>} />
+          <Route path="/admin/analytics" element={<AdminProtectedShell><AdminAnalytics /></AdminProtectedShell>} />
+          <Route path="/admin/security" element={<AdminProtectedShell><AdminSecurity /></AdminProtectedShell>} />
+          <Route path="/admin/database" element={<AdminProtectedShell><AdminDatabase /></AdminProtectedShell>} />
+          <Route path="/admin/settings" element={<AdminProtectedShell><AdminSettings /></AdminProtectedShell>} />
+
+          {/* Protected Student Application Routes */}
+          <Route path="/" element={<RootRedirect />} />
+          <Route path="/dashboard" element={<StudentProtectedShell><Dashboard /></StudentProtectedShell>} />
+          <Route path="/overview" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/planner" element={<StudentProtectedShell><Planner /></StudentProtectedShell>} />
+          <Route path="/focus" element={<StudentProtectedShell><Focus /></StudentProtectedShell>} />
+          <Route path="/timer" element={<Navigate to="/focus" replace />} />
+          <Route path="/notes" element={<StudentProtectedShell><Notes /></StudentProtectedShell>} />
+          <Route path="/flashcards" element={<StudentProtectedShell><Flashcards /></StudentProtectedShell>} />
+          <Route path="/quizzes" element={<StudentProtectedShell><Quizzes /></StudentProtectedShell>} />
+          <Route path="/ai-tutor" element={<StudentProtectedShell><AITutor /></StudentProtectedShell>} />
+          <Route path="/tutor" element={<Navigate to="/ai-tutor" replace />} />
+          <Route path="/study-rooms" element={<StudentProtectedShell><StudyRooms /></StudentProtectedShell>} />
+          <Route path="/rooms" element={<Navigate to="/study-rooms" replace />} />
+          <Route path="/goals" element={<StudentProtectedShell><Goals /></StudentProtectedShell>} />
+          <Route path="/habits" element={<Navigate to="/goals" replace />} />
+          <Route path="/analytics" element={<StudentProtectedShell><Analytics /></StudentProtectedShell>} />
+          <Route path="/vault" element={<StudentProtectedShell><MistakeVault /></StudentProtectedShell>} />
+          <Route path="/achievements" element={<StudentProtectedShell><Achievements /></StudentProtectedShell>} />
+          <Route path="/profile" element={<StudentProtectedShell><Profile /></StudentProtectedShell>} />
+          <Route path="/settings" element={<StudentProtectedShell><Settings /></StudentProtectedShell>} />
+          <Route path="/backup" element={<StudentProtectedShell><Backup /></StudentProtectedShell>} />
+          <Route path="/about" element={<StudentProtectedShell><AboutUs /></StudentProtectedShell>} />
+
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </Suspense>
     </StudyProvider>
   </BrowserRouter>
 );

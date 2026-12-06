@@ -11,6 +11,7 @@ import {
   Layers,
   LayoutDashboard,
   ListChecks,
+  LogOut,
   Maximize2,
   Menu,
   Moon,
@@ -105,6 +106,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
     setExamModalOpen,
     splashKey,
     memberName,
+    authUser,
+    signOutStudent,
   } = useStudy();
 
   const location = useLocation();
@@ -360,26 +363,42 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
         </nav>
 
         <div className="p-3 border-t border-[var(--border)] flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              navigate("/profile");
-              setMobileMenuOpen(false);
-            }}
-            className="flex items-center gap-2.5 p-1.5 rounded-[8px] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--border-strong)] text-left cursor-pointer"
-          >
-            <div className="w-7.5 h-7.5 rounded-[8px] bg-[var(--accent-soft)] text-[var(--accent-ink)] flex items-center justify-center text-[12px] font-semibold shrink-0">
-              {initials}
-            </div>
-            {!collapsed && (
-              <div className="min-w-0">
-                <div className="text-[12.5px] font-semibold truncate">{uname}</div>
-                <div className="text-[11px] text-[var(--text-secondary)]">
-                  Lvl {xp.level} · {xp.rank}
-                </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                navigate("/profile");
+                setMobileMenuOpen(false);
+              }}
+              className="flex-1 min-w-0 flex items-center gap-2.5 p-1.5 rounded-[8px] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--border-strong)] text-left cursor-pointer"
+            >
+              <div className="w-7.5 h-7.5 rounded-[8px] bg-[var(--accent-soft)] text-[var(--accent-ink)] flex items-center justify-center text-[12px] font-semibold shrink-0">
+                {initials}
               </div>
+              {!collapsed && (
+                <div className="min-w-0">
+                  <div className="text-[12.5px] font-semibold truncate">{uname}</div>
+                  <div className="text-[11px] text-[var(--text-secondary)]">
+                    Lvl {xp.level} · {xp.rank}
+                  </div>
+                </div>
+              )}
+            </button>
+            {authUser && !collapsed && (
+              <button
+                type="button"
+                title="Sign out"
+                aria-label="Sign out"
+                onClick={async () => {
+                  await signOutStudent();
+                  navigate("/login", { replace: true });
+                }}
+                className="w-8 h-[42px] inline-flex items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--danger-soft)] cursor-pointer shrink-0"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
             )}
-          </button>
+          </div>
           {!collapsed && (
             <div className="text-[10.5px] leading-snug text-[var(--text-secondary)] px-1">
               Lead Dev: Abhinav · Co-Devs: Mrityunjay, Agrima, Aman
