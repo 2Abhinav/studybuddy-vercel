@@ -6,6 +6,7 @@ import type {
   QuizQuestion,
   StudyData,
   StudyTask,
+  TeamMemberOverride,
   TimerState,
   ToastMessage,
 } from "../types/study";
@@ -112,6 +113,8 @@ interface StudyContextValue {
   setAdminUser: React.Dispatch<React.SetStateAction<AuthUser | null>>;
   refreshAdminSession: () => Promise<void>;
   signOutAdmin: () => Promise<void>;
+  teamProfiles: Record<string, TeamMemberOverride>;
+  setTeamProfiles: React.Dispatch<React.SetStateAction<Record<string, TeamMemberOverride>>>;
 }
 
 const StudyContext = createContext<StudyContextValue | null>(null);
@@ -124,6 +127,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [adminUser, setAdminUser] = useState<AuthUser | null>(null);
   const [adminLoading, setAdminLoading] = useState<boolean>(true);
+  const [teamProfiles, setTeamProfiles] = useState<Record<string, TeamMemberOverride>>({});
   const remoteSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [timer, setTimer] = useState<TimerState>({
@@ -280,6 +284,9 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     (async () => {
       try {
         const st = await getStudentSession();
+        if (active && st.teamProfiles) {
+          setTeamProfiles(st.teamProfiles);
+        }
         if (active && st.authenticated && st.user) {
           await onStudentAuthenticated(st.user);
         }
@@ -619,6 +626,8 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setAdminUser,
         refreshAdminSession,
         signOutAdmin,
+        teamProfiles,
+        setTeamProfiles,
       }}
     >
       {children}

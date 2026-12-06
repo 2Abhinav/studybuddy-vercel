@@ -83,13 +83,13 @@ async function handleAdminRequest(req, res) {
         return res.status(429).json({ error: limit.message });
       }
 
-      // Match against admin_accounts.admin_username or user ID cleanly
+      // Match against admin_accounts.admin_username, admin email, or user ID
       const row = await queryOne(
         `SELECT u.*, aa.admin_username
          FROM admin_accounts aa
          JOIN users u ON u.id = aa.user_id
-         WHERE LOWER(aa.admin_username) = LOWER(?) OR u.id = ?`,
-        [identifier, identifier]
+         WHERE LOWER(aa.admin_username) = LOWER(?) OR LOWER(u.email) = LOWER(?) OR u.id = ?`,
+        [identifier, identifier, identifier]
       );
 
       if (!row || !["ADMIN", "SUPER_ADMIN"].includes(row.role) || row.status !== "ACTIVE") {
@@ -734,15 +734,16 @@ async function handleAdminRequest(req, res) {
         const auth = await requireAdminSession(req, res);
         if (!auth) return;
         const updates = body.settings && typeof body.settings === "object" ? body.settings : body;
-        const allowed = ["allow_student_signup", "maintenance_mode", "default_daily_goal_minutes", "site_announcement"];
+        const allowed = ["allow_student_signup", "maintenance_mode", "default_daily_goal_minutes", "site_announcement", "team_profiles"];
         const now = new Date().toISOString();
         for (const k of allowed) {
           if (updates[k] !== undefined) {
+            const valStr = typeof updates[k] === "string" ? updates[k] : JSON.stringify(updates[k]);
             await execRaw(
               `INSERT INTO app_settings (id, setting_key, setting_value, updated_at)
                VALUES (?, ?, ?, ?)
                ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value, updated_at = excluded.updated_at`,
-              [`set_${k}`, k, String(updates[k]), now]
+              [`set_${k}`, k, valStr, now]
             );
           }
         }

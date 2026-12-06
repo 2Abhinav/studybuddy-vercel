@@ -2,6 +2,9 @@ import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Download } from "lucide-react";
 import { useStudy } from "../../context/StudyContext";
+import { compressDataUrl } from "../../services/aiService";
+import type { TeamMemberOverride } from "../../types/study";
+import { DEFAULT_TEAM } from "../../utils/study";
 import {
   changeAdminPassword,
   createAdminAccount,
@@ -432,15 +435,86 @@ export const AdminDatabase: React.FC = () => {
 };
 
 export const AdminSettings: React.FC = () => {
-  const { adminUser, toast } = useStudy();
+  const { adminUser, setTeamProfiles, toast } = useStudy();
   const [settings, setSettings] = useState<Record<string, string>>({});
+  const [teamDraft, setTeamDraft] = useState<Record<string, TeamMemberOverride>>({});
+  const [savingTeam, setSavingTeam] = useState(false);
   const [curPw, setCurPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
 
   useEffect(() => {
-    fetchAppSettings().then((r) => setSettings(r.settings || {})).catch(() => {});
+    fetchAppSettings()
+      .then((r) => {
+        const next = r.settings || {};
+        setSettings(next);
+        try {
+          const parsed = next.team_profiles ? JSON.parse(next.team_profiles) : {};
+          if (parsed && typeof parsed === "object") setTeamDraft(parsed);
+        } catch {
+          setTeamDraft({});
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  const updateMemberField = (
+    memberId: string,
+    patch: Partial<TeamMemberOverride> | { socialKey: "github" | "instagram" | "linkedin" | "facebook"; value: string }
+  ) => {
+    setTeamDraft((prev) => {
+      const current = prev[memberId] || {};
+      if ("socialKey" in patch) {
+        return {
+          ...prev,
+          [memberId]: {
+            ...current,
+            socials: {
+              ...(current.socials || {}),
+              [patch.socialKey]: patch.value,
+            },
+          },
+        };
+      }
+      return {
+        ...prev,
+        [memberId]: {
+          ...current,
+          ...patch,
+        },
+      };
+    });
+  };
+
+  const handleMemberPhotoUpload = (memberId: string, file?: File) => {
+    if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      compressDataUrl(String(rd.result || ""), 480).then((compressed) => {
+        updateMemberField(memberId, { photo: compressed });
+        toast("Photo compressed — click Save Developer Profiles to publish.");
+      });
+    };
+    rd.readAsDataURL(file);
+  };
+
+  const handleSaveTeam = async () => {
+    setSavingTeam(true);
+    try {
+      const nextSettings = {
+        ...settings,
+        team_profiles: JSON.stringify(teamDraft),
+      };
+      await updateAppSettings(nextSettings);
+      setSettings(nextSettings);
+      setTeamProfiles(teamDraft);
+      toast("Developer profiles saved to backend database.");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to save developer profiles.");
+    } finally {
+      setSavingTeam(false);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -513,6 +587,115 @@ export const AdminSettings: React.FC = () => {
               Update Admin Password
             </button>
           </form>
+        </div>
+      </div>
+
+      {/* Backend-only About the Developers configuration */}
+      <div className="rounded-[8px] border border-[#E5E7EB] bg-white p-4 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] pb-3">
+          <div>
+            <h2 className="text-[14px] font-semibold text-[#111827]">
+              Developer Team Profiles (Public Dashboard — Backend Only)
+            </h2>
+            <p className="text-[12px] text-[#6B7280]">
+              Visitors and students see read-only cards on the dashboard. Only administrators can edit photos, bios, and social URLs here.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={savingTeam}
+            onClick={handleSaveTeam}
+            className="h-[34px] px-4 rounded-[6px] bg-[#111827] text-white text-[13px] font-medium cursor-pointer disabled:opacity-50"
+          >
+            {savingTeam ? "Saving..." : "Save Developer Profiles"}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {DEFAULT_TEAM.map((base) => {
+            const ov = teamDraft[base.id] || {};
+            const photo = ov.photo ?? base.photo;
+            const about = ov.about ?? base.about;
+            const socials = { ...base.socials, ...(ov.socials || {}) };
+            return (
+              <div key={base.id} className="rounded-[8px] border border-[#E5E7EB] p-3.5 space-y-2.5 bg-[#FAFAFA]">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[13.5px] font-semibold text-[#111827]">{base.name}</div>
+                    <div className="text-[11.5px] text-[#6B7280]">{base.role}</div>
+                  </div>
+                  <label className="inline-flex items-center justify-center h-[30px] px-2.5 rounded-[6px] border border-[#D1D5DB] bg-white text-[12px] font-medium hover:bg-[#F3F4F6] cursor-pointer">
+                    Upload Photo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleMemberPhotoUpload(base.id, e.target.files?.[0])}
+                    />
+                  </label>
+                </div>
+
+                <div>
+                  <label className="block text-[11.5px] text-[#6B7280] mb-1">Photo URL</label>
+                  <input
+                    value={photo}
+                    onChange={(e) => updateMemberField(base.id, { photo: e.target.value })}
+                    placeholder={`/images/${base.id}.jpg or https://...`}
+                    className="w-full h-[32px] px-2.5 rounded-[6px] border border-[#D1D5DB] bg-white text-[12.5px]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11.5px] text-[#6B7280] mb-1">About Me</label>
+                  <textarea
+                    rows={2}
+                    value={about}
+                    onChange={(e) => updateMemberField(base.id, { about: e.target.value })}
+                    className="w-full p-2 rounded-[6px] border border-[#D1D5DB] bg-white text-[12.5px]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] text-[#6B7280] mb-0.5">GitHub URL</label>
+                    <input
+                      value={socials.github}
+                      onChange={(e) => updateMemberField(base.id, { socialKey: "github", value: e.target.value })}
+                      placeholder="https://github.com/..."
+                      className="w-full h-[30px] px-2 rounded-[6px] border border-[#D1D5DB] bg-white text-[12px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[#6B7280] mb-0.5">Instagram URL</label>
+                    <input
+                      value={socials.instagram}
+                      onChange={(e) => updateMemberField(base.id, { socialKey: "instagram", value: e.target.value })}
+                      placeholder="https://instagram.com/..."
+                      className="w-full h-[30px] px-2 rounded-[6px] border border-[#D1D5DB] bg-white text-[12px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[#6B7280] mb-0.5">LinkedIn URL</label>
+                    <input
+                      value={socials.linkedin}
+                      onChange={(e) => updateMemberField(base.id, { socialKey: "linkedin", value: e.target.value })}
+                      placeholder="https://linkedin.com/in/..."
+                      className="w-full h-[30px] px-2 rounded-[6px] border border-[#D1D5DB] bg-white text-[12px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[#6B7280] mb-0.5">Facebook URL</label>
+                    <input
+                      value={socials.facebook}
+                      onChange={(e) => updateMemberField(base.id, { socialKey: "facebook", value: e.target.value })}
+                      placeholder="https://facebook.com/..."
+                      className="w-full h-[30px] px-2 rounded-[6px] border border-[#D1D5DB] bg-white text-[12px]"
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

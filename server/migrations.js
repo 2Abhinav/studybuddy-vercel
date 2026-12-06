@@ -187,6 +187,7 @@ async function runMigrations() {
     ["maintenance_mode", "false"],
     ["default_daily_goal_minutes", "120"],
     ["site_announcement", ""],
+    ["team_profiles", "{}"],
   ];
   for (const [k, v] of defaults) {
     await execRaw(
@@ -204,7 +205,10 @@ async function seedAdminFromEnv() {
     return { seeded: false, reason: "ADMIN_USERNAME / ADMIN_PASSWORD_HASH env vars not set" };
   }
 
-  const existing = await queryOne(`SELECT * FROM admin_accounts WHERE admin_username = ?`, [adminUsername]);
+  const existing = await queryOne(
+    `SELECT aa.user_id FROM admin_accounts aa JOIN users u ON u.id = aa.user_id WHERE LOWER(aa.admin_username) = LOWER(?) OR LOWER(u.email) = LOWER(?)`,
+    [adminUsername, adminUsername]
+  );
   if (existing) {
     return { seeded: false, reason: "Admin account already exists", adminId: existing.user_id };
   }
@@ -212,12 +216,17 @@ async function seedAdminFromEnv() {
   const passwordHash = rawHash || (await bcrypt.hash(bootstrapPlain, 12));
   const now = new Date().toISOString();
   const userId = `adm_${crypto.randomUUID()}`;
-  const adminEmail = (process.env.ADMIN_EMAIL || `${adminUsername}@admin.astrivo.local`).toLowerCase();
+  const defaultEmail = adminUsername.includes("@") ? adminUsername : `${adminUsername}@admin.astrivo.local`;
+  const adminEmail = (process.env.ADMIN_EMAIL || defaultEmail).toLowerCase();
+  const forceChange =
+    process.env.ADMIN_FORCE_PASSWORD_CHANGE !== undefined
+      ? process.env.ADMIN_FORCE_PASSWORD_CHANGE === "true"
+      : Boolean(bootstrapPlain);
 
   await execRaw(
     `INSERT INTO users (id, name, email, password_hash, role, status, email_verified, must_change_password, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 'SUPER_ADMIN', 'ACTIVE', 1, 1, ?, ?)`,
-    [userId, process.env.ADMIN_DISPLAY_NAME || "Platform Administrator", adminEmail, passwordHash, now, now]
+     VALUES (?, ?, ?, ?, 'SUPER_ADMIN', 'ACTIVE', 1, ?, ?, ?)`,
+    [userId, process.env.ADMIN_DISPLAY_NAME || "Abhinav (Admin)", adminEmail, passwordHash, forceChange ? 1 : 0, now, now]
   );
   await execRaw(
     `INSERT INTO admin_accounts (id, user_id, admin_username, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,

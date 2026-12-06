@@ -33,12 +33,31 @@ async function handleAuthRequest(req, res) {
   const body = parseBody(req);
 
   try {
+    // GET /api/auth/team (public read-only developer profiles configured by backend/admin)
+    if (req.method === "GET" && action === "team") {
+      const tp = await queryOne(`SELECT setting_value FROM app_settings WHERE setting_key = 'team_profiles'`);
+      let teamProfiles = {};
+      try {
+        teamProfiles = tp?.setting_value ? JSON.parse(tp.setting_value) : {};
+      } catch {
+        teamProfiles = {};
+      }
+      return res.status(200).json({ teamProfiles });
+    }
+
     // GET /api/auth/me
     if (req.method === "GET" && (action === "me" || action === "")) {
       const csrfToken = ensureCsrfCookie(req, res);
       const auth = await resolveSession(req, "student");
-      if (!auth) return res.status(200).json({ authenticated: false, user: null, csrfToken });
-      return res.status(200).json({ authenticated: true, user: auth.user, csrfToken });
+      const tp = await queryOne(`SELECT setting_value FROM app_settings WHERE setting_key = 'team_profiles'`);
+      let teamProfiles = {};
+      try {
+        teamProfiles = tp?.setting_value ? JSON.parse(tp.setting_value) : {};
+      } catch {
+        teamProfiles = {};
+      }
+      if (!auth) return res.status(200).json({ authenticated: false, user: null, csrfToken, teamProfiles });
+      return res.status(200).json({ authenticated: true, user: auth.user, csrfToken, teamProfiles });
     }
 
     // POST /api/auth/signup

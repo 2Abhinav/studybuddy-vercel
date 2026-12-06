@@ -1,4 +1,4 @@
-import type { AuthUser, StudyData } from "../types/study";
+import type { AuthUser, StudyData, TeamMemberOverride } from "../types/study";
 import { ensureDefaults } from "../utils/study";
 
 let cachedCsrf = "";
@@ -42,8 +42,18 @@ async function apiJson<T = any>(url: string, options: RequestInit = {}): Promise
 }
 
 // ---- Student Auth ----
-export async function getStudentSession(): Promise<{ authenticated: boolean; user: AuthUser | null }> {
+export async function getStudentSession(): Promise<{
+  authenticated: boolean;
+  user: AuthUser | null;
+  teamProfiles?: Record<string, TeamMemberOverride>;
+}> {
   return apiJson("/api/auth/me");
+}
+
+export async function fetchPublicTeamProfiles(): Promise<{
+  teamProfiles: Record<string, TeamMemberOverride>;
+}> {
+  return apiJson("/api/auth/team");
 }
 
 export async function loginStudent(payload: { email: string; password: string; rememberMe: boolean }) {

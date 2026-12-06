@@ -292,4 +292,44 @@ test("End-to-end Student Auth, Isolation, Password Reset, RBAC & Admin Operation
   assert.equal(audits.status, 200);
   assert.ok(audits.data.logs.some((l) => l.action === "USER_DELETED"));
   assert.ok(audits.data.logs.some((l) => l.action === "DATABASE_BACKUP_CREATED"));
+
+  // 5. Team profiles: students cannot edit (403); admin email login + PATCH /api/admin/settings persists to GET /api/auth/team
+  const studentPatchTeam = await invoke(adminHandler, {
+    method: "PATCH",
+    url: "/api/admin/settings",
+    jar: jarB,
+    csrf: jarB.get("astrivo_csrf"),
+    body: { team_profiles: { abhinav: { about: "Unauthorized edit attempt" } } },
+  });
+  assert.equal(studentPatchTeam.status, 403);
+
+  const admEmailJar = makeCookieJar();
+  const admEmailLogin = await invoke(adminHandler, {
+    method: "POST",
+    url: "/api/admin/auth/login",
+    jar: admEmailJar,
+    body: { username: "superadmin@admin.astrivo.local", password: "SuperStrongAdmin99" },
+  });
+  assert.equal(admEmailLogin.status, 200);
+  assert.equal(admEmailLogin.data.admin.role, "SUPER_ADMIN");
+
+  const saveTeam = await invoke(adminHandler, {
+    method: "PATCH",
+    url: "/api/admin/settings",
+    jar: admEmailJar,
+    csrf: admEmailJar.get("astrivo_csrf"),
+    body: {
+      team_profiles: {
+        abhinav: {
+          about: "Lead Architect & Creator",
+          socials: { github: "https://github.com/2Abhinav" },
+        },
+      },
+    },
+  });
+  assert.equal(saveTeam.status, 200);
+
+  const publicTeam = await invoke(authHandler, { method: "GET", url: "/api/auth/team" });
+  assert.equal(publicTeam.status, 200);
+  assert.equal(publicTeam.data.teamProfiles?.abhinav?.socials?.github, "https://github.com/2Abhinav");
 });

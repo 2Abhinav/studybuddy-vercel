@@ -122,13 +122,13 @@ export const AdminLogin: React.FC = () => {
           <form onSubmit={handleLogin} className="flex flex-col gap-3.5">
             <div>
               <label htmlFor="adm-user" className="block text-[12px] font-medium text-[#9CA3AF] mb-1">
-                Admin Username or ID
+                Admin Email or Username
               </label>
               <input
                 id="adm-user"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="admin"
+                placeholder="Username or email"
                 autoComplete="username"
                 className="w-full h-[38px] rounded-[8px] border border-[#2E333B] bg-[#0F1114] px-3 text-[13.5px] text-white outline-none focus:border-[#3B82F6]"
               />
