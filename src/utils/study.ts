@@ -65,9 +65,14 @@ export const DEFAULT_TEAM: TeamMember[] = [
     role: "Co-Developer",
     name: "Mrityunjay",
     initials: "MJ",
-    photo: "",
+    photo: "/images/mrityunjay.jpg",
     about: "Co-developer contributing to frontend engineering, planner tools, and collaborative study workflows.",
-    socials: { github: "", instagram: "", linkedin: "", facebook: "" },
+    socials: {
+      github: "https://github.com/mjeyy26",
+      instagram: "https://www.instagram.com/mrityunjeyy?lqvp=MW4wdHA1azJxN3dwcA==",
+      linkedin: "https://www.linkedin.com/in/mrityunjay-jha-125b8b453/",
+      facebook: "https://www.facebook.com/share/1CmHdzFhpC/",
+    },
   },
   {
     id: "aman",
