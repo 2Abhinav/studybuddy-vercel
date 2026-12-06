@@ -7,6 +7,7 @@ import {
   Calendar,
   Database,
   FileText,
+  Info,
   Layers,
   LayoutDashboard,
   ListChecks,
@@ -64,6 +65,7 @@ const NAV_GROUPS = [
       { to: "/profile", label: "Profile", icon: User },
       { to: "/settings", label: "Settings", icon: Settings },
       { to: "/backup", label: "Backup & Import", icon: Database },
+      { to: "/about", label: "About Us", icon: Info },
     ],
   },
 ];

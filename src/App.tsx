@@ -18,6 +18,7 @@ const Achievements = lazy(() => import("./pages/Achievements").then((m) => ({ de
 const Profile = lazy(() => import("./pages/Profile").then((m) => ({ default: m.Profile })));
 const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
 const Backup = lazy(() => import("./pages/Backup").then((m) => ({ default: m.Backup })));
+const AboutUs = lazy(() => import("./pages/AboutUs").then((m) => ({ default: m.AboutUs })));
 
 const RootRedirect: React.FC = () => {
   const { search } = useLocation();
@@ -59,6 +60,7 @@ export const App: React.FC = () => (
             <Route path="/profile" element={<Profile />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/backup" element={<Backup />} />
+            <Route path="/about" element={<AboutUs />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </Suspense>

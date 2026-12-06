@@ -63,6 +63,48 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Editorial Interactive Surface Micro-Interactions */
+.interactive-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.interactive-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 9%, transparent),
+    transparent 70%
+  );
+}
+
+.interactive-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border));
+  box-shadow: 0 8px 22px rgba(32, 35, 33, 0.06);
+}
+
+[data-theme="dark"] .interactive-card:hover {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36);
+}
+
+.interactive-card:hover::after {
+  opacity: 1;
+}
+
+.interactive-card.is-clickable:active {
+  transform: translateY(0) scale(0.992);
+}
+
 /* Flashcard 3D Flip Mechanics */
 .fc-scene {
   perspective: 1000px;

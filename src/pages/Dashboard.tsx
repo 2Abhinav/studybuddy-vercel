@@ -88,6 +88,7 @@ export const Dashboard: React.FC = () => {
         subtitle={dateStr}
         actions={
           <>
+            <Button onClick={() => navigate("/about")}>About Us</Button>
             <Button onClick={() => openTaskModal(null)}>
               <Plus className="w-4 h-4" /> Add Task
             </Button>
@@ -122,15 +123,38 @@ export const Dashboard: React.FC = () => {
 
       {/* Metrics Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
-        <StatCard label="Today's Focus" value={`${todayMins}m`} meta={`Target ${goalMins}m/day`} icon={<Clock className="w-4 h-4 text-[var(--text-secondary)]" />} />
+        <StatCard
+          label="Today's Focus"
+          value={`${todayMins}m`}
+          meta={`Target ${goalMins}m/day`}
+          actionLabel="Open Focus Studio →"
+          onClick={() => navigate("/focus")}
+          icon={<Clock className="w-4 h-4 text-[var(--text-secondary)]" />}
+        />
         <StatCard
           label="Study Streak"
           value={`${streak}d`}
           meta={streak > 0 ? "Active daily rhythm" : "Log a session today"}
+          actionLabel="View 7-Day Habits →"
+          onClick={() => navigate("/goals")}
           icon={<Flame className="w-4 h-4 text-[var(--text-secondary)]" />}
         />
-        <StatCard label="Total Study Hours" value={`${totalHours}h`} meta={`${data.sessions.length} logged sessions`} icon={<BookOpen className="w-4 h-4 text-[var(--text-secondary)]" />} />
-        <StatCard label="Exam Readiness" value={`${readiness}%`} meta={`${pendingTasks.length} pending tasks`} icon={<Target className="w-4 h-4 text-[var(--text-secondary)]" />} />
+        <StatCard
+          label="Total Study Hours"
+          value={`${totalHours}h`}
+          meta={`${data.sessions.length} logged sessions`}
+          actionLabel="Open Full Analytics →"
+          onClick={() => navigate("/analytics")}
+          icon={<BookOpen className="w-4 h-4 text-[var(--text-secondary)]" />}
+        />
+        <StatCard
+          label="Exam Readiness"
+          value={`${readiness}%`}
+          meta={`${pendingTasks.length} pending tasks`}
+          actionLabel="Review Planner →"
+          onClick={() => navigate("/planner")}
+          icon={<Target className="w-4 h-4 text-[var(--text-secondary)]" />}
+        />
       </div>
 
       {/* Primary Split Layout */}
@@ -153,7 +177,7 @@ export const Dashboard: React.FC = () => {
                   return (
                     <div
                       key={t.id}
-                      className="flex items-center justify-between gap-3 py-2.5 border-b border-[var(--border)] last:border-b-0 last:pb-0"
+                      className="flex items-center justify-between gap-3 py-2.5 px-2 -mx-2 rounded-[8px] border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--muted-bg)]/70 transition-colors"
                     >
                       <label className="flex items-center gap-2.5 cursor-pointer min-w-0 flex-1">
                         <input
@@ -273,7 +297,7 @@ export const Dashboard: React.FC = () => {
               return (
                 <label
                   key={h.id}
-                  className="flex items-center justify-between gap-2 py-2 border-b border-[var(--border)] last:border-b-0 last:pb-0 cursor-pointer"
+                  className="flex items-center justify-between gap-2 py-2 px-2 -mx-2 rounded-[8px] border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--muted-bg)]/70 transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2 text-[13.5px]">
                     <input

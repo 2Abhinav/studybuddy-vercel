@@ -1,12 +1,36 @@
 import React from "react";
 import { X } from "lucide-react";
 
+function handleSpotlightMove(e: React.MouseEvent<HTMLElement>) {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
+}
+
 export const Card: React.FC<{
   children: React.ReactNode;
   className?: string;
-}> = ({ children, className = "" }) => (
+  interactive?: boolean;
+  onClick?: () => void;
+}> = ({ children, className = "", interactive = true, onClick }) => (
   <div
-    className={`rounded-[10px] border border-[var(--border)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(32,35,33,0.04)] p-5 ${className}`}
+    onMouseMove={interactive ? handleSpotlightMove : undefined}
+    onClick={onClick}
+    role={onClick ? "button" : undefined}
+    tabIndex={onClick ? 0 : undefined}
+    onKeyDown={
+      onClick
+        ? (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onClick();
+            }
+          }
+        : undefined
+    }
+    className={`rounded-[10px] border border-[var(--border)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(32,35,33,0.04)] p-5 ${
+      interactive ? "interactive-card" : ""
+    } ${onClick ? "is-clickable cursor-pointer" : ""} ${className}`}
   >
     {children}
   </div>
@@ -32,17 +56,44 @@ export const StatCard: React.FC<{
   label: string;
   value: string | number;
   meta?: string;
+  actionLabel?: string;
   icon?: React.ReactNode;
-}> = ({ label, value, meta, icon }) => (
-  <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[0_1px_2px_rgba(32,35,33,0.04)] flex flex-col gap-1.5">
+  onClick?: () => void;
+}> = ({ label, value, meta, actionLabel, icon, onClick }) => (
+  <div
+    onMouseMove={handleSpotlightMove}
+    onClick={onClick}
+    role={onClick ? "button" : undefined}
+    tabIndex={onClick ? 0 : undefined}
+    onKeyDown={
+      onClick
+        ? (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onClick();
+            }
+          }
+        : undefined
+    }
+    className={`group interactive-card ${onClick ? "is-clickable cursor-pointer" : ""} rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[0_1px_2px_rgba(32,35,33,0.04)] flex flex-col gap-1.5`}
+  >
     <div className="flex items-center justify-between text-[12px] font-medium text-[var(--text-secondary)]">
-      <span>{label}</span>
-      {icon}
+      <span className="group-hover:text-[var(--text)] transition-colors">{label}</span>
+      <span className="text-[var(--text-secondary)] group-hover:text-[var(--accent)] group-hover:scale-110 transition-all duration-200">
+        {icon}
+      </span>
     </div>
     <div className="font-mono-tabular text-[24px] font-semibold tracking-[-0.02em] leading-tight text-[var(--text)]">
       {value}
     </div>
-    {meta && <div className="text-[12px] text-[var(--text-secondary)]">{meta}</div>}
+    <div className="min-h-[18px] text-[12px] text-[var(--text-secondary)] flex items-center justify-between gap-2">
+      <span className={actionLabel ? "group-hover:hidden" : ""}>{meta}</span>
+      {actionLabel && (
+        <span className="hidden group-hover:inline-flex items-center gap-1 text-[var(--accent)] font-medium">
+          {actionLabel}
+        </span>
+      )}
+    </div>
   </div>
 );
 
@@ -54,7 +105,7 @@ export const Button: React.FC<
 > = ({ variant = "default", size = "md", className = "", children, ...rest }) => {
   const variants = {
     default: "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--muted-bg)] hover:border-[var(--border-strong)]",
-    primary: "border-[var(--accent)] bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]",
+    primary: "border-[var(--accent)] bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] shadow-xs hover:shadow-sm",
     soft: "border-[var(--border)] bg-[var(--muted-bg)] text-[var(--text)] hover:bg-[var(--border)]",
     danger: "border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[var(--danger-soft)] text-[var(--danger)] hover:opacity-90",
   };
@@ -66,7 +117,7 @@ export const Button: React.FC<
   return (
     <button
       {...rest}
-      className={`inline-flex items-center justify-center rounded-[8px] border font-medium whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-[8px] border font-medium whitespace-nowrap transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${variants[variant]} ${sizes[size]} ${className}`}
     >
       {children}
     </button>
