@@ -149,6 +149,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       : { spentXp: 0, unlocked: [], equippedFrame: "", equippedTitle: "", equippedSound: "bell" };
     out.daily_goal = Number(out.daily_goal || 120);
     out.scratchpad = String(out.scratchpad || "");
+    out.notes_draft = String(out.notes_draft || "");
     out.theme = String(out.theme || "Warm Academic Light");
     out.prefs = out.prefs && typeof out.prefs === "object"
       ? {
@@ -183,8 +184,8 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     plannerQuery: "",
     plannerMonthDate: new Date(),
     editingTaskId: null,
-    notesText: "",
-    activeNotebook: "(Scratchpad)",
+    notesText: data.notes_draft || Object.values(data.notebooks || {})[0] || "",
+    activeNotebook: !data.notes_draft && Object.keys(data.notebooks || {}).length ? Object.keys(data.notebooks)[0] : "(Scratchpad)",
     notesSearch: "",
     notesPanelTab: "summary",
     autosaveStatus: "Saved",
@@ -1529,6 +1530,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
               <button class="btn btn-xs" id="moNext">${icon("chevron-right", 14)}</button>
             </div>
           </div>
+          <div class="month-weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
           <div class="month-grid">${cells}</div>
         </div>
       `;
@@ -1669,7 +1671,15 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     if (document.getElementById("moNext")) document.getElementById("moNext").onclick = () => { state.plannerMonthDate = new Date(state.plannerMonthDate.getFullYear(), state.plannerMonthDate.getMonth() + 1, 1); render(); };
     if (document.getElementById("moToday")) document.getElementById("moToday").onclick = () => { state.plannerMonthDate = new Date(); render(); };
 
-    if (document.getElementById("pFilterQ")) document.getElementById("pFilterQ").oninput = (e) => { state.plannerQuery = e.target.value; render(); };
+    if (document.getElementById("pFilterQ")) {
+      document.getElementById("pFilterQ").oninput = (e) => {
+        const pos = e.target.selectionStart ?? e.target.value.length;
+        state.plannerQuery = e.target.value;
+        render();
+        const inp = document.getElementById("pFilterQ");
+        if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch {} }
+      };
+    }
     if (document.getElementById("pFilterSubj")) document.getElementById("pFilterSubj").onchange = (e) => { state.plannerFilterSubject = e.target.value; render(); };
     if (document.getElementById("pFilterStatus")) document.getElementById("pFilterStatus").onchange = (e) => { state.plannerFilterStatus = e.target.value; render(); };
 
@@ -1820,6 +1830,9 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     `;
 
     const subj = () => document.getElementById("tSubj").value;
+    document.getElementById("tSubj").onchange = (e) => {
+      if (!t.end && !t.pausedLeft) state.timer.subject = e.target.value;
+    };
     document.getElementById("zenModeBtn").onclick = openZenMode;
     document.getElementById("tStartCustom").onclick = () => { startTimer(subj(), document.getElementById("tMins").value); render(); };
     document.getElementById("pre25").onclick = () => { startTimer(subj(), 25); render(); };
@@ -1900,7 +1913,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
           </div>
           <button class="nb-item ${state.activeNotebook === "(Scratchpad)" ? "active" : ""}" data-nb="(Scratchpad)">
             <span>Draft Scratchpad</span>
-            <span class="muted-label mono">${state.activeNotebook === "(Scratchpad)" ? words : (data.scratchpad || "").trim().split(/\s+/).filter(Boolean).length}w</span>
+            <span class="muted-label mono">${state.activeNotebook === "(Scratchpad)" ? words : (data.notes_draft || "").trim().split(/\s+/).filter(Boolean).length}w</span>
           </button>
           <div style="border-top:1px solid var(--border);margin:2px 0;"></div>
           <div style="display:flex;flex-direction:column;gap:2px;max-height:380px;overflow-y:auto;">
@@ -1926,7 +1939,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
               </div>
               <div style="display:flex;align-items:center;gap:10px;">
                 <span class="badge" id="autosaveBadge">${esc(state.autosaveStatus)}</span>
-                <span class="muted-label mono">${words} words · ${Math.max(1, Math.round(words / 200))}m read</span>
+                <span class="muted-label mono" id="notesStatsBadge">${words} words · ${Math.max(1, Math.round(words / 200))}m read</span>
               </div>
             </div>
 
@@ -1967,11 +1980,17 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       </div>
     `;
 
-    document.getElementById("nbSearchInp").oninput = (e) => { state.notesSearch = e.target.value; render(); };
+    document.getElementById("nbSearchInp").oninput = (e) => {
+      const pos = e.target.selectionStart ?? e.target.value.length;
+      state.notesSearch = e.target.value;
+      render();
+      const inp = document.getElementById("nbSearchInp");
+      if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch {} }
+    };
     root.querySelectorAll("[data-nb]").forEach((b) => {
       b.onclick = () => {
         state.activeNotebook = b.dataset.nb;
-        state.notesText = b.dataset.nb === "(Scratchpad)" ? (data.scratchpad || "") : (data.notebooks[b.dataset.nb] || "");
+        state.notesText = b.dataset.nb === "(Scratchpad)" ? (data.notes_draft || "") : (data.notebooks[b.dataset.nb] || "");
         state.autosaveStatus = "Saved";
         render();
       };
@@ -1979,7 +1998,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     root.querySelectorAll("[data-nbdel]").forEach((b) => {
       b.onclick = () => {
         delete data.notebooks[b.dataset.nbdel];
-        if (state.activeNotebook === b.dataset.nbdel) { state.activeNotebook = "(Scratchpad)"; state.notesText = data.scratchpad || ""; }
+        if (state.activeNotebook === b.dataset.nbdel) { state.activeNotebook = "(Scratchpad)"; state.notesText = data.notes_draft || ""; }
         persist(); toast("Notebook removed."); render();
       };
     });
@@ -2000,10 +2019,13 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
       state.autosaveStatus = "Saving...";
       const badge = document.getElementById("autosaveBadge");
       if (badge) badge.textContent = "Saving...";
+      const wc = state.notesText.trim() ? state.notesText.trim().split(/\s+/).length : 0;
+      const statsEl = document.getElementById("notesStatsBadge");
+      if (statsEl) statsEl.textContent = `${wc} words · ${Math.max(1, Math.round(wc / 200))}m read`;
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => {
         if (state.activeNotebook !== "(Scratchpad)") data.notebooks[state.activeNotebook] = state.notesText;
-        else data.scratchpad = state.notesText;
+        else data.notes_draft = state.notesText;
         persist();
         state.autosaveStatus = "Saved";
         const b = document.getElementById("autosaveBadge");
@@ -2171,8 +2193,8 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         ${state.quiz ? state.quiz.map((q, i) => `
           <div class="list-row" style="flex-direction:column;align-items:flex-start;">
             <div style="font-weight:500;">Q${i + 1}. ${esc(q.question)}</div>
-            <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;">
-              ${q.options.map((o) => `<label style="cursor:pointer;display:flex;align-items:center;gap:6px;"><input type="radio" name="qz_${i}" value="${esc(o)}" ${state.quizAnswers[i] === o ? "checked" : ""} ${state.quizDone ? "disabled" : ""}/> ${esc(o)}</label>`).join("")}
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+              ${q.options.map((o) => `<label class="mcq-option"><input type="radio" name="qz_${i}" value="${esc(o)}" ${state.quizAnswers[i] === o ? "checked" : ""} ${state.quizDone ? "disabled" : ""}/> ${esc(o)}</label>`).join("")}
             </div>
             ${state.quizDone && state.quizAnswers[i] !== q.answer ? `<div style="margin-top:6px;display:flex;align-items:center;gap:8px;"><span class="badge badge-danger">Correct answer: ${esc(q.answer)}</span><button class="btn btn-xs" data-askmiss="${i}">Ask AI Tutor</button></div>` : ""}
           </div>
@@ -2189,8 +2211,8 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
         ${state.mockQuiz ? state.mockQuiz.map((q, i) => `
           <div class="list-row" style="flex-direction:column;align-items:flex-start;">
             <div style="font-weight:500;">Exam Q${i + 1}. ${esc(q.question)}</div>
-            <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;">
-              ${q.options.map((o) => `<label style="cursor:pointer;display:flex;align-items:center;gap:6px;"><input type="radio" name="mq_${i}" value="${esc(o)}" ${state.mockAnswers[i] === o ? "checked" : ""} ${state.mockDone ? "disabled" : ""}/> ${esc(o)}</label>`).join("")}
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+              ${q.options.map((o) => `<label class="mcq-option"><input type="radio" name="mq_${i}" value="${esc(o)}" ${state.mockAnswers[i] === o ? "checked" : ""} ${state.mockDone ? "disabled" : ""}/> ${esc(o)}</label>`).join("")}
             </div>
           </div>
         `).join("") + (!state.mockDone ? `<button class="btn btn-primary" id="submitMockBtn" style="margin-top:14px;">Finish Mock Exam</button>` : `<div class="badge badge-accent" style="margin-top:12px;">Exam Score: ${state.mockQuiz.filter((q, i) => state.mockAnswers[i] === q.answer).length} / ${state.mockQuiz.length}</div>`)
@@ -2734,8 +2756,8 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
               <div style="font-weight:600;">Q${idx + 1}. ${esc(item.question)}</div>
               <span class="badge mono">Streak ${item.streak || 0}/2</span>
             </div>
-            <div style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:12px;">
-              ${item.options.map((opt) => `<label style="cursor:pointer;display:flex;align-items:center;gap:6px;"><input type="radio" name="mv_${idx}" value="${esc(opt)}" /> ${esc(opt)}</label>`).join("")}
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+              ${item.options.map((opt) => `<label class="mcq-option"><input type="radio" name="mv_${idx}" value="${esc(opt)}" /> ${esc(opt)}</label>`).join("")}
             </div>
             <div style="display:flex;gap:8px;">
               <button class="btn btn-primary btn-sm" data-mvchk="${idx}">Verify Answer</button>
@@ -2962,8 +2984,11 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
 
         <section class="card">
           <div class="card-header"><div class="card-title">Workspace Data & Helpers</div></div>
-          <p class="muted-label" style="margin-bottom:12px;">Populate sample Operating Systems & DBMS notes, tasks, and exams to preview every feature.</p>
-          <button class="btn" id="loadDemoBtn">Load Demo Study Workspace</button>
+          <p class="muted-label" style="margin-bottom:12px;">Populate sample Operating Systems & DBMS notes, tasks, and exams to preview every feature, or replay the Astrivo startup animation.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" id="loadDemoBtn">Load Demo Study Workspace</button>
+            <button class="btn" id="replaySplashBtn">${icon("play", 14)} Replay Intro Animation</button>
+          </div>
         </section>
       </div>
     `;
@@ -2973,6 +2998,7 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     document.getElementById("setAutoBtn").onclick = () => { data.prefs.autoTheme = true; persist(); render(); };
     document.getElementById("setDensity").onchange = (e) => { data.prefs.density = e.target.value; persist(); applyPreferences(); };
     document.getElementById("loadDemoBtn").onclick = () => { data = demoData(); persist(); toast("Sample study dataset loaded."); state.page = "overview"; render(); };
+    document.getElementById("replaySplashBtn").onclick = playAstrivoSplash;
   }
 
   // ---------------- Page 14: Backup & Import ----------------
@@ -3082,9 +3108,57 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
     }
   });
 
+  function playAstrivoSplash() {
+    const overlay = document.getElementById("welcomeOverlay");
+    if (!overlay) return;
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.body.classList.add("splash-active");
+    overlay.classList.remove("hidden", "warp-out", "launch-a");
+    overlay.innerHTML = `
+      <div class="astrivo-stage">
+        <div class="astro-ring astro-ring-1"></div>
+        <div class="astro-ring astro-ring-2"></div>
+        <div class="astro-ring astro-ring-3"></div>
+        <div class="splash-logo-wrap">
+          <img src="/astrivo-logo.jpg" alt="${APP_NAME}" class="splash-logo-img" />
+          <div class="splash-fly-a" aria-hidden="true">
+            <svg viewBox="0 0 100 100">
+              <defs>
+                <linearGradient id="flyAGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#6E9D7F"/>
+                  <stop offset="55%" stop-color="#527B61"/>
+                  <stop offset="100%" stop-color="#274231"/>
+                </linearGradient>
+              </defs>
+              <polygon points="50,8 86,86 64,86 50,52 36,86 14,86" fill="url(#flyAGrad)" stroke="#DCE8DF" stroke-width="2"/>
+              <polygon points="50,56 62,84 38,84" fill="#F7F6F2"/>
+            </svg>
+            <div class="splash-a-trail"></div>
+          </div>
+        </div>
+        <div class="astrivo-hero-word">${APP_NAME.toUpperCase()}</div>
+        <div class="astrivo-sub-word">ACADEMIC WORKSPACE</div>
+      </div>
+    `;
+    const delay = reduced ? 120 : 1250;
+    setTimeout(() => {
+      overlay.classList.add("launch-a");
+      setTimeout(() => {
+        document.body.classList.remove("splash-active");
+        overlay.classList.add("warp-out");
+        setTimeout(() => {
+          overlay.classList.add("hidden");
+          overlay.classList.remove("warp-out", "launch-a");
+          overlay.innerHTML = "";
+        }, reduced ? 80 : 460);
+      }, reduced ? 60 : 340);
+    }, delay);
+  }
+
   initTopSearch();
 
   function render() {
+    if (state.page !== "rooms" && roomPollTimer) { clearInterval(roomPollTimer); roomPollTimer = null; }
     renderChrome();
     updateTimerPill();
     const root = document.getElementById("pageRoot");
@@ -3106,4 +3180,5 @@ Thrashing occurs when a system spends more time swapping pages than executing ac
   }
 
   render();
+  playAstrivoSplash();
 })();
