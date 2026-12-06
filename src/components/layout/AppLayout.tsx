@@ -1,0 +1,815 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import {
+  AlertCircle,
+  Award,
+  BarChart2,
+  Calendar,
+  Database,
+  FileText,
+  Layers,
+  LayoutDashboard,
+  ListChecks,
+  Maximize2,
+  Menu,
+  Moon,
+  PanelLeft,
+  Play,
+  Pause,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  Sparkles,
+  StickyNote,
+  Sun,
+  Target,
+  Timer,
+  User,
+  Users,
+  Volume2,
+  X,
+} from "lucide-react";
+import { useStudy } from "../../context/StudyContext";
+import { isMixerActive, setMixerChannel } from "../../utils/audio";
+import { allSubjects, computeXP, todayISO } from "../../utils/study";
+import { Button, Modal, inputClass } from "../common/UI";
+import { AstrivoSplash } from "./AstrivoSplash";
+
+const NAV_GROUPS = [
+  {
+    label: "Workspace",
+    items: [
+      { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
+      { to: "/planner", label: "Planner", icon: Calendar, badgeKey: "tasks" as const },
+      { to: "/focus", label: "Focus", icon: Timer },
+      { to: "/notes", label: "My Notes", icon: FileText },
+      { to: "/flashcards", label: "Flashcards", icon: Layers },
+      { to: "/quizzes", label: "Quizzes", icon: ListChecks },
+      { to: "/ai-tutor", label: "AI Tutor", icon: Sparkles },
+      { to: "/study-rooms", label: "Study Rooms", icon: Users },
+    ],
+  },
+  {
+    label: "Personal",
+    items: [
+      { to: "/goals", label: "Goals & Habits", icon: Target },
+      { to: "/analytics", label: "Analytics", icon: BarChart2 },
+      { to: "/vault", label: "Mistake Vault", icon: AlertCircle, badgeKey: "vault" as const },
+      { to: "/achievements", label: "Achievements", icon: Award },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
+      { to: "/profile", label: "Profile", icon: User },
+      { to: "/settings", label: "Settings", icon: Settings },
+      { to: "/backup", label: "Backup & Import", icon: Database },
+    ],
+  },
+];
+
+const MOBILE_TABS = [
+  { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { to: "/planner", label: "Planner", icon: Calendar },
+  { to: "/focus", label: "Focus", icon: Timer },
+  { to: "/notes", label: "Notes", icon: FileText },
+  { to: "/ai-tutor", label: "AI Tutor", icon: Sparkles },
+];
+
+export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const {
+    data,
+    updateData,
+    toasts,
+    toast,
+    timer,
+    timerRemSec,
+    startTimer,
+    togglePauseTimer,
+    stopTimer,
+    zenOpen,
+    setZenOpen,
+    setActiveNotebook,
+    setNotesText,
+    cmdOpen,
+    setCmdOpen,
+    scratchOpen,
+    setScratchOpen,
+    taskModalOpen,
+    editingTask,
+    openTaskModal,
+    closeTaskModal,
+    examModalOpen,
+    setExamModalOpen,
+    splashKey,
+    memberName,
+  } = useStudy();
+
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState("");
+  const [rainActive, setRainActive] = useState(() => isMixerActive());
+
+  // Task Modal Form State
+  const [tSubj, setTSubj] = useState("");
+  const [tTitle, setTTitle] = useState("");
+  const [tDue, setTDue] = useState(todayISO(2));
+  const [tHours, setTHours] = useState("2");
+  const [tDiff, setTDiff] = useState("3");
+
+  useEffect(() => {
+    if (taskModalOpen) {
+      setTSubj(editingTask?.subject || "");
+      setTTitle(editingTask?.title || "");
+      setTDue(editingTask?.due || todayISO(2));
+      setTHours(String(editingTask?.hours || 2));
+      setTDiff(String(editingTask?.difficulty || 3));
+    }
+  }, [taskModalOpen, editingTask]);
+
+  // Exam Modal Form State
+  const [exSubj, setExSubj] = useState("");
+  const [exTitle, setExTitle] = useState("");
+  const [exDate, setExDate] = useState(`${todayISO(7)}T09:00`);
+
+  const collapsed = data.prefs.sidebarCollapsed;
+  const isDark =
+    data.prefs.colorMode === "dark" ||
+    (data.prefs.autoTheme && (new Date().getHours() < 6 || new Date().getHours() >= 19));
+
+  const xp = useMemo(() => computeXP(data), [data]);
+  const uname = (data.user.name || "").trim() || memberName;
+  const initials = uname
+    .split(/\s+/)
+    .map((w) => w[0] || "")
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "AS";
+
+  const activeNavMeta = useMemo(() => {
+    for (const g of NAV_GROUPS) {
+      const hit = g.items.find((it) => location.pathname.startsWith(it.to));
+      if (hit) return { section: g.label, label: hit.label };
+    }
+    return { section: "Workspace", label: "Overview" };
+  }, [location.pathname]);
+
+  const commands = useMemo(() => {
+    const items: Array<{ label: string; meta: string; run: () => void }> = [];
+    for (const g of NAV_GROUPS) {
+      for (const it of g.items) {
+        items.push({ label: `Go to ${it.label}`, meta: g.label, run: () => navigate(it.to) });
+      }
+    }
+    items.push({
+      label: "Start 25m Focus Session",
+      meta: "Action",
+      run: () => {
+        startTimer(allSubjects(data)[0], 25);
+        navigate("/focus");
+      },
+    });
+    items.push({ label: "New Study Task", meta: "Action", run: () => openTaskModal(null) });
+    items.push({ label: "Add Exam Countdown", meta: "Action", run: () => setExamModalOpen(true) });
+    items.push({
+      label: "Toggle Light / Dark Theme",
+      meta: "Appearance",
+      run: () =>
+        updateData((prev) => ({
+          ...prev,
+          prefs: {
+            ...prev.prefs,
+            autoTheme: false,
+            colorMode: prev.prefs.colorMode === "dark" ? "light" : "dark",
+          },
+        })),
+    });
+    for (const nb of Object.keys(data.notebooks)) {
+      items.push({
+        label: `Open Notebook: ${nb}`,
+        meta: "My Notes",
+        run: () => {
+          setActiveNotebook(nb);
+          setNotesText(data.notebooks[nb]);
+          navigate("/notes");
+        },
+      });
+    }
+    for (const t of data.tasks.filter((x) => !x.done)) {
+      items.push({
+        label: `Task: ${t.title} (${t.subject})`,
+        meta: `Due ${t.due}`,
+        run: () => navigate("/planner"),
+      });
+    }
+    return items;
+  }, [data, navigate, openTaskModal, setActiveNotebook, setExamModalOpen, setNotesText, startTimer, updateData]);
+
+  const searchHits = useMemo(() => {
+    const ql = searchQuery.trim().toLowerCase();
+    return commands.filter((c) => !ql || c.label.toLowerCase().includes(ql) || c.meta.toLowerCase().includes(ql)).slice(0, 8);
+  }, [commands, searchQuery]);
+
+  const cmdHits = useMemo(() => {
+    const ql = cmdQuery.trim().toLowerCase();
+    return commands.filter((c) => !ql || c.label.toLowerCase().includes(ql) || c.meta.toLowerCase().includes(ql)).slice(0, 14);
+  }, [commands, cmdQuery]);
+
+  const timerDisplay = `${String(Math.floor(timerRemSec / 60)).padStart(2, "0")}:${String(timerRemSec % 60).padStart(2, "0")}`;
+  const timerRunningOrPaused = Boolean(timer.end || timer.pausedLeft);
+
+  const handleSaveTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tTitle.trim()) return toast("Please enter a task title.");
+    const payload = {
+      id: editingTask?.id || `t_${Date.now()}`,
+      subject: tSubj.trim() || "General",
+      title: tTitle.trim(),
+      due: tDue || todayISO(2),
+      hours: Number(tHours || 2),
+      difficulty: Number(tDiff || 3),
+      done: Boolean(editingTask?.done),
+    };
+    updateData((prev) => ({
+      ...prev,
+      tasks: editingTask ? prev.tasks.map((t) => (t.id === editingTask.id ? payload : t)) : [...prev.tasks, payload],
+    }));
+    toast(editingTask ? "Task updated." : "Task added.");
+    closeTaskModal();
+  };
+
+  const handleSaveExam = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!exTitle.trim()) return toast("Please enter an exam name.");
+    updateData((prev) => ({
+      ...prev,
+      exams: [
+        ...prev.exams,
+        {
+          id: `ex_${Date.now()}`,
+          subject: exSubj.trim() || "Exam",
+          title: exTitle.trim(),
+          date: exDate || `${todayISO(7)}T09:00`,
+        },
+      ],
+    }));
+    toast("Exam added to calendar.");
+    setExTitle("");
+    setExSubj("");
+    setExamModalOpen(false);
+  };
+
+  const pendingTasksCount = data.tasks.filter((t) => !t.done).length;
+  const vaultCount = data.mistake_vault.length;
+
+  return (
+    <div className="min-h-screen w-full flex bg-[var(--bg)] text-[var(--text)]">
+      <AstrivoSplash triggerKey={splashKey} />
+
+      {/* Sidebar */}
+      <aside
+        aria-label="Primary Navigation"
+        className={`fixed top-0 left-0 bottom-0 z-40 flex flex-col bg-[var(--muted-bg)] border-r border-[var(--border)] transition-all duration-200 ${
+          collapsed ? "lg:w-[68px]" : "lg:w-[248px]"
+        } w-[248px] ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
+      >
+        <div className="h-[56px] px-3.5 flex items-center justify-between border-b border-[var(--border)] relative">
+          <button
+            type="button"
+            onClick={() => {
+              navigate("/dashboard");
+              setMobileMenuOpen(false);
+            }}
+            className="flex items-center gap-2.5 p-1 rounded-[8px] hover:bg-[var(--surface-hover)] text-left min-w-0 cursor-pointer"
+          >
+            <img
+              src="/astrivo-logo.jpg"
+              alt="Astrivo"
+              className="w-7 h-7 rounded-[8px] object-cover border border-[var(--border)] shrink-0"
+            />
+            {!collapsed && (
+              <span className="flex flex-col min-w-0">
+                <span className="text-[14.5px] font-semibold tracking-tight leading-tight">Astrivo</span>
+                <span className="text-[11px] text-[var(--text-secondary)] leading-tight">Study Workspace</span>
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            aria-label="Toggle sidebar"
+            onClick={() =>
+              updateData((prev) => ({
+                ...prev,
+                prefs: { ...prev.prefs, sidebarCollapsed: !prev.prefs.sidebarCollapsed },
+              }))
+            }
+            className={`hidden lg:inline-flex w-8 h-8 items-center justify-center rounded-[8px] text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--text)] cursor-pointer ${
+              collapsed ? "absolute -right-3.5 top-3.5 bg-[var(--surface)] border border-[var(--border)] shadow-xs !w-7 !h-7" : ""
+            }`}
+          >
+            <PanelLeft className="w-4 h-4" />
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-2.5 py-3 flex flex-col gap-4">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label} className="flex flex-col gap-0.5">
+              {!collapsed && (
+                <div className="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+                  {group.label}
+                </div>
+              )}
+              {group.items.map((item) => {
+                const IconComp = item.icon;
+                const badgeVal =
+                  item.badgeKey === "tasks" ? pendingTasksCount : item.badgeKey === "vault" ? vaultCount : 0;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    title={item.label}
+                    className={({ isActive }) =>
+                      `flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-[13.5px] font-medium border transition-colors ${
+                        collapsed ? "lg:justify-center lg:px-2" : ""
+                      } ${
+                        isActive
+                          ? "bg-[var(--accent-soft)] text-[var(--accent-ink)] border-[color-mix(in_srgb,var(--accent)_22%,transparent)] font-semibold"
+                          : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                      }`
+                    }
+                  >
+                    <IconComp className="w-4 h-4 shrink-0" />
+                    {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                    {!collapsed && badgeVal > 0 && (
+                      <span className="font-mono-tabular text-[11px] px-1.5 py-0.5 rounded-[6px] bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)]">
+                        {badgeVal}
+                      </span>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        <div className="p-3 border-t border-[var(--border)] flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              navigate("/profile");
+              setMobileMenuOpen(false);
+            }}
+            className="flex items-center gap-2.5 p-1.5 rounded-[8px] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--border-strong)] text-left cursor-pointer"
+          >
+            <div className="w-7.5 h-7.5 rounded-[8px] bg-[var(--accent-soft)] text-[var(--accent-ink)] flex items-center justify-center text-[12px] font-semibold shrink-0">
+              {initials}
+            </div>
+            {!collapsed && (
+              <div className="min-w-0">
+                <div className="text-[12.5px] font-semibold truncate">{uname}</div>
+                <div className="text-[11px] text-[var(--text-secondary)]">
+                  Lvl {xp.level} · {xp.rank}
+                </div>
+              </div>
+            )}
+          </button>
+          {!collapsed && (
+            <div className="text-[10.5px] leading-snug text-[var(--text-secondary)] px-1">
+              Lead Dev: Abhinav · Co-Devs: Mrityunjay, Agrima, Aman
+            </div>
+          )}
+        </div>
+      </aside>
+
+      {/* Mobile Sidebar Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-35 bg-black/40 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Main Column */}
+      <div
+        className={`flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-200 pb-16 lg:pb-0 ${
+          collapsed ? "lg:ml-[68px]" : "lg:ml-[248px]"
+        }`}
+      >
+        <header className="sticky top-0 z-30 h-[56px] bg-[color-mix(in_srgb,var(--bg)_92%,var(--surface))] border-b border-[var(--border)] px-3 md:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              aria-label="Open navigation menu"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden w-8 h-8 inline-flex items-center justify-center rounded-[8px] text-[var(--text-secondary)] hover:bg-[var(--muted-bg)] cursor-pointer"
+            >
+              <Menu className="w-4.5 h-4.5" />
+            </button>
+            <div className="hidden sm:flex items-center gap-1.5 text-[13px] whitespace-nowrap">
+              <span className="text-[var(--text-secondary)]">{activeNavMeta.section}</span>
+              <span className="text-[var(--border-strong)]">/</span>
+              <span className="font-semibold">{activeNavMeta.label}</span>
+            </div>
+          </div>
+
+          <div className="flex-1 max-w-[420px] min-w-[120px] relative">
+            <div className="flex items-center h-[34px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)]">
+              <Search className="w-3.5 h-3.5 text-[var(--text-secondary)] mr-2 shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search notes, tasks, commands..."
+                className="flex-1 min-w-0 bg-transparent outline-none text-[13px] placeholder:text-[var(--text-secondary)]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setCmdQuery("");
+                  setCmdOpen(true);
+                }}
+                className="hidden sm:inline-block font-mono-tabular text-[11px] text-[var(--text-secondary)] bg-[var(--muted-bg)] border border-[var(--border)] rounded-[6px] px-1.5 py-0.5 cursor-pointer"
+                title="Command Palette (Ctrl+K)"
+              >
+                ⌘K
+              </button>
+            </div>
+
+            {searchFocused && (
+              <div className="absolute top-[calc(100%+6px)] left-0 right-0 z-60 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] shadow-lg p-1.5 max-h-[320px] overflow-y-auto">
+                {searchHits.length ? (
+                  searchHits.map((c, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setSearchFocused(false);
+                        setSearchQuery("");
+                        c.run();
+                      }}
+                      className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[8px] text-[13px] hover:bg-[var(--muted-bg)] text-left cursor-pointer"
+                    >
+                      <span className="truncate">{c.label}</span>
+                      <span className="text-[11px] px-1.5 py-0.5 rounded-[6px] bg-[var(--muted-bg)] text-[var(--text-secondary)] border border-[var(--border)] shrink-0">
+                        {c.meta}
+                      </span>
+                    </button>
+                  ))
+                ) : (
+                  <div className="p-2.5 text-[12.5px] text-[var(--text-secondary)]">No matching items</div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {timerRunningOrPaused && (
+              <div className="hidden md:flex items-center gap-2 rounded-[8px] bg-[var(--accent-soft)] border border-[color-mix(in_srgb,var(--accent)_28%,transparent)] text-[var(--accent-ink)] px-2.5 py-1 text-[12.5px] font-medium">
+                <span>{timer.isBreak ? "Break" : timer.subject}</span>
+                <span className="font-mono-tabular font-semibold">{timerDisplay}</span>
+                <Button size="xs" onClick={togglePauseTimer}>
+                  {timer.end ? "Pause" : "Resume"}
+                </Button>
+                <Button size="xs" onClick={() => setZenOpen(true)}>
+                  Fullscreen
+                </Button>
+                <Button size="xs" onClick={stopTimer}>
+                  Stop
+                </Button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setScratchOpen(!scratchOpen)}
+              title="Quick Scratchpad"
+              aria-label="Quick Scratchpad"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-[8px] text-[var(--text-secondary)] hover:bg-[var(--muted-bg)] hover:text-[var(--text)] cursor-pointer"
+            >
+              <StickyNote className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                updateData((prev) => ({
+                  ...prev,
+                  prefs: {
+                    ...prev.prefs,
+                    autoTheme: false,
+                    colorMode: isDark ? "light" : "dark",
+                  },
+                }))
+              }
+              title="Toggle Theme"
+              aria-label="Toggle Theme"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-[8px] text-[var(--text-secondary)] hover:bg-[var(--muted-bg)] hover:text-[var(--text)] cursor-pointer"
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate("/settings")}
+              title="Settings"
+              aria-label="Settings"
+              className="hidden sm:inline-flex w-8 h-8 items-center justify-center rounded-[8px] text-[var(--text-secondary)] hover:bg-[var(--muted-bg)] hover:text-[var(--text)] cursor-pointer"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate("/profile")}
+              className="flex items-center gap-2 h-[34px] px-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[12.5px] font-medium cursor-pointer"
+            >
+              <span className="w-5.5 h-5.5 rounded-[6px] bg-[var(--accent-soft)] text-[var(--accent-ink)] flex items-center justify-center text-[10.5px] font-semibold">
+                {initials}
+              </span>
+              <span className="hidden sm:inline max-w-[110px] truncate">{uname}</span>
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 w-full max-w-[1200px] mx-auto px-3.5 py-5 md:px-8 md:py-7">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="lg:hidden fixed left-0 right-0 bottom-0 h-[58px] bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-around px-1 z-38"
+      >
+        {MOBILE_TABS.map((t) => {
+          const IconComp = t.icon;
+          return (
+            <NavLink
+              key={t.to}
+              to={t.to}
+              className={({ isActive }) =>
+                `flex-1 h-full flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-medium ${
+                  isActive ? "text-[var(--accent)] font-semibold" : "text-[var(--text-secondary)]"
+                }`
+              }
+            >
+              <IconComp className="w-4.5 h-4.5" />
+              <span>{t.label}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+
+      {/* Quick Scratchpad Drawer */}
+      {scratchOpen && (
+        <aside
+          aria-label="Quick Scratchpad"
+          className="fixed top-[68px] right-4 z-70 w-[min(360px,calc(100vw-24px))] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] shadow-xl overflow-hidden"
+        >
+          <div className="px-3.5 py-2.5 border-b border-[var(--border)] bg-[var(--muted-bg)] flex items-center justify-between">
+            <div className="flex items-center gap-2 text-[13px] font-semibold">
+              <StickyNote className="w-4 h-4" />
+              <span>Quick Scratchpad</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11.5px] text-[var(--text-secondary)]">Auto-saved</span>
+              <button
+                type="button"
+                aria-label="Close scratchpad"
+                onClick={() => setScratchOpen(false)}
+                className="w-7 h-7 inline-flex items-center justify-center rounded-[6px] hover:bg-[var(--border)] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+          <textarea
+            value={data.scratchpad}
+            onChange={(e) =>
+              updateData((prev) => ({
+                ...prev,
+                scratchpad: e.target.value,
+              }))
+            }
+            placeholder="Capture formulas, rough notes, or reminders..."
+            className="w-full h-[220px] p-3.5 bg-[var(--surface)] text-[13.5px] leading-relaxed outline-none resize-none"
+          />
+        </aside>
+      )}
+
+      {/* Fullscreen Zen Focus Overlay */}
+      {zenOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Fullscreen Focus Mode"
+          className="fixed inset-0 z-90 bg-[var(--bg)] flex flex-col items-center justify-center gap-4 p-6 text-center"
+        >
+          <span className="px-2.5 py-1 rounded-[6px] bg-[var(--accent-soft)] text-[var(--accent-ink)] text-[12px] font-medium">
+            Distraction-Free Focus
+          </span>
+          <div className="font-mono-tabular text-[clamp(56px,11vw,96px)] font-semibold tracking-tight leading-none">
+            {timerRunningOrPaused ? timerDisplay : "25:00"}
+          </div>
+          <div className="text-[15px] text-[var(--text-secondary)]">
+            {timerRunningOrPaused ? (timer.isBreak ? "Break interval" : timer.subject) : "25-minute Pomodoro ready"}
+          </div>
+          <div className="flex flex-wrap gap-2.5 justify-center mt-2">
+            {!timerRunningOrPaused ? (
+              <Button variant="primary" onClick={() => startTimer(allSubjects(data)[0], 25)}>
+                <Play className="w-4 h-4" /> Start 25m Session
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={togglePauseTimer}>
+                {timer.end ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                {timer.end ? "Pause" : "Resume"}
+              </Button>
+            )}
+            <Button
+              onClick={() => {
+                setMixerChannel("rain", rainActive ? 0 : 60);
+                setRainActive(!rainActive);
+              }}
+            >
+              <Volume2 className="w-4 h-4" /> {rainActive ? "Mute Rain" : "Ambient Rain"}
+            </Button>
+            <Button onClick={() => setZenOpen(false)}>
+              <X className="w-4 h-4" /> Exit Fullscreen
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Command Palette Modal */}
+      <Modal
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        title="Command Palette"
+        subtitle="Jump to any page, notebook, task, or quick action"
+      >
+        <input
+          autoFocus
+          value={cmdQuery}
+          onChange={(e) => setCmdQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && cmdHits[0]) {
+              setCmdOpen(false);
+              cmdHits[0].run();
+            }
+          }}
+          placeholder="Type a command, route, or notebook..."
+          className={inputClass}
+        />
+        <div className="mt-3 max-h-[320px] overflow-y-auto flex flex-col gap-1">
+          {cmdHits.length ? (
+            cmdHits.map((c, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => {
+                  setCmdOpen(false);
+                  c.run();
+                }}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[8px] text-[13px] hover:bg-[var(--muted-bg)] text-left cursor-pointer"
+              >
+                <span>{c.label}</span>
+                <span className="text-[11px] px-2 py-0.5 rounded-[6px] bg-[var(--muted-bg)] border border-[var(--border)] text-[var(--text-secondary)]">
+                  {c.meta}
+                </span>
+              </button>
+            ))
+          ) : (
+            <div className="p-3 text-[13px] text-[var(--text-secondary)]">No matching commands found.</div>
+          )}
+        </div>
+      </Modal>
+
+      {/* Add / Edit Task Modal */}
+      <Modal
+        open={taskModalOpen}
+        onClose={closeTaskModal}
+        title={editingTask ? "Edit Task" : "New Study Task"}
+      >
+        <form onSubmit={handleSaveTask} className="flex flex-col gap-3">
+          <div>
+            <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Subject</label>
+            <input
+              value={tSubj}
+              onChange={(e) => setTSubj(e.target.value)}
+              placeholder="e.g. Operating Systems"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Task Title</label>
+            <input
+              value={tTitle}
+              onChange={(e) => setTTitle(e.target.value)}
+              placeholder="e.g. Complete Virtual Memory worksheet"
+              className={inputClass}
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Due Date</label>
+              <input type="date" value={tDue} onChange={(e) => setTDue(e.target.value)} className={inputClass} />
+            </div>
+            <div>
+              <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Estimated Hours</label>
+              <input
+                type="number"
+                step="0.5"
+                min="0.5"
+                value={tHours}
+                onChange={(e) => setTHours(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
+              Difficulty (1–5): {tDiff}
+            </label>
+            <input
+              type="range"
+              min="1"
+              max="5"
+              value={tDiff}
+              onChange={(e) => setTDiff(e.target.value)}
+              className="w-full accent-[var(--accent)]"
+            />
+          </div>
+          <div className="flex justify-end gap-2 mt-2">
+            <Button type="button" onClick={closeTaskModal}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary">
+              {editingTask ? "Save Changes" : "Add Task"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Add Exam Modal */}
+      <Modal open={examModalOpen} onClose={() => setExamModalOpen(false)} title="Add Exam Countdown">
+        <form onSubmit={handleSaveExam} className="flex flex-col gap-3">
+          <div>
+            <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Subject</label>
+            <input
+              value={exSubj}
+              onChange={(e) => setExSubj(e.target.value)}
+              placeholder="e.g. DBMS"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Assessment Name</label>
+            <input
+              value={exTitle}
+              onChange={(e) => setExTitle(e.target.value)}
+              placeholder="e.g. Midterm Examination"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Date & Time</label>
+            <input
+              type="datetime-local"
+              value={exDate}
+              onChange={(e) => setExDate(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <div className="flex justify-end gap-2 mt-2">
+            <Button type="button" onClick={() => setExamModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary">
+              Add Exam
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Toast Stack */}
+      <div className="fixed right-4 bottom-20 lg:bottom-5 flex flex-col gap-2 z-95 pointer-events-none">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className="pointer-events-auto max-w-[340px] rounded-[8px] border border-[var(--border)] border-l-[3px] border-l-[var(--accent)] bg-[var(--surface)] px-3.5 py-2.5 text-[13px] font-medium shadow-md"
+          >
+            {t.text}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};

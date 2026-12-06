@@ -1,32 +1,37 @@
-# StudyBuddy · Vercel Edition
+# Astrivo · Study Workspace (React + Vite + Tailwind CSS + Vercel APIs)
 
-A zero-build, full-featured Neon-Glass Study Assistant ready for **Vercel** deployment with **zero data loss** from your existing `study_data.json`.
+Astrivo is a modular, responsive academic productivity platform built with **React**, **TypeScript**, **Vite**, **Tailwind CSS v4**, **React Router**, **Lucide React**, and **Recharts**, backed by Vercel Serverless Functions (`/api/*`) and optional Supabase Postgres persistence.
 
-## Project Structure
-- `public/` — Frontend (`index.html`, `styles.css`, `app.js`) served directly by Vercel
-- `api/ai.js` — Serverless proxy for Google Gemini (Free), Groq Llama 3.3 (Free), Claude, and Vision OCR
-- `api/youtube.js` — Serverless YouTube caption transcript importer
-- `api/room.js` — Real-Time Co-Study Room sync (shared timer, chat, XP leaderboard)
-- `api/sync.js` — Optional cloud profile persistence (Supabase Postgres)
-- `supabase_schema.sql` — One-time SQL setup if you want permanent cloud sync & global Co-Study rooms
+## Architecture Overview
 
-## 1. Deploy to Vercel (2 Minutes, No Local Node.js Needed)
-1. Push `studybuddy-vercel` to a **GitHub** repository (via VS Code Source Control or `git init` + `git push`).
-2. Go to **[vercel.com](https://vercel.com)** → **Add New Project** → select your GitHub repo.
-3. Leave **Framework Preset** as `Other`, **Build Command** blank, and **Output Directory** as `public`.
-4. Click **Deploy**!
+- `src/pages/` — Route-level views (`Dashboard`, `Planner`, `Focus`, `Notes`, `Flashcards`, `Quizzes`, `AITutor`, `StudyRooms`, `Goals`, `Analytics`, `MistakeVault`, `Achievements`, `Profile`, `Settings`, `Backup`)
+- `src/components/layout/` — `AppLayout` (collapsible sidebar, topbar, command palette `⌘K`, scratchpad drawer, mobile nav, fullscreen focus overlay) & `AstrivoSplash`
+- `src/components/dashboard/` — `DeveloperAboutSection` (Lead Developer + Co-Developers cards, portrait slots, editable About Me bios & social links)
+- `src/components/common/` — Shared design-system primitives (`Card`, `StatCard`, `Button`, `Badge`, `Modal`, `EmptyState`, `ProgressBar`)
+- `src/context/StudyContext.tsx` — Centralized state, live Pomodoro countdown loop, Light/Dark theme sync, persistence (`localStorage` + `/api/sync`)
+- `src/services/` — Isolated API & document-extraction modules (`aiService.ts`, `youtubeService.ts`, `roomService.ts`, `syncService.ts`, `notifyService.ts`)
+- `src/utils/` — Pure study algorithms (`study.ts`) and Web Audio synthesizer (`audio.ts`)
+- `api/` — Preserved Vercel Serverless Functions (`ai.js`, `youtube.js`, `room.js`, `sync.js`, `notify.js`)
+- `public/astrivo-logo.jpg` — Brand emblem static asset
 
-## 2. Migrate Your Existing `study_data.json` (Zero Data Loss)
-1. Open your deployed Vercel URL.
-2. In the bottom-left sidebar, click **💾 Backup / Import**.
-3. Upload your existing `D:\study_assistant\study_assistant\study_data.json`.
-   All your sessions, tasks, quizzes, notebooks, flashcards, mistake vault, and XP will restore immediately!
+> **Backup Notice:** The pre-migration vanilla implementation is preserved on branch `legacy-vanilla-backup`.
 
-## 3. Optional: Enable Permanent Cloud Sync & Global Co-Study Rooms
-1. Create a free project at **[supabase.com](https://supabase.com)**.
-2. Open **SQL Editor** in Supabase and run the contents of `supabase_schema.sql`.
-3. In **Vercel → Project Settings → Environment Variables**, add:
-   - `SUPABASE_URL`
-   - `SUPABASE_ANON_KEY`
-   - *(Optional)* `GEMINI_API_KEY` or `GROQ_API_KEY` (so users don't even have to paste a key in Ask the Tutor)
-4. Redeploy on Vercel.
+## Local Development
+
+```bash
+npm install
+npm run typecheck
+npm run dev
+```
+
+## Production Build & Vercel Deployment
+
+1. Push repository changes to GitHub.
+2. Connect repository in **Vercel**:
+   - **Framework Preset**: `Vite` (`vercel.json` preconfigured)
+   - **Build Command**: `npm run build`
+   - **Output Directory**: `dist`
+3. Optional Environment Variables in Vercel:
+   - `SUPABASE_URL`, `SUPABASE_ANON_KEY` (run `supabase_schema.sql` once in Supabase SQL Editor)
+   - `GEMINI_API_KEY` or `GROQ_API_KEY`
+   - `RESEND_API_KEY` (for `/api/notify`)
