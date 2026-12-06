@@ -23,8 +23,7 @@ export const AboutUs: React.FC = () => {
         <h2 className="text-[15px] font-semibold mb-1.5">Our Vision for Astrivo</h2>
         <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
           Astrivo brings structured planning, distraction-free focus timers, note intelligence, spaced-repetition flashcards,
-          AI tutoring, and collaborative co-study rooms into one calm academic workspace. Click any photo slot or social
-          account pill below to add portraits, update About Me bios, or link GitHub, Instagram, LinkedIn, and Facebook profiles.
+          AI tutoring, and collaborative co-study rooms into one calm academic workspace crafted by our engineering team.
         </p>
       </Card>
 

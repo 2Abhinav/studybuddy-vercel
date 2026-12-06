@@ -57,7 +57,12 @@ export const DeveloperAboutSection: React.FC = () => {
         ...base,
         photo: typeof ov.photo === "string" && ov.photo.trim() ? ov.photo : base.photo,
         about: typeof ov.about === "string" && ov.about.trim() ? ov.about : base.about,
-        socials: { ...base.socials, ...(ov.socials || {}) },
+        socials: {
+          github: ov.socials?.github?.trim() || base.socials.github,
+          instagram: ov.socials?.instagram?.trim() || base.socials.instagram,
+          linkedin: ov.socials?.linkedin?.trim() || base.socials.linkedin,
+          facebook: ov.socials?.facebook?.trim() || base.socials.facebook,
+        },
       };
     });
   }, [teamProfiles]);

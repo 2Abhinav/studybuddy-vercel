@@ -51,9 +51,14 @@ export const DEFAULT_TEAM: TeamMember[] = [
     role: "Lead Developer",
     name: "Abhinav",
     initials: "AB",
-    photo: "",
+    photo: "/images/abhinav.jpg",
     about: "Lead architect behind Astrivo — designing the AI study engine, full-stack sync APIs, and core learning workflows.",
-    socials: { github: "", instagram: "", linkedin: "", facebook: "" },
+    socials: {
+      github: "https://github.com/2Abhinav",
+      instagram: "https://www.instagram.com/abhinavn_97?lqvp=eG53MTBia3c2eGQw",
+      linkedin: "https://www.linkedin.com/in/abhinav-nishalya-4bb236454?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+      facebook: "https://www.facebook.com/share/1CvhsjmdAa/",
+    },
   },
   {
     id: "mrityunjay",
