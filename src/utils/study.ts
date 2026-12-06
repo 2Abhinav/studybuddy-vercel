@@ -74,9 +74,14 @@ export const DEFAULT_TEAM: TeamMember[] = [
     role: "Co-Developer",
     name: "Aman",
     initials: "AM",
-    photo: "",
+    photo: "/images/aman.jpg",
     about: "Co-developer focused on product experience, testing, UI refinement, and responsive reliability.",
-    socials: { github: "", instagram: "", linkedin: "", facebook: "" },
+    socials: {
+      github: "https://github.com/Aman08-hub",
+      instagram: "https://www.instagram.com/_amore_mi_o?fqnt=ZnNoMm4yMHY2Z2Mw",
+      linkedin: "https://www.linkedin.com/in/aman-undefined-aa5255437?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+      facebook: "https://www.facebook.com/share/1A76Xwc5rD/",
+    },
   },
   {
     id: "agrima",
