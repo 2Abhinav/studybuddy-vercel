@@ -52,7 +52,8 @@ export const DEFAULT_TEAM: TeamMember[] = [
     name: "Abhinav",
     initials: "AB",
     photo: "/images/abhinav.jpg",
-    about: "Lead architect behind Astrivo — designing the AI study engine, full-stack sync APIs, and core learning workflows.",
+    about:
+      "Creator and Lead Architect of Astrivo. Spearheaded the end-to-end UI/UX redesign, React + Tailwind frontend architecture, student and admin authentication, role-based access control, SQLite/Turso persistence, and core AI study workflows.",
     socials: {
       github: "https://github.com/2Abhinav",
       instagram: "https://www.instagram.com/abhinavn_97?lqvp=eG53MTBia3c2eGQw",
@@ -66,7 +67,8 @@ export const DEFAULT_TEAM: TeamMember[] = [
     name: "Mrityunjay",
     initials: "MJ",
     photo: "/images/mrityunjay.jpg",
-    about: "Co-developer contributing to frontend engineering, planner tools, and collaborative study workflows.",
+    about:
+      "Contributed to interactive study modules, planner and schedule workflows, collaborative co-study features, and component integration across the platform.",
     socials: {
       github: "https://github.com/mjeyy26",
       instagram: "https://www.instagram.com/mrityunjeyy?lqvp=MW4wdHA1azJxN3dwcA==",
@@ -80,7 +82,8 @@ export const DEFAULT_TEAM: TeamMember[] = [
     name: "Aman",
     initials: "AM",
     photo: "/images/aman.jpg",
-    about: "Co-developer focused on product experience, testing, UI refinement, and responsive reliability.",
+    about:
+      "Contributed to responsive layout refinement, cross-device UI polish, interactive state testing, and release quality assurance.",
     socials: {
       github: "https://github.com/Aman08-hub",
       instagram: "https://www.instagram.com/_amore_mi_o?fqnt=ZnNoMm4yMHY2Z2Mw",
@@ -94,7 +97,8 @@ export const DEFAULT_TEAM: TeamMember[] = [
     name: "Agrima",
     initials: "AG",
     photo: "",
-    about: "Co-developer supporting study tools, analytics workflows, and documentation quality.",
+    about:
+      "Contributed to progress analytics workflows, revision and quiz experience feedback, feature validation, and project documentation.",
     socials: { github: "", instagram: "", linkedin: "", facebook: "" },
   },
 ];
