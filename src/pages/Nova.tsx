@@ -875,7 +875,7 @@ export const Nova: React.FC = () => {
         {/* Right: Main Chat Stage */}
         <Card
           interactive={false}
-          className={`flex flex-col min-h-[560px] !p-4 sm:!p-5 ${
+          className={`flex flex-col min-h-[460px] lg:h-[calc(100dvh-210px)] !p-4 sm:!p-5 ${
             dragOver ? "ring-2 ring-[var(--accent)] bg-[var(--accent-soft)]/15" : ""
           }`}
           onClick={undefined}
@@ -934,7 +934,7 @@ export const Nova: React.FC = () => {
           )}
 
           {/* Conversation Scroll Area */}
-          <div className="flex-1 flex flex-col gap-4 min-h-[380px] max-h-[580px] overflow-y-auto pr-1">
+          <div className="flex-1 flex flex-col gap-4 min-h-[260px] overflow-y-auto pr-1">
             {messages.length === 0 && !streaming ? (
               <div className="my-auto py-8 px-2 sm:px-6 text-center max-w-2xl mx-auto">
                 <div className="w-12 h-12 rounded-[14px] bg-[var(--ink-band)] text-[#8BC4A2] mx-auto mb-3.5 flex items-center justify-center shadow-xs">

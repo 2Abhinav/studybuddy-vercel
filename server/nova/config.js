@@ -2,51 +2,63 @@
 
 const KNOWN_PROVIDERS = ["gemini", "openrouter", "openai", "grok", "groq", "claude"];
 
+function readEnv(...candidateNames) {
+  const envEntries = Object.entries(process.env || {});
+  for (const name of candidateNames) {
+    const direct = process.env[name];
+    if (typeof direct === "string" && direct.trim()) return direct.trim();
+    const targetLower = name.toLowerCase();
+    const match = envEntries.find(([k, v]) => k.toLowerCase() === targetLower && typeof v === "string" && v.trim());
+    if (match) return match[1].trim();
+  }
+  return "";
+}
+
 function getProviderEntry(id) {
   const cleanId = String(id || "").trim().toLowerCase();
   switch (cleanId) {
     case "gemini":
       return {
         id: "gemini",
-        apiKey: String(process.env.GEMINI_API_KEY || "").trim(),
-        model: String(process.env.GEMINI_MODEL || "gemini-2.5-flash").trim(),
+        apiKey: readEnv("GEMINI_API_KEY", "GOOGLE_GEMINI_API_KEY", "GOOGLE_API_KEY"),
+        model: readEnv("GEMINI_MODEL") || "gemini-2.5-flash",
         fallbackModels: ["gemini-2.5-flash", "gemini-2.0-flash"],
       };
     case "openrouter":
       return {
         id: "openrouter",
-        apiKey: String(process.env.OPENROUTER_API_KEY || "").trim(),
-        model: String(process.env.OPENROUTER_MODEL || "google/gemini-2.0-flash-exp:free").trim(),
+        apiKey: readEnv("OPENROUTER_API_KEY"),
+        model: readEnv("OPENROUTER_MODEL") || "google/gemini-2.0-flash-exp:free",
         baseUrl: "https://openrouter.ai/api/v1/chat/completions",
       };
     case "openai":
       return {
         id: "openai",
-        apiKey: String(process.env.OPENAI_API_KEY || "").trim(),
-        model: String(process.env.OPENAI_MODEL || "gpt-4o-mini").trim(),
-        baseUrl: String(process.env.OPENAI_BASE_URL || "https://api.openai.com/v1/chat/completions").trim(),
+        apiKey: readEnv("OPENAI_API_KEY"),
+        model: readEnv("OPENAI_MODEL") || "gpt-4o-mini",
+        baseUrl: readEnv("OPENAI_BASE_URL") || "https://api.openai.com/v1/chat/completions",
       };
     case "grok":
     case "xai":
       return {
         id: "grok",
-        apiKey: String(process.env.XAI_API_KEY || process.env.GROK_API_KEY || "").trim(),
-        model: String(process.env.XAI_MODEL || process.env.GROK_MODEL || "grok-2-latest").trim(),
+        apiKey: readEnv("XAI_API_KEY", "GROK_API_KEY"),
+        model: readEnv("XAI_MODEL", "GROK_MODEL") || "grok-2-latest",
         baseUrl: "https://api.x.ai/v1/chat/completions",
       };
     case "groq":
       return {
         id: "groq",
-        apiKey: String(process.env.GROQ_API_KEY || "").trim(),
-        model: String(process.env.GROQ_MODEL || "llama-3.3-70b-versatile").trim(),
+        apiKey: readEnv("GROQ_API_KEY"),
+        model: readEnv("GROQ_MODEL") || "llama-3.3-70b-versatile",
         baseUrl: "https://api.groq.com/openai/v1/chat/completions",
       };
     case "claude":
     case "anthropic":
       return {
         id: "claude",
-        apiKey: String(process.env.ANTHROPIC_API_KEY || "").trim(),
-        model: String(process.env.CLAUDE_MODEL || process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5").trim(),
+        apiKey: readEnv("ANTHROPIC_API_KEY", "CLAUDE_API_KEY"),
+        model: readEnv("CLAUDE_MODEL", "ANTHROPIC_MODEL") || "claude-sonnet-4-5",
         baseUrl: "https://api.anthropic.com/v1/messages",
       };
     default:

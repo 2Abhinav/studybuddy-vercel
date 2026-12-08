@@ -99,8 +99,8 @@ test("NOVA provider architecture: missing keys -> clear 503, primary 429/401 -> 
     (err) => err.code === "NO_AI_PROVIDER_CONFIGURED" && err.status === 503
   );
 
-  // Configure primary (Gemini) + fallback (OpenRouter)
-  process.env.GEMINI_API_KEY = "test-gem-key";
+  // Configure primary (Gemini, including mixed-case env key) + fallback (OpenRouter)
+  process.env.Gemini_API_Key = "test-gem-key";
   process.env.OPENROUTER_API_KEY = "test-or-key";
   const chain = buildProviderChain();
   assert.equal(chain[0].id, "gemini");
@@ -161,6 +161,7 @@ test("NOVA provider architecture: missing keys -> clear 503, primary 429/401 -> 
     (err) => err.status === 502 && err.code === "PROVIDER_ERROR"
   );
 
+  delete process.env.Gemini_API_Key;
   if (savedGemini !== undefined) process.env.GEMINI_API_KEY = savedGemini;
   else delete process.env.GEMINI_API_KEY;
   if (savedOr !== undefined) process.env.OPENROUTER_API_KEY = savedOr;
