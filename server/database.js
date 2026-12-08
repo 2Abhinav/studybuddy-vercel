@@ -6,21 +6,35 @@ const { createClient } = require("@libsql/client");
 let _client = null;
 let _dbInfo = null;
 
-function resolveDbConfig() {
-  const tursoUrl = (
+function findTursoEnvPair() {
+  const directUrl = (
     process.env.TURSO_DATABASE_URL ||
     process.env.TURSO_URL ||
     process.env.LIBSQL_DATABASE_URL ||
     process.env.LIBSQL_URL ||
     ""
   ).trim();
-  const tursoToken = (
+  const directToken = (
     process.env.TURSO_AUTH_TOKEN ||
     process.env.TURSO_TOKEN ||
     process.env.LIBSQL_AUTH_TOKEN ||
     process.env.LIBSQL_TOKEN ||
     ""
   ).trim();
+  if (directUrl) return { url: directUrl, token: directToken };
+
+  // Support Vercel Marketplace prefixes like <PREFIX>_TURSO_DATABASE_URL + <PREFIX>_TURSO_AUTH_TOKEN
+  for (const [key, val] of Object.entries(process.env)) {
+    if (!val || !key.endsWith("_TURSO_DATABASE_URL")) continue;
+    const prefix = key.slice(0, -"TURSO_DATABASE_URL".length);
+    const token = (process.env[`${prefix}TURSO_AUTH_TOKEN`] || process.env[`${prefix}AUTH_TOKEN`] || "").trim();
+    return { url: String(val).trim(), token };
+  }
+  return { url: "", token: "" };
+}
+
+function resolveDbConfig() {
+  const { url: tursoUrl, token: tursoToken } = findTursoEnvPair();
   if (tursoUrl) {
     return {
       url: tursoUrl,
