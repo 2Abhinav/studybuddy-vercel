@@ -139,9 +139,9 @@ async function callGemini(entry, request, { fetchImpl, signal, onDelta }) {
         const j = await res.json();
         errMsg = j?.error?.message || "";
       } catch {}
-      // If specific model ID isn't found (404), try next candidate model
-      if (res.status === 404) {
-        lastError = classifyHttpError(entry.id, 404, errMsg);
+      // If specific model ID isn't found (404) or retired/deprecated, try next candidate model
+      if (res.status === 404 || /no longer available|not found|deprecated|not supported for/i.test(errMsg)) {
+        lastError = classifyHttpError(entry.id, res.status, errMsg);
         continue;
       }
       throw classifyHttpError(entry.id, res.status, errMsg);

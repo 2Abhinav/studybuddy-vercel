@@ -42,7 +42,7 @@ Set these **server-side** environment variables in **Vercel → Project Settings
 3. **NOVA AI Provider Configuration (Server-Side Only — Required for NOVA)**:
    NOVA never exposes API keys to the browser or requires students to enter keys. Configure at least one server-side provider:
    - `GEMINI_API_KEY` *(Primary)* — Obtain a key from [Google AI Studio](https://aistudio.google.com/apikey)
-   - `GEMINI_MODEL` *(Optional, default `gemini-2.5-flash`)*
+   - `GEMINI_MODEL` *(Optional, default `gemini-3.8-flash`)*
    - `OPENROUTER_API_KEY` *(Secondary Fallback)* — Obtain a key from [OpenRouter](https://openrouter.ai/keys)
    - `OPENROUTER_MODEL` *(Optional, default `google/gemini-2.0-flash-exp:free`)*
    - `NOVA_PRIMARY_PROVIDER` *(Optional, default `gemini`)*

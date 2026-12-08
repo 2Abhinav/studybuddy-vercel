@@ -21,8 +21,8 @@ function getProviderEntry(id) {
       return {
         id: "gemini",
         apiKey: readEnv("GEMINI_API_KEY", "GOOGLE_GEMINI_API_KEY", "GOOGLE_API_KEY"),
-        model: readEnv("GEMINI_MODEL") || "gemini-2.5-flash",
-        fallbackModels: ["gemini-2.5-flash", "gemini-2.0-flash"],
+        model: readEnv("GEMINI_MODEL") || "gemini-3.8-flash",
+        fallbackModels: ["gemini-3.8-flash", "gemini-3.0-flash", "gemini-2.5-flash", "gemini-flash-latest"],
       };
     case "openrouter":
       return {
