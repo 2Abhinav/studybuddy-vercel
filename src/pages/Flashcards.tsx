@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, RotateCw, Trash2 } from "lucide-react";
 import { useStudy } from "../context/StudyContext";
 import {
@@ -52,6 +52,28 @@ export const Flashcards: React.FC = () => {
     setFlipped(false);
     setIdx((prev) => (cards.length ? (prev + 1) % cards.length : 0));
   };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (addOpen || !cards.length) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setIdx((prev) => (prev - 1 + cards.length) % cards.length);
+        setFlipped(false);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setIdx((prev) => (prev + 1) % cards.length);
+        setFlipped(false);
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        setFlipped((f) => !f);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [addOpen, cards.length]);
 
   const handleAddCard = (e: React.FormEvent) => {
     e.preventDefault();

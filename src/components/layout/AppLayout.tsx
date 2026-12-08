@@ -228,6 +228,18 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
   const timerDisplay = `${String(Math.floor(timerRemSec / 60)).padStart(2, "0")}:${String(timerRemSec % 60).padStart(2, "0")}`;
   const timerRunningOrPaused = Boolean(timer.end || timer.pausedLeft);
 
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (zenOpen) setZenOpen(false);
+      if (scratchOpen) setScratchOpen(false);
+      if (cmdOpen) setCmdOpen(false);
+      if (mobileMenuOpen) setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
+  }, [cmdOpen, mobileMenuOpen, scratchOpen, setCmdOpen, setScratchOpen, setZenOpen, zenOpen]);
+
   const handleSaveTask = (e: React.FormEvent) => {
     e.preventDefault();
     if (!tTitle.trim()) return toast("Please enter a task title.");
@@ -273,7 +285,10 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
   const vaultCount = data.mistake_vault.length;
 
   return (
-    <div className="min-h-screen w-full flex bg-[var(--bg)] text-[var(--text)]">
+    <div
+      data-density={data.prefs.density}
+      className="min-h-screen w-full overflow-x-hidden flex bg-[var(--bg)] text-[var(--text)]"
+    >
       <AstrivoSplash triggerKey={splashKey} />
 
       {/* Sidebar */}
@@ -419,7 +434,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
 
       {/* Main Column */}
       <div
-        className={`flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-200 pb-16 lg:pb-0 ${
+        className={`flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-200 ${
           collapsed ? "lg:ml-[68px]" : "lg:ml-[248px]"
         }`}
       >
@@ -562,10 +577,37 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-[1200px] mx-auto px-3.5 py-5 md:px-8 md:py-7">
+        <main className="flex-1 w-full max-w-[1200px] mx-auto px-3.5 pt-5 pb-24 md:px-8 md:pt-7 lg:pb-10">
           {children}
         </main>
       </div>
+
+      {/* Floating Mini Timer for Mobile/Tablet (when focus session active) */}
+      {timerRunningOrPaused && (
+        <div className="md:hidden fixed left-3 right-3 bottom-[66px] z-39 flex items-center justify-between gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--accent)_32%,transparent)] bg-[var(--surface)] px-3 py-2 shadow-md">
+          <button
+            type="button"
+            onClick={() => navigate("/focus")}
+            className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
+          >
+            <Timer className="w-4 h-4 text-[var(--accent)] shrink-0" />
+            <span className="text-[12.5px] font-medium truncate">
+              {timer.isBreak ? "Break" : timer.subject}
+            </span>
+            <span className="font-mono-tabular text-[13px] font-semibold text-[var(--accent-ink)]">
+              {timerDisplay}
+            </span>
+          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button size="xs" variant="soft" onClick={togglePauseTimer}>
+              {timer.end ? "Pause" : "Resume"}
+            </Button>
+            <Button size="xs" onClick={stopTimer}>
+              Stop
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Mobile Bottom Navigation */}
       <nav

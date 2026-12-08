@@ -69,13 +69,13 @@ export const Goals: React.FC = () => {
               }));
               setNewHabit("");
             }}
-            className="flex gap-2"
+            className="flex flex-wrap gap-2"
           >
             <input
               value={newHabit}
               onChange={(e) => setNewHabit(e.target.value)}
               placeholder="Add a daily habit..."
-              className={`${inputClass} !w-[200px] !h-[31px]`}
+              className={`${inputClass} !w-[190px] !h-[31px]`}
             />
             <Button type="submit" size="sm" variant="primary">Add Habit</Button>
           </form>

@@ -85,11 +85,13 @@ export const Analytics: React.FC = () => {
                 <XAxis dataKey="day" tick={{ fontSize: 10.5, fill: "var(--text-secondary)" }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} axisLine={false} tickLine={false} />
                 <Tooltip
+                  cursor={{ fill: "var(--muted-bg)", opacity: 0.45 }}
                   contentStyle={{
                     backgroundColor: "var(--surface)",
                     borderColor: "var(--border)",
                     borderRadius: "8px",
                     fontSize: "12px",
+                    color: "var(--text)",
                   }}
                 />
                 <Bar dataKey="minutes" fill="var(--accent)" radius={[5, 5, 0, 0]} maxBarSize={24} />

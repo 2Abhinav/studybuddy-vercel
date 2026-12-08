@@ -58,9 +58,35 @@ html, body {
   text-rendering: optimizeLegibility;
 }
 
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .font-mono-tabular {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* Compact interface density (controlled by Settings -> Interface Density) */
+[data-density="compact"] main {
+  padding-top: 16px;
+  padding-bottom: 84px;
+}
+
+[data-density="compact"] .interactive-card {
+  padding: 14px;
+}
+
+@keyframes skeletonPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+}
+
+.skeleton-pulse {
+  background: var(--muted-bg);
+  border-radius: 6px;
+  animation: skeletonPulse 1.5s ease-in-out infinite;
 }
 
 /* Editorial Interactive Surface Micro-Interactions */
@@ -157,6 +183,13 @@ html, body {
 .prose-tutor pre code {
   background: transparent;
   padding: 0;
+}
+
+.prose-tutor blockquote {
+  border-left: 2.5px solid var(--accent);
+  padding-left: 10px;
+  margin: 6px 0;
+  color: var(--text-secondary);
 }
 
 /* Astrivo Post-Refresh Launch Animation (GPU Composited) */

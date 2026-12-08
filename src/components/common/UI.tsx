@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { X } from "lucide-react";
 
 function handleSpotlightMove(e: React.MouseEvent<HTMLElement>) {
@@ -160,6 +160,15 @@ export const Modal: React.FC<{
   subtitle?: string;
   children: React.ReactNode;
 }> = ({ open, onClose, title, subtitle, children }) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
     <div
@@ -200,6 +209,21 @@ export const EmptyState: React.FC<{
     <div className="text-[14px] font-semibold text-[var(--text)]">{title}</div>
     <p className="mt-1 text-[13px] text-[var(--text-secondary)] max-w-md mx-auto">{description}</p>
     {action && <div className="mt-4 flex justify-center">{action}</div>}
+  </div>
+);
+
+export const LoadingSkeleton: React.FC<{
+  lines?: number;
+  className?: string;
+}> = ({ lines = 3, className = "" }) => (
+  <div className={`space-y-2.5 ${className}`} role="status" aria-label="Loading">
+    {Array.from({ length: lines }).map((_, idx) => (
+      <div
+        key={idx}
+        className="skeleton-pulse h-3.5"
+        style={{ width: idx === lines - 1 ? "62%" : idx % 2 === 0 ? "94%" : "82%" }}
+      />
+    ))}
   </div>
 );
 

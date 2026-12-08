@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Copy, Mic, Send, Trash2, Upload } from "lucide-react";
+import { Check, Copy, Mic, Send, Trash2, Upload } from "lucide-react";
 import { useStudy } from "../context/StudyContext";
 import { callAiApi, extractAnyFile } from "../services/aiService";
 import { fetchYoutubeTranscript } from "../services/youtubeService";
@@ -10,7 +10,7 @@ import {
   getActiveNotesContext,
   smartOfflineAnswer,
 } from "../utils/study";
-import { Button, Card, PageHeader, inputClass, selectClass } from "../components/common/UI";
+import { Button, Card, LoadingSkeleton, PageHeader, inputClass, selectClass } from "../components/common/UI";
 
 const MarkdownBlock: React.FC<{ content: string }> = ({ content }) => {
   // Pure declarative React renderer without dangerouslySetInnerHTML
@@ -39,6 +39,8 @@ const MarkdownBlock: React.FC<{ content: string }> = ({ content }) => {
           if (!t) return <div key={`${sIdx}-${lIdx}`} className="h-1" />;
           if (t.startsWith("### ")) return <h4 key={`${sIdx}-${lIdx}`} className="font-semibold text-[13.5px] mt-2">{renderInline(t.slice(4))}</h4>;
           if (t.startsWith("## ")) return <h3 key={`${sIdx}-${lIdx}`} className="font-semibold text-[14.5px] mt-2">{renderInline(t.slice(3))}</h3>;
+          if (t.startsWith("> ")) return <blockquote key={`${sIdx}-${lIdx}`}>{renderInline(t.slice(2))}</blockquote>;
+          if (/^\d+\.\s/.test(t)) return <div key={`${sIdx}-${lIdx}`} className="pl-2">{renderInline(t)}</div>;
           if (t.startsWith("- ") || t.startsWith("• ")) {
             return <div key={`${sIdx}-${lIdx}`} className="pl-3">• {renderInline(t.slice(2))}</div>;
           }
@@ -73,6 +75,8 @@ export const AITutor: React.FC = () => {
   const [ytInput, setYtInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [fileStatus, setFileStatus] = useState("Upload PDF / Image / TXT");
+  const [tutorError, setTutorError] = useState("");
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const logRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -111,6 +115,7 @@ export const AITutor: React.FC = () => {
   const handleSend = async () => {
     const q = input.trim();
     if (!q || loading) return;
+    setTutorError("");
     const notes = getActiveNotesContext(data, notesText, ctxChoice);
     const historySnapshot = [...msgs, { role: "user" as const, content: q }];
     setMsgs(historySnapshot);
@@ -120,6 +125,9 @@ export const AITutor: React.FC = () => {
     let reply = "";
     const key = apiKeys[aiProvider];
     if (aiProvider === "offline" || !key) {
+      if (aiProvider !== "offline" && !key) {
+        setTutorError(`No ${aiProvider.toUpperCase()} API key entered — fell back to Built-in Offline Tutor.`);
+      }
       reply = mode === "feynman" ? evaluateFeynmanOffline(q, notes) : smartOfflineAnswer(q, notes);
     } else {
       try {
@@ -135,8 +143,12 @@ export const AITutor: React.FC = () => {
           history: historySnapshot.slice(0, -1),
           systemOverride: sys,
         });
-        reply = out.text || `Provider notice: ${out.error || "Request failed"}\n\n${smartOfflineAnswer(q, notes)}`;
-      } catch {
+        if (!out.text && out.error) {
+          setTutorError(`${aiProvider.toUpperCase()} error: ${out.error}. Showing offline fallback.`);
+        }
+        reply = out.text || smartOfflineAnswer(q, notes);
+      } catch (err) {
+        setTutorError(err instanceof Error ? `${err.message} (showing offline fallback)` : "Provider error; showing offline fallback.");
         reply = smartOfflineAnswer(q, notes);
       }
     }
@@ -280,6 +292,17 @@ export const AITutor: React.FC = () => {
       </Card>
 
       <Card>
+        {tutorError && (
+          <div
+            role="alert"
+            className="mb-3 flex items-center justify-between gap-2 rounded-[8px] border border-[color-mix(in_srgb,var(--warning)_35%,transparent)] bg-[var(--warning-soft)] px-3 py-2 text-[12.5px] text-[var(--warning)]"
+          >
+            <span>{tutorError}</span>
+            <button type="button" onClick={() => setTutorError("")} className="text-[11.5px] font-semibold underline cursor-pointer">
+              Dismiss
+            </button>
+          </div>
+        )}
         <div ref={logRef} className="flex flex-col gap-3 min-h-[320px] max-h-[460px] overflow-y-auto pr-1">
           {msgs.length ? (
             msgs.map((m, i) => (
@@ -300,10 +323,13 @@ export const AITutor: React.FC = () => {
                       size="xs"
                       onClick={() => {
                         navigator.clipboard.writeText(m.content);
+                        setCopiedIdx(i);
+                        setTimeout(() => setCopiedIdx((cur) => (cur === i ? null : cur)), 1800);
                         toast("Copied response.");
                       }}
                     >
-                      <Copy className="w-3 h-3" /> Copy
+                      {copiedIdx === i ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      {copiedIdx === i ? "Copied" : "Copy"}
                     </Button>
                   )}
                 </div>
@@ -330,8 +356,11 @@ export const AITutor: React.FC = () => {
             </div>
           )}
           {loading && (
-            <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-[13px] text-[var(--text-secondary)]">
-              Generating response...
+            <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 space-y-2">
+              <div className="text-[12px] font-semibold text-[var(--text-secondary)]">
+                {TUTOR_NAME} is analyzing your notes...
+              </div>
+              <LoadingSkeleton lines={3} />
             </div>
           )}
         </div>

@@ -163,9 +163,16 @@ export const Quizzes: React.FC = () => {
               {!quizDone ? (
                 <Button variant="primary" className="mt-4" onClick={gradeActiveQuiz}>Submit & Grade</Button>
               ) : (
-                <Badge tone="accent" className="mt-4 font-mono-tabular">
-                  Score: {quiz.filter((q, i) => quizAnswers[i] === q.answer).length} / {quiz.length}
-                </Badge>
+                <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                  <Badge tone="accent" className="font-mono-tabular">
+                    Score: {quiz.filter((q, i) => quizAnswers[i] === q.answer).length} / {quiz.length}
+                  </Badge>
+                  {data.mistake_vault.length > 0 && (
+                    <Button size="sm" onClick={() => navigate("/vault")}>
+                      Review Mistakes ({data.mistake_vault.length})
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
           ) : (
@@ -220,9 +227,16 @@ export const Quizzes: React.FC = () => {
               {!mockDone ? (
                 <Button variant="primary" className="mt-4" onClick={gradeMockExam}>Finish Mock Exam</Button>
               ) : (
-                <Badge tone="accent" className="mt-4 font-mono-tabular">
-                  Exam Score: {mockQuiz.filter((q, i) => mockAnswers[i] === q.answer).length} / {mockQuiz.length}
-                </Badge>
+                <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                  <Badge tone="accent" className="font-mono-tabular">
+                    Exam Score: {mockQuiz.filter((q, i) => mockAnswers[i] === q.answer).length} / {mockQuiz.length}
+                  </Badge>
+                  {data.mistake_vault.length > 0 && (
+                    <Button size="sm" onClick={() => navigate("/vault")}>
+                      Review Mistakes ({data.mistake_vault.length})
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
           ) : (

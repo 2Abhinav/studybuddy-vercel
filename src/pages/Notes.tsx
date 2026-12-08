@@ -81,6 +81,11 @@ export const Notes: React.FC = () => {
     setAutosaveStatus("Saved");
   };
 
+  const insertSnippet = (snippet: string) => {
+    const next = notesText.trimEnd() ? `${notesText.trimEnd()}\n${snippet}` : snippet;
+    handleEditorChange(next);
+  };
+
   const handleFileUpload = async (file?: File) => {
     if (!file) return;
     try {
@@ -268,7 +273,7 @@ export const Notes: React.FC = () => {
                 <Button type="submit" variant="primary">Save</Button>
               </form>
               <div className="flex items-center gap-2.5">
-                <Badge>{autosaveStatus}</Badge>
+                <Badge tone={autosaveStatus === "Saved" ? "accent" : "warning"}>{autosaveStatus}</Badge>
                 <span className="font-mono-tabular text-[12px] text-[var(--text-secondary)]">
                   {words} words · {Math.max(1, Math.round(words / 200))}m read
                 </span>
@@ -316,16 +321,29 @@ export const Notes: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 mb-3">
-              <Button size="sm" onClick={handleVoiceToggle}>
-                <Mic className="w-3.5 h-3.5" /> {recording ? "Stop Recording" : "Voice Dictation"}
-              </Button>
-              <Button size="sm" disabled={polishing} onClick={handleAiPolish}>
-                <Sparkles className="w-3.5 h-3.5" /> {polishing ? "Structuring..." : "AI Structure & Clean"}
-              </Button>
-              <Button size="sm" onClick={() => navigate("/vault")}>
-                <AlertCircle className="w-3.5 h-3.5" /> Mistake Vault ({data.mistake_vault.length})
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={handleVoiceToggle}>
+                  <Mic className="w-3.5 h-3.5" /> {recording ? "Stop Recording" : "Voice Dictation"}
+                </Button>
+                <Button size="sm" disabled={polishing} onClick={handleAiPolish}>
+                  <Sparkles className="w-3.5 h-3.5" /> {polishing ? "Structuring..." : "AI Structure & Clean"}
+                </Button>
+                <Button size="sm" onClick={() => navigate("/vault")}>
+                  <AlertCircle className="w-3.5 h-3.5" /> Mistake Vault ({data.mistake_vault.length})
+                </Button>
+              </div>
+              <div className="inline-flex flex-wrap gap-1 rounded-[8px] border border-[var(--border)] bg-[var(--muted-bg)] p-0.5">
+                <Button size="xs" variant="soft" onClick={() => insertSnippet("## Section Title")} title="Insert section heading">
+                  H2
+                </Button>
+                <Button size="xs" variant="soft" onClick={() => insertSnippet("- Key point")} title="Insert bullet point">
+                  List
+                </Button>
+                <Button size="xs" variant="soft" onClick={() => insertSnippet("Term: Clear definition.")} title="Insert flashcard-ready definition">
+                  Term: Def
+                </Button>
+              </div>
             </div>
 
             <textarea
