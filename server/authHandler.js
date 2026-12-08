@@ -212,6 +212,10 @@ async function handleAuthRequest(req, res) {
       }
 
       await withTransaction(async (tx) => {
+        await tx.execute(`DELETE FROM nova_usage_logs WHERE user_id = ?`, [auth.user.id]);
+        await tx.execute(`DELETE FROM nova_messages WHERE user_id = ?`, [auth.user.id]);
+        await tx.execute(`DELETE FROM nova_conversations WHERE user_id = ?`, [auth.user.id]);
+        await tx.execute(`DELETE FROM nova_documents WHERE user_id = ?`, [auth.user.id]);
         await tx.execute(`DELETE FROM sessions WHERE user_id = ?`, [auth.user.id]);
         await tx.execute(`DELETE FROM password_reset_tokens WHERE user_id = ?`, [auth.user.id]);
         await tx.execute(`DELETE FROM notes WHERE user_id = ?`, [auth.user.id]);

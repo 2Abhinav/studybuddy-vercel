@@ -174,7 +174,7 @@ test("Astrivo Guide state persistence and tour/page-guide registry integrity", (
   assert.equal(persisted.guide.lastStep, 4);
 
   assert.equal(TOUR_STEPS.length, 10);
-  const expectedRoutes = ["/dashboard", "/dashboard", "/notes", "/ai-tutor", "/flashcards", "/focus", "/planner", "/analytics", "/cgpa", "/profile"];
+  const expectedRoutes = ["/dashboard", "/dashboard", "/notes", "/nova", "/flashcards", "/focus", "/planner", "/analytics", "/cgpa", "/profile"];
   assert.deepEqual(
     TOUR_STEPS.map((s) => s.route),
     expectedRoutes
@@ -186,7 +186,7 @@ test("Astrivo Guide state persistence and tour/page-guide registry integrity", (
     assert.ok(step.bullets.length >= 2);
   }
 
-  for (const route of ["/dashboard", "/notes", "/ai-tutor", "/flashcards", "/focus", "/planner", "/analytics", "/cgpa", "/profile"]) {
+  for (const route of ["/dashboard", "/notes", "/nova", "/flashcards", "/focus", "/planner", "/analytics", "/cgpa", "/profile"]) {
     const g = resolvePageGuide(route);
     assert.equal(g.routePrefix, route);
     assert.ok(g.highlights.length >= 1);

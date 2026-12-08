@@ -78,18 +78,18 @@ export const TOUR_STEPS: TourStepDef[] = [
     preferredPlacement: "top",
   },
   {
-    id: "ai-tutor-studio",
-    route: "/ai-tutor",
-    title: "Nova AI Tutor",
-    eyebrow: "Grounded Q&A & Feynman",
+    id: "nova-studio",
+    route: "/nova",
+    title: "NOVA AI Companion",
+    eyebrow: "Multi-Purpose Study Agent",
     description:
-      "Ask questions grounded in your active notes or notebooks using the built-in offline tutor or your own Gemini, Groq Llama 3.3, or Claude API key.",
+      "Chat naturally with NOVA, summarize full PDFs with page citations, solve code or math, prepare exam questions, and save notes, flashcards, or tasks directly to Astrivo.",
     bullets: [
-      "Switch between Q&A Assistant and Feynman recall grading",
-      "Select Active Notes, All Notebooks, or a single notebook context",
-      "Import PDFs, images (OCR), or YouTube lectures as source text",
+      "Switch between General, Exam Prep, Feynman, Coding, and Planner modes",
+      "Attach multi-page PDFs, DOCX, TXT, or images cleanly per conversation",
+      "Confirm one-click actions to save flashcards, notes, timers, or quizzes",
     ],
-    selectors: ['[data-tour="ai-tutor-studio"]'],
+    selectors: ['[data-tour="nova-studio"]'],
     preferredPlacement: "top",
   },
   {
@@ -195,7 +195,7 @@ export const PAGE_GUIDES: PageGuideDef[] = [
     highlights: [
       { label: "Daily Progress Ring", detail: "Shows percentage of today's focus target completed and lets you adjust the minute goal." },
       { label: "Priority Agenda", detail: "Tasks sorted automatically by urgency and difficulty score so the highest-impact work stays first." },
-      { label: "Quick Workspace Tools", detail: "One-click jump cards to My Notes, Nova Tutor, SGPA & CGPA, and Flashcards." },
+      { label: "Quick Workspace Tools", detail: "One-click jump cards to My Notes, NOVA, SGPA & CGPA, and Flashcards." },
     ],
     tip: "Press Ctrl/Cmd+K or use the top search bar to jump to any page, task, or notebook in two keystrokes.",
   },
@@ -214,18 +214,18 @@ export const PAGE_GUIDES: PageGuideDef[] = [
     tip: "Write definitions as 'Term: explanation' so Flashcards can extract them automatically.",
   },
   {
-    routePrefix: "/ai-tutor",
-    title: "Nova AI Tutor",
-    eyebrow: "Grounded Study Assistant",
+    routePrefix: "/nova",
+    title: "NOVA AI Companion",
+    eyebrow: "Multi-Purpose Study Agent",
     summary:
-      "Ask questions answered from your active notes or notebooks using either the built-in offline engine or Gemini, Groq, or Claude API keys.",
-    targetSelector: '[data-tour="ai-tutor-studio"]',
+      "Chat with NOVA across general study topics, full-document PDF Q&A, exam prep, coding help, Feynman grading, and direct Flashcards/Notes/Planner actions.",
+    targetSelector: '[data-tour="nova-studio"]',
     highlights: [
-      { label: "Context & Model Rail", detail: "Choose Offline Tutor or external providers (keys remain session-only in browser memory)." },
-      { label: "Reference Context", detail: "Scope replies to your current note, all notebooks, or a specific notebook." },
-      { label: "Feynman Mode", detail: "Explain a concept in your own words and receive immediate coverage feedback." },
+      { label: "Conversations & Documents", detail: "Save chat threads, search past sessions, and attach multi-page PDFs/DOCX/TXT per chat." },
+      { label: "5 Specialist Modes", detail: "Toggle General, Exam Prep, Feynman recall grading, Coding, and Planner modes anytime." },
+      { label: "One-Click Astrivo Actions", detail: "Confirm action cards inside NOVA replies to save flashcards, notes, tasks, quizzes, or timers." },
     ],
-    tip: "Switch to Feynman Mode before exams to verify what you can recall without looking at your notes.",
+    tip: "Upload a full unit PDF and ask NOVA to summarize it or create 2/5/10-mark exam questions with page citations.",
   },
   {
     routePrefix: "/flashcards",
@@ -420,9 +420,9 @@ export const GUIDE_FAQS: FaqItem[] = [
   },
   {
     id: "ai-providers",
-    question: "Does AI Tutor work without an external API key?",
+    question: "How does NOVA AI work and do I need to enter API keys?",
     answer:
-      "Yes. Built-in Offline Tutor analyzes your active notes and notebooks directly in the browser for Q&A and Feynman recall grading. If you select Google Gemini, Groq Llama 3.3, or Anthropic Claude, your API key is kept strictly in browser memory for the active session.",
+      "Ordinary students never enter API keys—NOVA runs securely through Astrivo's authenticated backend using server-configured Google Gemini and OpenRouter fallback providers, with conversation and document history saved to your account.",
   },
   {
     id: "vtu-grading",

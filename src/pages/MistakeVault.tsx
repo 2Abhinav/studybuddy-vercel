@@ -83,10 +83,10 @@ export const MistakeVault: React.FC = () => {
                   size="sm"
                   onClick={() => {
                     setPendingTutorQ(`Explain why "${item.answer}" is the right answer for: ${item.source || item.question}`);
-                    navigate("/ai-tutor");
+                    navigate("/nova");
                   }}
                 >
-                  Explain with AI Tutor
+                  Ask NOVA
                 </Button>
               </div>
             </Card>

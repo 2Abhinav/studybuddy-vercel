@@ -175,6 +175,60 @@ const SCHEMA_STATEMENTS = [
     payload_json TEXT NOT NULL,
     created_at TEXT NOT NULL
   )`,
+
+  `CREATE TABLE IF NOT EXISTS nova_conversations (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL DEFAULT 'New Conversation',
+    mode TEXT NOT NULL DEFAULT 'general',
+    summary TEXT NOT NULL DEFAULT '',
+    document_ids_json TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_nova_conv_user ON nova_conversations(user_id, updated_at)`,
+
+  `CREATE TABLE IF NOT EXISTS nova_messages (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES nova_conversations(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+    content TEXT NOT NULL,
+    attachments_json TEXT NOT NULL DEFAULT '[]',
+    actions_json TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_nova_msg_conv ON nova_messages(conversation_id, created_at)`,
+
+  `CREATE TABLE IF NOT EXISTS nova_documents (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    file_name TEXT NOT NULL,
+    mime_type TEXT NOT NULL,
+    file_size INTEGER NOT NULL DEFAULT 0,
+    page_count INTEGER NOT NULL DEFAULT 1,
+    char_count INTEGER NOT NULL DEFAULT 0,
+    scanned_notice TEXT NOT NULL DEFAULT '',
+    chunks_json TEXT NOT NULL DEFAULT '[]',
+    summary TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_nova_docs_user ON nova_documents(user_id, created_at)`,
+
+  `CREATE TABLE IF NOT EXISTS nova_usage_logs (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL,
+    model TEXT NOT NULL,
+    prompt_tokens_est INTEGER NOT NULL DEFAULT 0,
+    completion_tokens_est INTEGER NOT NULL DEFAULT 0,
+    latency_ms INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL,
+    error_code TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_nova_usage_user_time ON nova_usage_logs(user_id, created_at)`,
 ];
 
 async function runMigrations() {

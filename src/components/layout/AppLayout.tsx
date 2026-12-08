@@ -53,7 +53,7 @@ const NAV_GROUPS = [
       { to: "/notes", label: "My Notes", icon: FileText },
       { to: "/flashcards", label: "Flashcards", icon: Layers },
       { to: "/quizzes", label: "Quizzes", icon: ListChecks },
-      { to: "/ai-tutor", label: "AI Tutor", icon: Sparkles },
+      { to: "/nova", label: "NOVA", icon: Sparkles },
       { to: "/study-rooms", label: "Study Rooms", icon: Users },
     ],
   },
@@ -82,7 +82,7 @@ const MOBILE_TABS = [
   { to: "/planner", label: "Planner", icon: Calendar },
   { to: "/focus", label: "Focus", icon: Timer },
   { to: "/notes", label: "Notes", icon: FileText },
-  { to: "/ai-tutor", label: "AI Tutor", icon: Sparkles },
+  { to: "/nova", label: "NOVA", icon: Sparkles },
 ];
 
 export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {

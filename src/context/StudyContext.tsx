@@ -1,8 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type {
-  AiProvider,
   AuthUser,
-  ChatMessage,
   QuizQuestion,
   StudyData,
   StudyTask,
@@ -58,15 +56,7 @@ interface StudyContextValue {
   setNotesText: (t: string) => void;
   activeNotebook: string;
   setActiveNotebook: (name: string) => void;
-  // AI Tutor
-  aiProvider: AiProvider;
-  setAiProvider: (p: AiProvider) => void;
-  apiKeys: Record<string, string>;
-  setApiKey: (p: string, k: string) => void;
-  chat: ChatMessage[];
-  setChat: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
-  feynmanChat: ChatMessage[];
-  setFeynmanChat: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
+  // NOVA Quick Prompt Handoff
   pendingTutorQ: string | null;
   setPendingTutorQ: (q: string | null) => void;
   // Quiz & Mock
@@ -156,10 +146,6 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     () => data.notes_draft || Object.values(data.notebooks)[0] || ""
   );
 
-  const [aiProvider, setAiProvider] = useState<AiProvider>("offline");
-  const [apiKeys, setApiKeys] = useState<Record<string, string>>({ gemini: "", groq: "", claude: "" });
-  const [chat, setChat] = useState<ChatMessage[]>([]);
-  const [feynmanChat, setFeynmanChat] = useState<ChatMessage[]>([]);
   const [pendingTutorQ, setPendingTutorQ] = useState<string | null>(null);
 
   const [quiz, setQuiz] = useState<QuizQuestion[] | null>(null);
@@ -352,10 +338,6 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const clean = n.trim() || "Scholar";
     setMemberNameState(clean);
     localStorage.setItem("sb_mname", clean);
-  }, []);
-
-  const setApiKey = useCallback((p: string, k: string) => {
-    setApiKeys((prev) => ({ ...prev, [p]: k }));
   }, []);
 
   // Apply light/dark theme tokens, curated palette, font, and density to <html>
@@ -609,14 +591,6 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setNotesText,
         activeNotebook,
         setActiveNotebook,
-        aiProvider,
-        setAiProvider,
-        apiKeys,
-        setApiKey,
-        chat,
-        setChat,
-        feynmanChat,
-        setFeynmanChat,
         pendingTutorQ,
         setPendingTutorQ,
         quiz,

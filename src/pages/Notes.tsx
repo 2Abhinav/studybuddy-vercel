@@ -22,8 +22,6 @@ export const Notes: React.FC = () => {
     setNotesText,
     activeNotebook,
     setActiveNotebook,
-    aiProvider,
-    apiKeys,
   } = useStudy();
   const navigate = useNavigate();
 
@@ -90,7 +88,7 @@ export const Notes: React.FC = () => {
   const handleFileUpload = async (file?: File) => {
     if (!file) return;
     try {
-      const text = await extractAnyFile(file, aiProvider, apiKeys, setFileStatus);
+      const text = await extractAnyFile(file, setFileStatus);
       if (!text.trim()) return toast("No readable text found in file.");
       handleEditorChange(text);
       toast(`Imported ${file.name}.`);
@@ -147,7 +145,7 @@ export const Notes: React.FC = () => {
     if (!notesText.trim()) return toast("Add notes first.");
     setPolishing(true);
     try {
-      const out = await polishWithAiIfAvailable(notesText, aiProvider, apiKeys);
+      const out = await polishWithAiIfAvailable(notesText, setFileStatus);
       handleEditorChange(out);
       toast("Notes structured cleanly.");
     } finally {

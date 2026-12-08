@@ -299,7 +299,7 @@ export const Dashboard: React.FC = () => {
             <div className="grid grid-cols-1 min-[350px]:grid-cols-2 gap-2.5">
               {[
                 { to: "/notes", label: "My Notes", meta: `${notebooks.length} saved`, icon: BookOpen },
-                { to: "/ai-tutor", label: "Nova Tutor", meta: "Q&A · Feynman", icon: Sparkles },
+                { to: "/nova", label: "NOVA", meta: "AI study agent", icon: Sparkles },
                 { to: "/cgpa", label: "SGPA & CGPA", meta: `CGPA ${vtuCgpa}`, icon: Calculator },
                 { to: "/flashcards", label: "Flashcards", meta: "Leitner recall", icon: Layers },
               ].map((tool) => {

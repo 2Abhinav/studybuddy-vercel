@@ -152,10 +152,10 @@ export const Quizzes: React.FC = () => {
                         size="xs"
                         onClick={() => {
                           setPendingTutorQ(`Explain why "${q.answer}" is correct in: ${q.source}`);
-                          navigate("/ai-tutor");
+                          navigate("/nova");
                         }}
                       >
-                        Ask AI Tutor
+                        Ask NOVA
                       </Button>
                     </div>
                   )}

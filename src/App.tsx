@@ -17,7 +17,7 @@ const Focus = lazy(() => import("./pages/Focus").then((m) => ({ default: m.Focus
 const Notes = lazy(() => import("./pages/Notes").then((m) => ({ default: m.Notes })));
 const Flashcards = lazy(() => import("./pages/Flashcards").then((m) => ({ default: m.Flashcards })));
 const Quizzes = lazy(() => import("./pages/Quizzes").then((m) => ({ default: m.Quizzes })));
-const AITutor = lazy(() => import("./pages/AITutor").then((m) => ({ default: m.AITutor })));
+const Nova = lazy(() => import("./pages/Nova").then((m) => ({ default: m.Nova })));
 const StudyRooms = lazy(() => import("./pages/StudyRooms").then((m) => ({ default: m.StudyRooms })));
 const Goals = lazy(() => import("./pages/Goals").then((m) => ({ default: m.Goals })));
 const Analytics = lazy(() => import("./pages/Analytics").then((m) => ({ default: m.Analytics })));
@@ -110,8 +110,9 @@ export const App: React.FC = () => (
           <Route path="/notes" element={<StudentProtectedShell><Notes /></StudentProtectedShell>} />
           <Route path="/flashcards" element={<StudentProtectedShell><Flashcards /></StudentProtectedShell>} />
           <Route path="/quizzes" element={<StudentProtectedShell><Quizzes /></StudentProtectedShell>} />
-          <Route path="/ai-tutor" element={<StudentProtectedShell><AITutor /></StudentProtectedShell>} />
-          <Route path="/tutor" element={<Navigate to="/ai-tutor" replace />} />
+          <Route path="/nova" element={<StudentProtectedShell><Nova /></StudentProtectedShell>} />
+          <Route path="/ai-tutor" element={<Navigate to="/nova" replace />} />
+          <Route path="/tutor" element={<Navigate to="/nova" replace />} />
           <Route path="/study-rooms" element={<StudentProtectedShell><StudyRooms /></StudentProtectedShell>} />
           <Route path="/rooms" element={<Navigate to="/study-rooms" replace />} />
           <Route path="/goals" element={<StudentProtectedShell><Goals /></StudentProtectedShell>} />
