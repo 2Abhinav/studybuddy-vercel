@@ -147,21 +147,44 @@ export const Dashboard: React.FC = () => {
       {/* Signature Asymmetric Hero Row */}
       <section data-tour="dashboard-overview" className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-5 mb-6">
         {/* Deep Forest Editorial Welcome Stage */}
-        <div className="rounded-[16px] bg-[var(--ink-band)] text-[var(--ink-band-text)] p-6 sm:p-7 flex flex-col justify-between shadow-sm">
+        <div className="glow-hover rounded-[16px] bg-[var(--ink-band)] text-[var(--ink-band-text)] p-6 sm:p-7 flex flex-col justify-between shadow-sm border border-white/8">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <span className="font-mono-tabular text-[11px] uppercase tracking-[0.1em] text-[var(--ink-band-sub)]">
-                {dateStr}
-              </span>
-              {isBrandNewWorkspace && onboardDismissed && (
-                <button
-                  type="button"
-                  onClick={() => setOnboardDismissed(false)}
-                  className="text-[11.5px] font-medium text-[#8BC4A2] hover:underline cursor-pointer"
-                >
-                  Open Setup Guide
-                </button>
-              )}
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 pb-3 border-b border-white/10">
+              <div className="inline-flex items-center gap-2.5">
+                <span
+                  className="w-2 h-2 rounded-full bg-[color-mix(in_srgb,var(--accent)_45%,#FFFFFF)] astrivo-beacon-dot shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="font-editorial text-[23px] sm:text-[26px] leading-none tracking-[-0.01em] astrivo-shimmer-word select-none">
+                  {"Astrivo".split("").map((ch, idx) => (
+                    <span
+                      key={idx}
+                      className="astrivo-dash-letter"
+                      style={{ animationDelay: `${idx * 110}ms` }}
+                    >
+                      {ch}
+                    </span>
+                  ))}
+                </span>
+                <span className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] px-2 py-0.5 rounded-full bg-white/10 text-[var(--ink-band-sub)] border border-white/10">
+                  Studio
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="font-mono-tabular text-[11px] uppercase tracking-[0.09em] text-[var(--ink-band-sub)]">
+                  {dateStr}
+                </span>
+                {isBrandNewWorkspace && onboardDismissed && (
+                  <button
+                    type="button"
+                    onClick={() => setOnboardDismissed(false)}
+                    className="text-[11.5px] font-medium text-[#8BC4A2] hover:underline cursor-pointer"
+                  >
+                    Open Setup Guide
+                  </button>
+                )}
+              </div>
             </div>
 
             <h1 className="font-editorial text-[38px] sm:text-[46px] font-normal leading-[1.04] text-white">
@@ -176,7 +199,7 @@ export const Dashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate("/focus")}
-                className="inline-flex items-center gap-2 h-[38px] px-4 rounded-[9px] bg-[#52936F] hover:bg-[#468160] text-white text-[13px] font-medium transition cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-2 h-[38px] px-4 rounded-[9px] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[13px] font-medium transition cursor-pointer shadow-xs"
               >
                 <Play className="w-3.5 h-3.5" /> Start Focus Session
               </button>
@@ -212,7 +235,7 @@ export const Dashboard: React.FC = () => {
             </div>
             <div>
               <div className="text-[11px] text-[var(--ink-band-sub)]">Exam Readiness</div>
-              <div className="font-mono-tabular text-[20px] font-semibold text-[#8BC4A2] mt-0.5">{readiness}%</div>
+              <div className="font-mono-tabular text-[20px] font-semibold text-[color-mix(in_srgb,var(--accent)_48%,#FFFFFF)] mt-0.5">{readiness}%</div>
             </div>
           </div>
         </div>
@@ -286,7 +309,7 @@ export const Dashboard: React.FC = () => {
                     key={tool.to}
                     type="button"
                     onClick={() => navigate(tool.to)}
-                    className="group flex items-center gap-2.5 p-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--muted-bg)]/55 hover:bg-[var(--surface-elevated)] hover:border-[var(--accent)] text-left transition cursor-pointer"
+                    className="glow-hover group flex items-center gap-2.5 p-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--muted-bg)]/55 hover:bg-[var(--surface-elevated)] hover:border-[var(--accent)] text-left transition cursor-pointer"
                   >
                     <span className="w-8 h-8 rounded-[8px] bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--accent)] shrink-0">
                       <IconComp className="w-4 h-4" />

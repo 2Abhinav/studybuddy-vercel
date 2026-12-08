@@ -58,6 +58,269 @@
   --warning-soft: #2E2416;
 }
 
+/* Curated User-Friendly Reading Font Families */
+:root[data-font="jakarta"] {
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+:root[data-font="outfit"] {
+  --font-sans: "Outfit", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+:root[data-font="lexend"] {
+  --font-sans: "Lexend", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+:root[data-font="serif"] {
+  --font-sans: "Lora", Georgia, "Times New Roman", serif;
+}
+:root[data-font="mono"] {
+  --font-sans: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Additional Theme Palettes (Light + Matching Glowing Dark Variants) */
+:root[data-palette="midnight-ocean"] {
+  --bg: #F3F7F9;
+  --surface: #FCFEFF;
+  --surface-elevated: #FFFFFF;
+  --muted-bg: #E6EEF2;
+  --surface-hover: #EDF4F7;
+  --border: #D8E4EB;
+  --border-strong: #BCCED9;
+  --accent: #1D607B;
+  --accent-hover: #174D63;
+  --accent-soft: #DCEEF5;
+  --accent-ink: #123D50;
+  --ink-band: #132936;
+  --ink-band-muted: #1D3D4F;
+  --ink-band-sub: #B7D3E0;
+}
+:root[data-theme="dark"][data-palette="midnight-ocean"] {
+  --bg: #0E1418;
+  --surface: #141C22;
+  --surface-elevated: #1A252D;
+  --muted-bg: #1D2830;
+  --surface-hover: #22303A;
+  --text: #E9F1F5;
+  --text-secondary: #8FA7B5;
+  --border: #24333D;
+  --border-strong: #344856;
+  --accent: #4EB3DB;
+  --accent-hover: #67C2E6;
+  --accent-soft: #17303D;
+  --accent-ink: #BCE8FA;
+  --ink-band: #152834;
+  --ink-band-muted: #1E3848;
+  --ink-band-sub: #9EC4D6;
+}
+
+:root[data-palette="nordic-indigo"] {
+  --bg: #F4F5F9;
+  --surface: #FDFDFF;
+  --surface-elevated: #FFFFFF;
+  --muted-bg: #E8EBF4;
+  --surface-hover: #EFF1F8;
+  --border: #DCE0EC;
+  --border-strong: #C3CAE0;
+  --accent: #3C4E9E;
+  --accent-hover: #314085;
+  --accent-soft: #E2E7FA;
+  --accent-ink: #232F66;
+  --ink-band: #1B223D;
+  --ink-band-muted: #283257;
+  --ink-band-sub: #C1CAE8;
+}
+:root[data-theme="dark"][data-palette="nordic-indigo"] {
+  --bg: #10121A;
+  --surface: #171A26;
+  --surface-elevated: #1E2333;
+  --muted-bg: #222738;
+  --surface-hover: #293045;
+  --text: #ECEEF7;
+  --text-secondary: #98A1C0;
+  --border: #2A3045;
+  --border-strong: #3C4461;
+  --accent: #8197FF;
+  --accent-hover: #99ACFF;
+  --accent-soft: #222A4D;
+  --accent-ink: #CFD8FF;
+  --ink-band: #19203A;
+  --ink-band-muted: #242E52;
+  --ink-band-sub: #AAB7E6;
+}
+
+:root[data-palette="espresso-amber"] {
+  --bg: #F8F4EE;
+  --surface: #FFFDF9;
+  --surface-elevated: #FFFFFF;
+  --muted-bg: #EFE8DE;
+  --surface-hover: #F5EFE7;
+  --border: #E6DDD0;
+  --border-strong: #D1C4B2;
+  --accent: #9C5B25;
+  --accent-hover: #80491C;
+  --accent-soft: #F7E8D7;
+  --accent-ink: #5E3310;
+  --ink-band: #2C2017;
+  --ink-band-muted: #402F22;
+  --ink-band-sub: #DFCBB7;
+}
+:root[data-theme="dark"][data-palette="espresso-amber"] {
+  --bg: #15120F;
+  --surface: #1E1A16;
+  --surface-elevated: #27211C;
+  --muted-bg: #2B241E;
+  --surface-hover: #332B24;
+  --text: #F2ECE4;
+  --text-secondary: #A89A8C;
+  --border: #362E27;
+  --border-strong: #4A3E35;
+  --accent: #E59D54;
+  --accent-hover: #EEAF6F;
+  --accent-soft: #382716;
+  --accent-ink: #FAD8B4;
+  --ink-band: #281D14;
+  --ink-band-muted: #3A2A1D;
+  --ink-band-sub: #D6BEAA;
+}
+
+:root[data-palette="rosewood-dusk"] {
+  --bg: #F9F4F5;
+  --surface: #FFFDFD;
+  --surface-elevated: #FFFFFF;
+  --muted-bg: #F1E6E9;
+  --surface-hover: #F7EFF1;
+  --border: #E8D9DD;
+  --border-strong: #D4BDC4;
+  --accent: #833852;
+  --accent-hover: #6B2C42;
+  --accent-soft: #F7E2E9;
+  --accent-ink: #521E30;
+  --ink-band: #2E1922;
+  --ink-band-muted: #442532;
+  --ink-band-sub: #DFC2CD;
+}
+:root[data-theme="dark"][data-palette="rosewood-dusk"] {
+  --bg: #161114;
+  --surface: #1F181C;
+  --surface-elevated: #281F24;
+  --muted-bg: #2C2228;
+  --surface-hover: #362A31;
+  --text: #F3ECEF;
+  --text-secondary: #AC97A1;
+  --border: #382B32;
+  --border-strong: #4D3B44;
+  --accent: #D87B9B;
+  --accent-hover: #E392AE;
+  --accent-soft: #3B202A;
+  --accent-ink: #F9C8D9;
+  --ink-band: #2B1821;
+  --ink-band-muted: #3E222F;
+  --ink-band-sub: #D8B5C2;
+}
+
+:root[data-palette="sage-botanical"] {
+  --bg: #F2F6F3;
+  --surface: #FCFDFC;
+  --surface-elevated: #FFFFFF;
+  --muted-bg: #E4EDE7;
+  --surface-hover: #ECF3EE;
+  --border: #D5E2D9;
+  --border-strong: #B9CEBF;
+  --accent: #367052;
+  --accent-hover: #2A5940;
+  --accent-soft: #D9EFE2;
+  --accent-ink: #1D422E;
+  --ink-band: #1A2E23;
+  --ink-band-muted: #264232;
+  --ink-band-sub: #C1D9CA;
+}
+:root[data-theme="dark"][data-palette="sage-botanical"] {
+  --bg: #0F1512;
+  --surface: #161E1A;
+  --surface-elevated: #1D2822;
+  --muted-bg: #212D27;
+  --surface-hover: #28362F;
+  --text: #EAF2ED;
+  --text-secondary: #92A89B;
+  --border: #27362E;
+  --border-strong: #374B40;
+  --accent: #68CE96;
+  --accent-hover: #7FD9A8;
+  --accent-soft: #1B3627;
+  --accent-ink: #C2F2D6;
+  --ink-band: #182B21;
+  --ink-band-muted: #223D2F;
+  --ink-band-sub: #A5CBB6;
+}
+
+:root[data-palette="graphite-violet"] {
+  --bg: #F5F4F9;
+  --surface: #FDFCFF;
+  --surface-elevated: #FFFFFF;
+  --muted-bg: #EAE7F4;
+  --surface-hover: #F2F0F8;
+  --border: #DEDAE9;
+  --border-strong: #C6C0DA;
+  --accent: #5E45A3;
+  --accent-hover: #4C3787;
+  --accent-soft: #E9E2FA;
+  --accent-ink: #382569;
+  --ink-band: #231B36;
+  --ink-band-muted: #32264D;
+  --ink-band-sub: #CCC2E6;
+}
+:root[data-theme="dark"][data-palette="graphite-violet"] {
+  --bg: #121018;
+  --surface: #191722;
+  --surface-elevated: #211E2D;
+  --muted-bg: #252233;
+  --surface-hover: #2D2A3F;
+  --text: #EEEBF7;
+  --text-secondary: #9E98B8;
+  --border: #2F2B40;
+  --border-strong: #423C59;
+  --accent: #A78BFA;
+  --accent-hover: #B8A1FC;
+  --accent-soft: #2B224A;
+  --accent-ink: #DDD2FE;
+  --ink-band: #201933;
+  --ink-band-muted: #2D2447;
+  --ink-band-sub: #BEB2DE;
+}
+
+:root[data-palette="nord-aurora"] {
+  --bg: #F2F7F6;
+  --surface: #FCFEFD;
+  --surface-elevated: #FFFFFF;
+  --muted-bg: #E3EEEC;
+  --surface-hover: #ECF4F2;
+  --border: #D3E3E0;
+  --border-strong: #B6CEC9;
+  --accent: #1D786C;
+  --accent-hover: #165F55;
+  --accent-soft: #D7F0EC;
+  --accent-ink: #104740;
+  --ink-band: #132B29;
+  --ink-band-muted: #1D3F3C;
+  --ink-band-sub: #B8DAD6;
+}
+:root[data-theme="dark"][data-palette="nord-aurora"] {
+  --bg: #0D1414;
+  --surface: #141E1E;
+  --surface-elevated: #1A2727;
+  --muted-bg: #1F2D2D;
+  --surface-hover: #263737;
+  --text: #E9F3F2;
+  --text-secondary: #8FA9A7;
+  --border: #253636;
+  --border-strong: #344B4B;
+  --accent: #4CD4BE;
+  --accent-hover: #68DFCC;
+  --accent-soft: #173631;
+  --accent-ink: #BAF5EC;
+  --ink-band: #152B28;
+  --ink-band-muted: #1F3E3A;
+  --ink-band-sub: #9ECEC8;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -115,14 +378,28 @@ html, body {
   animation: skeletonPulse 1.5s ease-in-out infinite;
 }
 
-/* Editorial Interactive Surface Micro-Interactions */
+/* Editorial Interactive Surface Micro-Interactions & Dark Hover Glow */
 .interactive-card {
   position: relative;
   overflow: hidden;
   transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
     border-color 180ms ease,
-    box-shadow 180ms ease,
+    box-shadow 220ms ease,
     background-color 180ms ease;
+}
+
+.interactive-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 10%, transparent),
+    transparent 70%
+  );
 }
 
 .interactive-card:hover {
@@ -130,8 +407,36 @@ html, body {
   box-shadow: 0 8px 22px rgba(30, 33, 30, 0.055);
 }
 
+.interactive-card:hover::after {
+  opacity: 1;
+}
+
+[data-theme="dark"] .interactive-card::after {
+  background: radial-gradient(
+    300px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 22%, transparent),
+    transparent 68%
+  );
+}
+
 [data-theme="dark"] .interactive-card:hover {
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
+  border-color: color-mix(in srgb, var(--accent) 56%, var(--border));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent),
+    0 0 26px -2px color-mix(in srgb, var(--accent) 32%, transparent),
+    0 12px 28px rgba(0, 0, 0, 0.42);
+}
+
+[data-theme="dark"] .glow-hover {
+  transition: border-color 180ms ease, box-shadow 200ms ease, transform 180ms ease, background-color 180ms ease;
+}
+
+[data-theme="dark"] .glow-hover:hover,
+[data-theme="dark"] [data-tour="sidebar-nav"] a:hover,
+[data-theme="dark"] button:hover:not(:disabled) {
+  box-shadow:
+    0 0 18px -3px color-mix(in srgb, var(--accent) 36%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 .interactive-card.is-clickable:hover {
@@ -141,6 +446,47 @@ html, body {
 
 .interactive-card.is-clickable:active {
   transform: translateY(0) scale(0.992);
+}
+
+/* Dashboard Animated Astrivo Hero Brand Mark */
+@keyframes astrivoBrandShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes astrivoLetterFloat {
+  0%, 100% { transform: translateY(0); opacity: 0.92; }
+  50% { transform: translateY(-2px); opacity: 1; }
+}
+
+@keyframes astrivoBeaconPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(139, 196, 162, 0.55); }
+  50% { transform: scale(1.15); box-shadow: 0 0 0 6px rgba(139, 196, 162, 0); }
+}
+
+.astrivo-beacon-dot {
+  animation: astrivoBeaconPulse 2.4s ease-in-out infinite;
+}
+
+.astrivo-dash-letter {
+  display: inline-block;
+  animation: astrivoLetterFloat 3.4s ease-in-out infinite;
+}
+
+.astrivo-shimmer-word {
+  background: linear-gradient(
+    110deg,
+    #FFFFFF 14%,
+    color-mix(in srgb, var(--accent) 52%, #FFFFFF) 46%,
+    #FFFFFF 66%,
+    color-mix(in srgb, var(--accent) 36%, #FFFFFF) 90%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: astrivoBrandShimmer 6s ease-in-out infinite;
 }
 
 /* Flashcard 3D Flip Mechanics */

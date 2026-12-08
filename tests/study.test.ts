@@ -23,6 +23,7 @@ import {
   vtuGradeToPoints,
 } from "../src/utils/vtuGrade.ts";
 import { GUIDE_FAQS, PAGE_GUIDES, TOUR_STEPS, resolvePageGuide } from "../src/data/guideData.ts";
+import { FONT_OPTIONS, THEME_PALETTES, resolveFontId, resolvePaletteId } from "../src/data/themes.ts";
 
 test("ensureDefaults preserves all legacy studybuddy_data_v1 fields safely", () => {
   const legacy = {
@@ -192,4 +193,12 @@ test("Astrivo Guide state persistence and tour/page-guide registry integrity", (
   }
   assert.ok(PAGE_GUIDES.length >= 10);
   assert.ok(GUIDE_FAQS.length >= 4);
+
+  assert.ok(THEME_PALETTES.length >= 8);
+  assert.ok(FONT_OPTIONS.length >= 6);
+  assert.equal(resolvePaletteId("Warm Academic Light"), "forest");
+  assert.equal(resolvePaletteId("Midnight Ocean"), "midnight-ocean");
+  assert.equal(resolvePaletteId("nord-aurora"), "nord-aurora");
+  assert.equal(resolveFontId("lexend"), "lexend");
+  assert.equal(resolveFontId("unknown-font"), "modern");
 });

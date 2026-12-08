@@ -33,6 +33,7 @@ import {
   ensureDefaults,
   todayISO,
 } from "../utils/study";
+import { resolveFontId, resolvePaletteId } from "../data/themes";
 
 interface StudyContextValue {
   data: StudyData;
@@ -357,7 +358,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setApiKeys((prev) => ({ ...prev, [p]: k }));
   }, []);
 
-  // Apply light/dark theme tokens to <html>
+  // Apply light/dark theme tokens, curated palette, font, and density to <html>
   useEffect(() => {
     let mode = data.prefs.colorMode;
     if (data.prefs.autoTheme) {
@@ -365,8 +366,24 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       mode = hr >= 6 && hr < 19 ? "light" : "dark";
     }
     document.documentElement.setAttribute("data-theme", mode);
+    document.documentElement.setAttribute("data-palette", resolvePaletteId(data.theme));
+    document.documentElement.setAttribute("data-font", resolveFontId(data.prefs.font));
     document.body.dataset.density = data.prefs.density;
-  }, [data.prefs.colorMode, data.prefs.autoTheme, data.prefs.density]);
+  }, [data.prefs.colorMode, data.prefs.autoTheme, data.prefs.density, data.prefs.font, data.theme]);
+
+  // Cursor-tracking hover glow coordinates for interactive cards
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      const card = target?.closest?.(".interactive-card, .glow-hover") as HTMLElement | null;
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+      card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    };
+    document.addEventListener("pointermove", onPointerMove, { passive: true });
+    return () => document.removeEventListener("pointermove", onPointerMove);
+  }, []);
 
   const completeTimer = useCallback(
     (loggedMins: number | null = null) => {
