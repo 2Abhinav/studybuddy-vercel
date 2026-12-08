@@ -241,6 +241,7 @@ async function handleAdminRequest(req, res) {
       ];
 
       return res.status(200).json({
+        dbInfo: getDbInfo(),
         kpis: {
           totalUsers: Number(totalUsersR?.c || 0),
           activeUsers: Number(activeUsersR?.c || 0),

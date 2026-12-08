@@ -6,7 +6,7 @@ import { signupStudent } from "../services/authService";
 import { Button, Card, inputClass } from "../components/common/UI";
 
 export const Signup: React.FC = () => {
-  const { authUser, authLoading, onStudentAuthenticated, toast } = useStudy();
+  const { authUser, authLoading, dbPersistent, onStudentAuthenticated, toast } = useStudy();
   const navigate = useNavigate();
 
   const [name, setName] = useState("");
@@ -82,6 +82,12 @@ export const Signup: React.FC = () => {
           <p className="text-[13px] text-[var(--text-secondary)] mt-1 mb-5">
             Create your private academic workspace synced to SQLite storage
           </p>
+
+          {!authLoading && !dbPersistent && (
+            <div className="mb-4 rounded-[8px] border border-[#FCD34D] bg-[#FFFBEB] px-3 py-2 text-[12px] text-[#92400E]">
+              Temporary preview storage active — connect <code>TURSO_DATABASE_URL</code> in Vercel for lifetime account persistence across restarts.
+            </div>
+          )}
 
           {error && (
             <div

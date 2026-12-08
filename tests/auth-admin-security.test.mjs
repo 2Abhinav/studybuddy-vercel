@@ -332,4 +332,39 @@ test("End-to-end Student Auth, Isolation, Password Reset, RBAC & Admin Operation
   const publicTeam = await invoke(authHandler, { method: "GET", url: "/api/auth/team" });
   assert.equal(publicTeam.status, 200);
   assert.equal(publicTeam.data.teamProfiles?.abhinav?.socials?.github, "https://github.com/2Abhinav");
+
+  // 6. Student B remains permanently login-able across sessions until self-deletion with password confirmation
+  const jarB2 = makeCookieJar();
+  const reLoginB = await invoke(authHandler, {
+    method: "POST",
+    url: "/api/auth/login",
+    jar: jarB2,
+    body: { email: "bob@uni.edu", password: "NewPassword123" },
+  });
+  assert.equal(reLoginB.status, 200);
+
+  const wrongDelSelf = await invoke(authHandler, {
+    method: "DELETE",
+    url: "/api/auth/account",
+    jar: jarB2,
+    csrf: jarB2.get("astrivo_csrf"),
+    body: { password: "WrongPassword123" },
+  });
+  assert.equal(wrongDelSelf.status, 403);
+
+  const delSelf = await invoke(authHandler, {
+    method: "DELETE",
+    url: "/api/auth/account",
+    jar: jarB2,
+    csrf: jarB2.get("astrivo_csrf"),
+    body: { password: "NewPassword123" },
+  });
+  assert.equal(delSelf.status, 200);
+
+  const loginAfterSelfDelete = await invoke(authHandler, {
+    method: "POST",
+    url: "/api/auth/login",
+    body: { email: "bob@uni.edu", password: "NewPassword123" },
+  });
+  assert.equal(loginAfterSelfDelete.status, 401);
 });

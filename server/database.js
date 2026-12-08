@@ -7,8 +7,20 @@ let _client = null;
 let _dbInfo = null;
 
 function resolveDbConfig() {
-  const tursoUrl = (process.env.TURSO_DATABASE_URL || "").trim();
-  const tursoToken = (process.env.TURSO_AUTH_TOKEN || "").trim();
+  const tursoUrl = (
+    process.env.TURSO_DATABASE_URL ||
+    process.env.TURSO_URL ||
+    process.env.LIBSQL_DATABASE_URL ||
+    process.env.LIBSQL_URL ||
+    ""
+  ).trim();
+  const tursoToken = (
+    process.env.TURSO_AUTH_TOKEN ||
+    process.env.TURSO_TOKEN ||
+    process.env.LIBSQL_AUTH_TOKEN ||
+    process.env.LIBSQL_TOKEN ||
+    ""
+  ).trim();
   if (tursoUrl) {
     return {
       url: tursoUrl,

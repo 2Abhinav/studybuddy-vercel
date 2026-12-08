@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { LogOut, ShieldCheck } from "lucide-react";
+import { LogOut, ShieldCheck, Trash2 } from "lucide-react";
 import { useStudy } from "../context/StudyContext";
-import { updateStudentAccount } from "../services/authService";
+import { deleteStudentAccount, updateStudentAccount } from "../services/authService";
 import { dispatchNotification } from "../services/notifyService";
-import { APP_NAME } from "../utils/study";
-import { Badge, Button, Card, PageHeader, inputClass } from "../components/common/UI";
+import { APP_NAME, STORAGE_KEY } from "../utils/study";
+import { Badge, Button, Card, Modal, PageHeader, inputClass } from "../components/common/UI";
 
 export const Profile: React.FC = () => {
   const {
@@ -16,6 +16,7 @@ export const Profile: React.FC = () => {
     authUser,
     setAuthUser,
     signOutStudent,
+    dbPersistent,
   } = useStudy();
   const navigate = useNavigate();
 
@@ -27,6 +28,10 @@ export const Profile: React.FC = () => {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,8 +189,86 @@ export const Profile: React.FC = () => {
             <div className="text-[var(--text-secondary)]">Main Lead Dev: Abhinav</div>
             <div className="text-[var(--text-secondary)]">Co-Devs: Mrityunjay, Aman, Agrima</div>
           </div>
+
+          {authUser && (
+            <div className="mt-4 pt-4 border-t border-[var(--border)]">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="text-[13px] font-semibold">Account Lifetime & Deletion</div>
+                <Badge tone={dbPersistent ? "accent" : "danger"}>
+                  {dbPersistent ? "Permanent Storage" : "Temporary /tmp Mode"}
+                </Badge>
+              </div>
+              <p className="text-[12px] text-[var(--text-secondary)] mb-3">
+                {dbPersistent
+                  ? "Your account credentials and study data are stored permanently until you or an administrator deletes them."
+                  : "Serverless /tmp mode detected — connect TURSO_DATABASE_URL in Vercel so accounts persist permanently."}
+              </p>
+              <Button variant="danger" size="sm" onClick={() => setDeleteModalOpen(true)}>
+                <Trash2 className="w-3.5 h-3.5" /> Delete My Account
+              </Button>
+            </div>
+          )}
         </Card>
       </div>
+
+      <Modal
+        open={deleteModalOpen}
+        onClose={() => {
+          setDeleteModalOpen(false);
+          setDeletePassword("");
+        }}
+        title="Permanently Delete Account"
+        subtitle="This removes your login credentials, notes, tasks, flashcards, SGPA records, and study history permanently."
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!deletePassword) return toast("Enter your current password to confirm.");
+            setDeleting(true);
+            try {
+              await deleteStudentAccount(deletePassword);
+              try {
+                localStorage.removeItem(STORAGE_KEY);
+              } catch {}
+              setAuthUser(null);
+              toast("Your account has been permanently deleted.");
+              navigate("/login", { replace: true });
+            } catch (err) {
+              toast(err instanceof Error ? err.message : "Could not delete account.");
+            } finally {
+              setDeleting(false);
+            }
+          }}
+          className="flex flex-col gap-3"
+        >
+          <div>
+            <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
+              Confirm Current Password
+            </label>
+            <input
+              type="password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              placeholder="Enter password to permanently delete"
+              className={inputClass}
+            />
+          </div>
+          <div className="flex justify-end gap-2 mt-1">
+            <Button
+              type="button"
+              onClick={() => {
+                setDeleteModalOpen(false);
+                setDeletePassword("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="danger" disabled={deleting}>
+              {deleting ? "Deleting..." : "Confirm Permanent Delete"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

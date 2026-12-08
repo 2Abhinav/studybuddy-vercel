@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { execRaw, queryOne, withTransaction } = require("./database");
+const { execRaw, getDbInfo, queryOne, withTransaction } = require("./database");
 const { ensureSchema } = require("./migrations");
 const {
   checkRateLimit,
@@ -49,6 +49,7 @@ async function handleAuthRequest(req, res) {
     if (req.method === "GET" && (action === "me" || action === "")) {
       const csrfToken = ensureCsrfCookie(req, res);
       const auth = await resolveSession(req, "student");
+      const dbPersistent = getDbInfo().mode !== "ephemeral-tmp";
       const tp = await queryOne(`SELECT setting_value FROM app_settings WHERE setting_key = 'team_profiles'`);
       let teamProfiles = {};
       try {
@@ -56,8 +57,8 @@ async function handleAuthRequest(req, res) {
       } catch {
         teamProfiles = {};
       }
-      if (!auth) return res.status(200).json({ authenticated: false, user: null, csrfToken, teamProfiles });
-      return res.status(200).json({ authenticated: true, user: auth.user, csrfToken, teamProfiles });
+      if (!auth) return res.status(200).json({ authenticated: false, user: null, csrfToken, teamProfiles, dbPersistent });
+      return res.status(200).json({ authenticated: true, user: auth.user, csrfToken, teamProfiles, dbPersistent });
     }
 
     // POST /api/auth/signup
@@ -192,6 +193,40 @@ async function handleAuthRequest(req, res) {
       }
 
       return res.status(200).json({ ok: true, user: { ...auth.user, name: nextName } });
+    }
+
+    // DELETE /api/auth/account (Student self-service permanent deletion)
+    if (req.method === "DELETE" && action === "account") {
+      const auth = await requireStudentSession(req, res, true);
+      if (!auth) return;
+      if (auth.user.role !== "STUDENT") {
+        return res.status(403).json({ error: "Administrator accounts cannot be self-deleted here." });
+      }
+      const password = String(body.password || body.currentPassword || "");
+      if (!password) {
+        return res.status(400).json({ error: "Current password is required to delete your account." });
+      }
+      const dbUser = await queryOne(`SELECT password_hash FROM users WHERE id = ?`, [auth.user.id]);
+      if (!(await verifyPassword(password, dbUser?.password_hash))) {
+        return res.status(403).json({ error: "Password is incorrect." });
+      }
+
+      await withTransaction(async (tx) => {
+        await tx.execute(`DELETE FROM sessions WHERE user_id = ?`, [auth.user.id]);
+        await tx.execute(`DELETE FROM password_reset_tokens WHERE user_id = ?`, [auth.user.id]);
+        await tx.execute(`DELETE FROM notes WHERE user_id = ?`, [auth.user.id]);
+        await tx.execute(`DELETE FROM tasks WHERE user_id = ?`, [auth.user.id]);
+        await tx.execute(`DELETE FROM focus_sessions WHERE user_id = ?`, [auth.user.id]);
+        await tx.execute(`DELETE FROM flashcards WHERE user_id = ?`, [auth.user.id]);
+        await tx.execute(`DELETE FROM quizzes WHERE user_id = ?`, [auth.user.id]);
+        await tx.execute(`DELETE FROM user_study_meta WHERE user_id = ?`, [auth.user.id]);
+        await tx.execute(`DELETE FROM notifications WHERE user_id = ?`, [auth.user.id]);
+        await tx.execute(`UPDATE study_rooms SET created_by = NULL WHERE created_by = ?`, [auth.user.id]);
+        await tx.execute(`DELETE FROM users WHERE id = ?`, [auth.user.id]);
+      });
+
+      await revokeSessionFromRequest(req, res, "student");
+      return res.status(200).json({ ok: true, message: "Your account and saved study data have been permanently deleted." });
     }
 
     // POST /api/auth/forgot-password

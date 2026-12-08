@@ -115,6 +115,7 @@ interface StudyContextValue {
   signOutAdmin: () => Promise<void>;
   teamProfiles: Record<string, TeamMemberOverride>;
   setTeamProfiles: React.Dispatch<React.SetStateAction<Record<string, TeamMemberOverride>>>;
+  dbPersistent: boolean;
 }
 
 const StudyContext = createContext<StudyContextValue | null>(null);
@@ -128,6 +129,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [adminUser, setAdminUser] = useState<AuthUser | null>(null);
   const [adminLoading, setAdminLoading] = useState<boolean>(true);
   const [teamProfiles, setTeamProfiles] = useState<Record<string, TeamMemberOverride>>({});
+  const [dbPersistent, setDbPersistent] = useState<boolean>(true);
   const remoteSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [timer, setTimer] = useState<TimerState>({
@@ -284,6 +286,9 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     (async () => {
       try {
         const st = await getStudentSession();
+        if (active && typeof st.dbPersistent === "boolean") {
+          setDbPersistent(st.dbPersistent);
+        }
         if (active && st.teamProfiles) {
           setTeamProfiles(st.teamProfiles);
         }
@@ -628,6 +633,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         signOutAdmin,
         teamProfiles,
         setTeamProfiles,
+        dbPersistent,
       }}
     >
       {children}

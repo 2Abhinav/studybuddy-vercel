@@ -49,6 +49,17 @@ export const AdminOverview: React.FC = () => {
         <p className="text-[13px] text-[#6B7280] mt-0.5">Real-time SQLite database telemetry and user activity</p>
       </div>
 
+      {stats.dbInfo?.mode === "ephemeral-tmp" && (
+        <div className="rounded-[8px] border border-[#FECACA] bg-[#FEF2F2] p-4 text-[13px] text-[#991B1B]">
+          <div className="font-semibold mb-1">Action Required: Temporary Database Active (`/tmp/astrivo.db`)</div>
+          <p className="text-[12.5px] leading-relaxed">
+            Vercel serverless `/tmp` resets on container cold starts, which clears newly registered student accounts and study data.
+            Connect Turso in <strong>Vercel → Storage (or Environment Variables)</strong> with{" "}
+            <code>TURSO_DATABASE_URL</code> and <code>TURSO_AUTH_TOKEN</code> and redeploy so user accounts bind permanently for life.
+          </p>
+        </div>
+      )}
+
       {/* 13 Real DB KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {metricTiles.map(([lbl, val]) => (

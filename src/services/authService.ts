@@ -46,6 +46,7 @@ export async function getStudentSession(): Promise<{
   authenticated: boolean;
   user: AuthUser | null;
   teamProfiles?: Record<string, TeamMemberOverride>;
+  dbPersistent?: boolean;
 }> {
   return apiJson("/api/auth/me");
 }
@@ -88,6 +89,13 @@ export async function updateStudentAccount(payload: {
   return apiJson<{ ok: boolean; user: AuthUser }>("/api/auth/profile", {
     method: "PATCH",
     body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteStudentAccount(password: string) {
+  return apiJson<{ ok: boolean; message: string }>("/api/auth/account", {
+    method: "DELETE",
+    body: JSON.stringify({ password }),
   });
 }
 
