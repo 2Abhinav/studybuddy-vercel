@@ -78,6 +78,7 @@ export const Profile: React.FC = () => {
   return (
     <div>
       <PageHeader
+        eyebrow="Student Account"
         title="Profile & Account Security"
         subtitle="Manage your student identity, password, and study reminder alerts"
         actions={

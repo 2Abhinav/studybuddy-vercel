@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { forgotPassword } from "../services/authService";
 import { Button, Card, inputClass } from "../components/common/UI";
+import { AuthSplitShell } from "../components/auth/AuthSplitShell";
 
 export const ForgotPassword: React.FC = () => {
   const [email, setEmail] = useState("");
@@ -29,13 +30,16 @@ export const ForgotPassword: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex items-center justify-center p-4">
-      <div className="w-full max-w-[420px]">
-        <Card interactive={false} className="p-6">
-          <h1 className="text-[20px] font-semibold tracking-tight">Reset your password</h1>
-          <p className="text-[13px] text-[var(--text-secondary)] mt-1 mb-4">
-            Enter your account email and we will generate a time-limited reset token.
-          </p>
+    <AuthSplitShell
+      eyebrow="Account Recovery"
+      headline="Recover workspace access securely."
+      tagline="Enter your registered student email to receive a time-limited token and reset your credentials safely."
+    >
+      <Card interactive={false} className="p-6 sm:p-7">
+        <h1 className="font-editorial text-[30px] font-normal leading-tight">Reset your password</h1>
+        <p className="text-[13px] text-[var(--text-secondary)] mt-1 mb-4">
+          Enter your account email and we will generate a time-limited reset token.
+        </p>
 
           {error && (
             <div className="mb-3 rounded-[8px] border border-[var(--danger)]/30 bg-[var(--danger-soft)] px-3 py-2 text-[12.5px] text-[var(--danger)]">
@@ -80,7 +84,6 @@ export const ForgotPassword: React.FC = () => {
             <Link to="/reset-password" className="text-[var(--text-secondary)] hover:underline">Have a token?</Link>
           </div>
         </Card>
-      </div>
-    </div>
+    </AuthSplitShell>
   );
 };

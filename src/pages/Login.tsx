@@ -4,6 +4,7 @@ import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useStudy } from "../context/StudyContext";
 import { loginStudent } from "../services/authService";
 import { Button, Card, inputClass } from "../components/common/UI";
+import { AuthSplitShell } from "../components/auth/AuthSplitShell";
 
 export const Login: React.FC = () => {
   const { authUser, authLoading, onStudentAuthenticated, toast } = useStudy();
@@ -43,25 +44,12 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-[420px]">
-        <div className="flex items-center gap-3 mb-6 justify-center">
-          <img
-            src="/astrivo-logo.jpg"
-            alt="Astrivo"
-            className="w-9 h-9 rounded-[10px] object-cover border border-[var(--border)]"
-          />
-          <div>
-            <div className="text-[18px] font-semibold tracking-tight leading-tight">Astrivo</div>
-            <div className="text-[12px] text-[var(--text-secondary)]">Student Study Workspace</div>
-          </div>
-        </div>
-
-        <Card interactive={false} className="p-6">
-          <h1 className="text-[20px] font-semibold tracking-tight">Sign in to your account</h1>
-          <p className="text-[13px] text-[var(--text-secondary)] mt-1 mb-5">
-            Access your personal notes, study planner, and focus history
-          </p>
+    <AuthSplitShell>
+      <Card interactive={false} className="p-6 sm:p-7">
+        <h1 className="font-editorial text-[30px] font-normal leading-tight">Sign in to your account</h1>
+        <p className="text-[13px] text-[var(--text-secondary)] mt-1 mb-5">
+          Access your personal notes, study planner, and focus history
+        </p>
 
           {error && (
             <div
@@ -151,7 +139,6 @@ export const Login: React.FC = () => {
             </div>
           </div>
         </Card>
-      </div>
-    </div>
+    </AuthSplitShell>
   );
 };

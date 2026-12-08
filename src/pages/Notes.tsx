@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, Download, Layers, Mic, Sparkles, Trash2, Upload } from "lucide-react";
+import { AlertCircle, Download, Layers, Maximize2, Mic, Minimize2, Sparkles, Trash2, Upload } from "lucide-react";
 import { useStudy } from "../context/StudyContext";
 import { extractAnyFile, polishWithAiIfAvailable } from "../services/aiService";
 import { fetchYoutubeTranscript } from "../services/youtubeService";
@@ -36,6 +36,7 @@ export const Notes: React.FC = () => {
   const [polishing, setPolishing] = useState(false);
   const [recording, setRecording] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [focusWriter, setFocusWriter] = useState(false);
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const srRef = useRef<any>(null);
@@ -157,10 +158,15 @@ export const Notes: React.FC = () => {
   return (
     <div>
       <PageHeader
+        eyebrow="Knowledge Studio"
         title="Notes & Notebooks"
-        subtitle="Organize study material, import documents or YouTube transcripts, and generate study tools"
+        subtitle="Editorial writing workspace with OCR & YouTube imports, automated summaries, concept maps, and recall decks"
         actions={
           <>
+            <Button onClick={() => setFocusWriter((v) => !v)}>
+              {focusWriter ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              {focusWriter ? "Exit Focus Writer" : "Focus Writer"}
+            </Button>
             <Button onClick={() => handleEditorChange(SAMPLE_NOTES)}>Load Sample OS Notes</Button>
             <Button
               onClick={() => {
@@ -180,9 +186,10 @@ export const Notes: React.FC = () => {
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 items-start">
+      <div className={focusWriter ? "max-w-[820px] mx-auto" : "grid grid-cols-1 lg:grid-cols-[248px_1fr] gap-5 items-start"}>
         {/* Left Notebook Sidebar */}
-        <aside className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-3 flex flex-col gap-2">
+        {!focusWriter && (
+          <aside className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-3 flex flex-col gap-2">
           <input
             value={nbSearch}
             onChange={(e) => setNbSearch(e.target.value)}
@@ -247,6 +254,7 @@ export const Notes: React.FC = () => {
             )}
           </div>
         </aside>
+        )}
 
         {/* Right Editor */}
         <div className="flex flex-col gap-4">
@@ -343,6 +351,9 @@ export const Notes: React.FC = () => {
                 <Button size="xs" variant="soft" onClick={() => insertSnippet("Term: Clear definition.")} title="Insert flashcard-ready definition">
                   Term: Def
                 </Button>
+                <Button size="xs" variant="soft" onClick={() => insertSnippet("> Key insight or rule")} title="Insert quote callout">
+                  Quote
+                </Button>
               </div>
             </div>
 
@@ -350,11 +361,14 @@ export const Notes: React.FC = () => {
               value={notesText}
               onChange={(e) => handleEditorChange(e.target.value)}
               placeholder="Write, paste, or import lecture notes here..."
-              className="w-full min-h-[300px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-4 text-[14.5px] leading-[1.7] outline-none focus:border-[var(--accent)] resize-y"
+              className={`w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface-elevated)] p-5 text-[15px] leading-[1.75] outline-none focus:border-[var(--accent)] resize-y ${
+                focusWriter ? "min-h-[480px]" : "min-h-[340px]"
+              }`}
             />
           </Card>
 
-          <Card>
+          {!focusWriter && (
+          <Card interactive={false}>
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="inline-flex rounded-[8px] border border-[var(--border)] bg-[var(--muted-bg)] p-0.5">
                 <button
@@ -402,6 +416,7 @@ export const Notes: React.FC = () => {
               <ConceptMapCanvas notes={notesText} title={activeNotebook} />
             )}
           </Card>
+          )}
         </div>
       </div>
     </div>

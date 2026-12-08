@@ -10,7 +10,7 @@ export const Backup: React.FC = () => {
 
   return (
     <div>
-      <PageHeader title="Backup & Import" subtitle="Export local JSON backups, restore saved study data, or sync via Supabase ID" />
+      <PageHeader eyebrow="Data Portability" title="Backup & Import" subtitle="Export local JSON backups, restore saved study data, or sync via Supabase ID" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card>

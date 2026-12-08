@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useStudy } from "../context/StudyContext";
 import { resetPassword } from "../services/authService";
 import { Button, Card, inputClass } from "../components/common/UI";
+import { AuthSplitShell } from "../components/auth/AuthSplitShell";
 
 export const ResetPassword: React.FC = () => {
   const [params] = useSearchParams();
@@ -33,13 +34,16 @@ export const ResetPassword: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex items-center justify-center p-4">
-      <div className="w-full max-w-[420px]">
-        <Card interactive={false} className="p-6">
-          <h1 className="text-[20px] font-semibold tracking-tight">Choose a new password</h1>
-          <p className="text-[13px] text-[var(--text-secondary)] mt-1 mb-4">
-            Must be 8+ characters with uppercase, lowercase, and a number.
-          </p>
+    <AuthSplitShell
+      eyebrow="Password Reset"
+      headline="Set a new password and jump back in."
+      tagline="All existing sessions are refreshed once your new strong password is saved."
+    >
+      <Card interactive={false} className="p-6 sm:p-7">
+        <h1 className="font-editorial text-[30px] font-normal leading-tight">Choose a new password</h1>
+        <p className="text-[13px] text-[var(--text-secondary)] mt-1 mb-4">
+          Must be 8+ characters with uppercase, lowercase, and a number.
+        </p>
 
           {error && (
             <div className="mb-3 rounded-[8px] border border-[var(--danger)]/30 bg-[var(--danger-soft)] px-3 py-2 text-[12.5px] text-[var(--danger)]">
@@ -69,7 +73,6 @@ export const ResetPassword: React.FC = () => {
             <Link to="/login" className="text-[var(--accent)] hover:underline">Back to Sign In</Link>
           </div>
         </Card>
-      </div>
-    </div>
+    </AuthSplitShell>
   );
 };

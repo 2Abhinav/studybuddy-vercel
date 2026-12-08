@@ -10,6 +10,7 @@ export const AboutUs: React.FC = () => {
   return (
     <div>
       <PageHeader
+        eyebrow="Engineering Team"
         title="About Us"
         subtitle="Meet the engineering team building the Astrivo academic workspace"
         actions={

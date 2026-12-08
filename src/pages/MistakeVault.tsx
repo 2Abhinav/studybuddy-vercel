@@ -11,6 +11,7 @@ export const MistakeVault: React.FC = () => {
   return (
     <div>
       <PageHeader
+        eyebrow="Spaced Remediation"
         title="Mistake Vault"
         subtitle="Answer each previously missed question correctly twice in a row to clear it"
         actions={<Badge tone="accent" className="font-mono-tabular">{data.mistake_vault.length} active item(s)</Badge>}

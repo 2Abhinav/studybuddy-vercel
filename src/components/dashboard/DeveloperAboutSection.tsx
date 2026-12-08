@@ -141,7 +141,7 @@ export const DeveloperAboutSection: React.FC = () => {
           <div className="flex-1 min-w-0 w-full">
             <div>
               <Badge tone="accent" className="mb-1.5">{lead.role}</Badge>
-              <h3 className="text-[18px] font-semibold tracking-tight text-[var(--text)]">{lead.name}</h3>
+              <h3 className="font-editorial text-[26px] font-normal leading-tight text-[var(--text)]">{lead.name}</h3>
             </div>
             <div className="mt-2.5">
               <div className="text-[12px] font-semibold text-[var(--text-secondary)] mb-1">About Me</div>

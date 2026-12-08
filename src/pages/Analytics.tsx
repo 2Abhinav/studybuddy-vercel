@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Download } from "lucide-react";
 import { useStudy } from "../context/StudyContext";
 import { computeReadiness, computeStreak, computeXP, minutesPerDay } from "../utils/study";
@@ -60,6 +60,7 @@ export const Analytics: React.FC = () => {
   return (
     <div>
       <PageHeader
+        eyebrow="Performance & Telemetry"
         title="Study Analytics"
         subtitle="Recorded study volume, subject distribution, consistency heatmap, and session logs"
         actions={
@@ -81,11 +82,11 @@ export const Analytics: React.FC = () => {
           <h2 className="text-[14.5px] font-semibold mb-3">14-Day Daily Study Minutes</h2>
           <div className="h-[210px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={days14} margin={{ top: 6, right: 6, left: -24, bottom: 0 }}>
+              <AreaChart data={days14} margin={{ top: 6, right: 6, left: -24, bottom: 0 }}>
                 <XAxis dataKey="day" tick={{ fontSize: 10.5, fill: "var(--text-secondary)" }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  cursor={{ fill: "var(--muted-bg)", opacity: 0.45 }}
+                  cursor={{ stroke: "var(--border-strong)", strokeWidth: 1 }}
                   contentStyle={{
                     backgroundColor: "var(--surface)",
                     borderColor: "var(--border)",
@@ -94,8 +95,15 @@ export const Analytics: React.FC = () => {
                     color: "var(--text)",
                   }}
                 />
-                <Bar dataKey="minutes" fill="var(--accent)" radius={[5, 5, 0, 0]} maxBarSize={24} />
-              </BarChart>
+                <Area
+                  type="monotone"
+                  dataKey="minutes"
+                  stroke="var(--accent)"
+                  strokeWidth={2}
+                  fill="var(--accent-soft)"
+                  fillOpacity={0.7}
+                />
+              </AreaChart>
             </ResponsiveContainer>
           </div>
         </Card>

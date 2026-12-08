@@ -314,8 +314,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
             />
             {!collapsed && (
               <span className="flex flex-col min-w-0">
-                <span className="text-[14.5px] font-semibold tracking-tight leading-tight">Astrivo</span>
-                <span className="text-[11px] text-[var(--text-secondary)] leading-tight">Study Workspace</span>
+                <span className="font-editorial text-[21px] font-normal tracking-tight leading-none text-[var(--text)]">Astrivo</span>
+                <span className="font-mono-tabular text-[10px] uppercase tracking-[0.08em] text-[var(--text-secondary)] mt-0.5">Academic Studio</span>
               </span>
             )}
           </button>
@@ -338,10 +338,27 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2.5 py-3 flex flex-col gap-4">
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!timerRunningOrPaused) startTimer(allSubjects(data)[0], 25);
+                navigate("/focus");
+                setMobileMenuOpen(false);
+              }}
+              className="flex items-center justify-between gap-2 rounded-[10px] bg-[var(--ink-band)] text-[var(--ink-band-text)] px-3 py-2.5 text-[12.5px] font-medium hover:opacity-95 transition cursor-pointer shadow-xs"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Play className="w-3.5 h-3.5 text-[#8BC4A2]" />
+                <span>{timerRunningOrPaused ? `Active · ${timerDisplay}` : "Start 25m Sprint"}</span>
+              </span>
+              <span className="font-mono-tabular text-[10.5px] text-[var(--ink-band-sub)]">Focus</span>
+            </button>
+          )}
           {NAV_GROUPS.map((group) => (
             <div key={group.label} className="flex flex-col gap-0.5">
               {!collapsed && (
-                <div className="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+                <div className="px-2.5 pb-1 text-[10px] font-mono-tabular font-semibold uppercase tracking-[0.09em] text-[var(--text-secondary)]">
                   {group.label}
                 </div>
               )}
@@ -356,12 +373,12 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
                     onClick={() => setMobileMenuOpen(false)}
                     title={item.label}
                     className={({ isActive }) =>
-                      `flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-[13.5px] font-medium border transition-colors ${
+                      `flex items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-[13.5px] font-medium border transition-colors ${
                         collapsed ? "lg:justify-center lg:px-2" : ""
                       } ${
                         isActive
-                          ? "bg-[var(--accent-soft)] text-[var(--accent-ink)] border-[color-mix(in_srgb,var(--accent)_22%,transparent)] font-semibold"
-                          : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--text)]"
+                          ? "bg-[var(--surface-elevated)] text-[var(--accent-ink)] border-[var(--border-strong)] shadow-[0_1px_2px_rgba(30,33,30,0.05)] font-semibold"
+                          : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface)]/70 hover:text-[var(--text)]"
                       }`
                     }
                   >
@@ -577,10 +594,56 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-[1200px] mx-auto px-3.5 pt-5 pb-24 md:px-8 md:pt-7 lg:pb-10">
+        <main key={location.pathname} className="page-enter flex-1 w-full max-w-[1220px] mx-auto px-4 pt-6 pb-24 md:px-9 md:pt-8 lg:pb-12">
           {children}
         </main>
       </div>
+
+      {/* Desktop Floating Mini Timer (visible when timer active off /focus) */}
+      {timerRunningOrPaused && location.pathname !== "/focus" && !zenOpen && (
+        <div className="hidden md:flex fixed bottom-5 right-5 z-45 items-center gap-3 rounded-[12px] bg-[var(--ink-band)] text-[var(--ink-band-text)] border border-white/10 px-3.5 py-2.5 shadow-xl">
+          <button
+            type="button"
+            onClick={() => navigate("/focus")}
+            className="flex items-center gap-2 text-left cursor-pointer"
+          >
+            <Timer className="w-4 h-4 text-[#8BC4A2]" />
+            <div>
+              <div className="text-[11px] text-[var(--ink-band-sub)] leading-none">
+                {timer.isBreak ? "Break" : timer.subject}
+              </div>
+              <div className="font-mono-tabular text-[16px] font-semibold leading-tight mt-0.5">
+                {timerDisplay}
+              </div>
+            </div>
+          </button>
+          <div className="flex items-center gap-1.5 pl-2 border-l border-white/15">
+            <button
+              type="button"
+              onClick={togglePauseTimer}
+              className="h-[27px] px-2.5 rounded-[7px] bg-white/12 hover:bg-white/20 text-[11.5px] font-medium cursor-pointer"
+            >
+              {timer.end ? "Pause" : "Resume"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setZenOpen(true)}
+              aria-label="Fullscreen focus mode"
+              className="w-[27px] h-[27px] inline-flex items-center justify-center rounded-[7px] bg-white/12 hover:bg-white/20 cursor-pointer"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={stopTimer}
+              aria-label="Reset timer"
+              className="w-[27px] h-[27px] inline-flex items-center justify-center rounded-[7px] bg-white/12 hover:bg-red-500/40 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Floating Mini Timer for Mobile/Tablet (when focus session active) */}
       {timerRunningOrPaused && (

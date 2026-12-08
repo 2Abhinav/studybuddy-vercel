@@ -11,7 +11,7 @@ export const Settings: React.FC = () => {
 
   return (
     <div>
-      <PageHeader title="Settings" subtitle="Appearance, interface density, sample workspace data, and launch animation" />
+      <PageHeader eyebrow="Workspace Preferences" title="Settings" subtitle="Appearance, interface density, sample workspace data, and launch animation" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card>
@@ -31,7 +31,7 @@ export const Settings: React.FC = () => {
                       : "text-[var(--text-secondary)]"
                   }`}
                 >
-                  Light (#F7F6F2)
+                  Warm Linen (#F6F4EE)
                 </button>
                 <button
                   type="button"

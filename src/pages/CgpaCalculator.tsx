@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import {
-  Award,
   BookOpen,
   Calculator,
   CalendarRange,
@@ -207,7 +206,8 @@ export const CgpaCalculator: React.FC = () => {
   return (
     <div>
       <PageHeader
-        title="Dr. AIT (VTU) SGPA & CGPA Counter"
+        eyebrow="Dr. AIT · VTU CBCS"
+        title="SGPA & CGPA Counter"
         subtitle="10-point CBCS grading system for Dr. Ambedkar Institute of Technology under VTU — subject-wise SGPA/CGPA and whole-year overall CGPA"
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -229,32 +229,49 @@ export const CgpaCalculator: React.FC = () => {
         }
       />
 
-      {/* Top KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard
-          label={activeSem === 0 ? "All-Subjects SGPA" : `Sem ${activeSem} SGPA`}
-          value={activeSemStats.sgpa.toFixed(2)}
-          meta={`${activeSemStats.totalCredits} cr · ${activeSemStats.creditPoints} pts`}
-          icon={<Calculator className="w-4 h-4" />}
-        />
-        <StatCard
-          label="Subject-Wise CGPA"
-          value={allSubjectStats.sgpa.toFixed(2)}
-          meta={`${allSubjectStats.subjectCount} subjects · ${allSubjectStats.earnedCredits}/${allSubjectStats.totalCredits} cr`}
-          icon={<BookOpen className="w-4 h-4" />}
-        />
-        <StatCard
-          label="Overall Year / Degree CGPA"
-          value={wholeDegreeStats.overallCgpa.toFixed(2)}
-          meta={`${wholeDegreeStats.completedSemesters} semesters · ${wholeDegreeStats.totalCredits} total cr`}
-          icon={<GraduationCap className="w-4 h-4" />}
-        />
-        <StatCard
-          label="VTU Equivalent %"
-          value={`${headlinePercent.toFixed(2)}%`}
-          meta={awardClass}
-          icon={<Award className="w-4 h-4" />}
-        />
+      {/* Forest Editorial Headline Score Band + KPI Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_2fr] gap-4 mb-6">
+        <div className="rounded-[14px] bg-[var(--ink-band)] text-[var(--ink-band-text)] p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono-tabular text-[11px] uppercase tracking-[0.1em] text-[#8BC4A2]">
+              Cumulative Standing
+            </span>
+            <span className="font-mono-tabular text-[11px] px-2 py-0.5 rounded bg-white/10 text-white">
+              {scheme === "2022" ? "VTU 2021/22" : "VTU 2018"}
+            </span>
+          </div>
+          <div className="my-3 flex items-baseline gap-3">
+            <span className="font-mono-tabular text-[44px] font-semibold leading-none text-white">
+              {headlineCgpa.toFixed(2)}
+            </span>
+            <span className="font-mono-tabular text-[14px] text-[var(--ink-band-sub)]">/ 10.00</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/12 text-[12.5px]">
+            <span className="text-[var(--ink-band-sub)]">{awardClass}</span>
+            <span className="font-mono-tabular font-semibold text-[#8BC4A2]">{headlinePercent.toFixed(2)}%</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <StatCard
+            label={activeSem === 0 ? "All-Subjects SGPA" : `Sem ${activeSem} SGPA`}
+            value={activeSemStats.sgpa.toFixed(2)}
+            meta={`${activeSemStats.totalCredits} cr · ${activeSemStats.creditPoints} pts`}
+            icon={<Calculator className="w-4 h-4" />}
+          />
+          <StatCard
+            label="Subject-Wise CGPA"
+            value={allSubjectStats.sgpa.toFixed(2)}
+            meta={`${allSubjectStats.subjectCount} subjects · ${allSubjectStats.earnedCredits}/${allSubjectStats.totalCredits} cr`}
+            icon={<BookOpen className="w-4 h-4" />}
+          />
+          <StatCard
+            label="Whole-Degree CGPA"
+            value={wholeDegreeStats.overallCgpa.toFixed(2)}
+            meta={`${wholeDegreeStats.completedSemesters} sem · ${wholeDegreeStats.totalCredits} total cr`}
+            icon={<GraduationCap className="w-4 h-4" />}
+          />
+        </div>
       </div>
 
       {/* Calculator Mode Tabs */}

@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useStudy } from "../context/StudyContext";
 import { signupStudent } from "../services/authService";
 import { Button, Card, inputClass } from "../components/common/UI";
+import { AuthSplitShell } from "../components/auth/AuthSplitShell";
 
 export const Signup: React.FC = () => {
   const { authUser, authLoading, dbPersistent, onStudentAuthenticated, toast } = useStudy();
@@ -63,25 +64,16 @@ export const Signup: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-[440px]">
-        <div className="flex items-center gap-3 mb-6 justify-center">
-          <img
-            src="/astrivo-logo.jpg"
-            alt="Astrivo"
-            className="w-9 h-9 rounded-[10px] object-cover border border-[var(--border)]"
-          />
-          <div>
-            <div className="text-[18px] font-semibold tracking-tight leading-tight">Astrivo</div>
-            <div className="text-[12px] text-[var(--text-secondary)]">Create Student Account</div>
-          </div>
-        </div>
-
-        <Card interactive={false} className="p-6">
-          <h1 className="text-[20px] font-semibold tracking-tight">Get started</h1>
-          <p className="text-[13px] text-[var(--text-secondary)] mt-1 mb-5">
-            Create your private academic workspace synced to SQLite storage
-          </p>
+    <AuthSplitShell
+      eyebrow="New Student Account"
+      headline="Build calmer study habits from day one."
+      tagline="Create a private lifetime workspace with notes, flashcards, focus tracking, and Dr. AIT (VTU) grade calculation."
+    >
+      <Card interactive={false} className="p-6 sm:p-7">
+        <h1 className="font-editorial text-[30px] font-normal leading-tight">Get started</h1>
+        <p className="text-[13px] text-[var(--text-secondary)] mt-1 mb-5">
+          Create your private academic workspace synced to SQLite storage
+        </p>
 
           {!authLoading && !dbPersistent && (
             <div className="mb-4 rounded-[8px] border border-[#FCD34D] bg-[#FFFBEB] px-3 py-2 text-[12px] text-[#92400E]">
@@ -201,7 +193,6 @@ export const Signup: React.FC = () => {
             </Link>
           </div>
         </Card>
-      </div>
-    </div>
+    </AuthSplitShell>
   );
 };

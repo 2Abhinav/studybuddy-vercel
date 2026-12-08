@@ -45,8 +45,8 @@ export const AdminOverview: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[22px] font-semibold tracking-tight text-[#111827]">Platform Overview</h1>
-        <p className="text-[13px] text-[#6B7280] mt-0.5">Real-time SQLite database telemetry and user activity</p>
+        <h1 className="font-editorial text-[32px] font-normal leading-tight text-[#111827]">Platform Overview</h1>
+        <p className="text-[13px] text-[#6B7280] mt-0.5">Real-time Turso / SQLite database telemetry and user activity</p>
       </div>
 
       {stats.dbInfo?.mode === "ephemeral-tmp" && (

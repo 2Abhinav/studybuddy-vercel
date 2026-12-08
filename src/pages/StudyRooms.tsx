@@ -57,6 +57,7 @@ export const StudyRooms: React.FC = () => {
   return (
     <div>
       <PageHeader
+        eyebrow="Collaborative Sessions"
         title="Co-Study Rooms"
         subtitle="Real-time synchronized study sprint timer, member status, and live discussion"
         actions={

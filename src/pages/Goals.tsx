@@ -15,6 +15,7 @@ export const Goals: React.FC = () => {
   return (
     <div>
       <PageHeader
+        eyebrow="Daily Consistency"
         title="Goals & Habits"
         subtitle="Daily study time targets, consistency tracking, and focus milestone progression"
       />

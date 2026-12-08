@@ -1,12 +1,6 @@
 import React, { useEffect } from "react";
 import { X } from "lucide-react";
 
-function handleSpotlightMove(e: React.MouseEvent<HTMLElement>) {
-  const r = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
-  e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
-}
-
 export const Card: React.FC<{
   children: React.ReactNode;
   className?: string;
@@ -14,7 +8,6 @@ export const Card: React.FC<{
   onClick?: () => void;
 }> = ({ children, className = "", interactive = true, onClick }) => (
   <div
-    onMouseMove={interactive ? handleSpotlightMove : undefined}
     onClick={onClick}
     role={onClick ? "button" : undefined}
     tabIndex={onClick ? 0 : undefined}
@@ -28,7 +21,7 @@ export const Card: React.FC<{
           }
         : undefined
     }
-    className={`rounded-[10px] border border-[var(--border)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(32,35,33,0.04)] p-5 ${
+    className={`rounded-[12px] border border-[var(--border)] bg-[var(--surface)] shadow-[0_1px_3px_rgba(30,33,30,0.04)] p-5 ${
       interactive ? "interactive-card" : ""
     } ${onClick ? "is-clickable cursor-pointer" : ""} ${className}`}
   >
@@ -37,16 +30,22 @@ export const Card: React.FC<{
 );
 
 export const PageHeader: React.FC<{
+  eyebrow?: string;
   title: string;
   subtitle?: string;
   actions?: React.ReactNode;
-}> = ({ title, subtitle, actions }) => (
-  <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+}> = ({ eyebrow, title, subtitle, actions }) => (
+  <div className="flex flex-wrap items-end justify-between gap-4 mb-6 pb-4 border-b border-[var(--border)]">
     <div>
-      <h1 className="text-[24px] font-semibold tracking-[-0.025em] leading-tight text-[var(--text)]">
+      {eyebrow && (
+        <div className="font-mono-tabular text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--accent)] mb-1">
+          {eyebrow}
+        </div>
+      )}
+      <h1 className="font-editorial text-[34px] sm:text-[38px] font-normal leading-[1.06] text-[var(--text)]">
         {title}
       </h1>
-      {subtitle && <p className="mt-1 text-[13.5px] text-[var(--text-secondary)]">{subtitle}</p>}
+      {subtitle && <p className="mt-1.5 text-[13.5px] text-[var(--text-secondary)] max-w-2xl">{subtitle}</p>}
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
   </div>
@@ -61,7 +60,6 @@ export const StatCard: React.FC<{
   onClick?: () => void;
 }> = ({ label, value, meta, actionLabel, icon, onClick }) => (
   <div
-    onMouseMove={handleSpotlightMove}
     onClick={onClick}
     role={onClick ? "button" : undefined}
     tabIndex={onClick ? 0 : undefined}
@@ -75,15 +73,15 @@ export const StatCard: React.FC<{
           }
         : undefined
     }
-    className={`group interactive-card ${onClick ? "is-clickable cursor-pointer" : ""} rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[0_1px_2px_rgba(32,35,33,0.04)] flex flex-col gap-1.5`}
+    className={`group interactive-card ${onClick ? "is-clickable cursor-pointer" : ""} rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[0_1px_3px_rgba(30,33,30,0.04)] flex flex-col gap-1.5`}
   >
     <div className="flex items-center justify-between text-[12px] font-medium text-[var(--text-secondary)]">
       <span className="group-hover:text-[var(--text)] transition-colors">{label}</span>
-      <span className="text-[var(--text-secondary)] group-hover:text-[var(--accent)] group-hover:scale-110 transition-all duration-200">
+      <span className="w-7 h-7 rounded-[8px] bg-[var(--muted-bg)] flex items-center justify-center text-[var(--text-secondary)] group-hover:bg-[var(--accent-soft)] group-hover:text-[var(--accent-ink)] transition-colors">
         {icon}
       </span>
     </div>
-    <div className="font-mono-tabular text-[24px] font-semibold tracking-[-0.02em] leading-tight text-[var(--text)]">
+    <div className="font-mono-tabular text-[26px] font-semibold tracking-[-0.02em] leading-tight text-[var(--text)]">
       {value}
     </div>
     <div className="min-h-[18px] text-[12px] text-[var(--text-secondary)] flex items-center justify-between gap-2">
@@ -104,20 +102,20 @@ export const Button: React.FC<
   }
 > = ({ variant = "default", size = "md", className = "", children, ...rest }) => {
   const variants = {
-    default: "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--muted-bg)] hover:border-[var(--border-strong)]",
+    default: "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)]",
     primary: "border-[var(--accent)] bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] shadow-xs hover:shadow-sm",
     soft: "border-[var(--border)] bg-[var(--muted-bg)] text-[var(--text)] hover:bg-[var(--border)]",
     danger: "border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[var(--danger-soft)] text-[var(--danger)] hover:opacity-90",
   };
   const sizes = {
-    xs: "h-[26px] px-2 text-[11.5px] gap-1",
-    sm: "h-[30px] px-2.5 text-[12.5px] gap-1.5",
-    md: "h-[34px] px-3.5 text-[13px] gap-1.5",
+    xs: "h-[27px] px-2 text-[11.5px] gap-1",
+    sm: "h-[31px] px-2.5 text-[12.5px] gap-1.5",
+    md: "h-[36px] px-3.5 text-[13px] gap-1.5",
   };
   return (
     <button
       {...rest}
-      className={`inline-flex items-center justify-center rounded-[8px] border font-medium whitespace-nowrap transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-[9px] border font-medium whitespace-nowrap transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${variants[variant]} ${sizes[size]} ${className}`}
     >
       {children}
     </button>
@@ -179,11 +177,11 @@ export const Modal: React.FC<{
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[520px] max-h-[88vh] overflow-y-auto rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl">
-        <div className="flex items-start justify-between gap-3 mb-4">
+      <div className="w-full max-w-[520px] max-h-[88vh] overflow-y-auto rounded-[12px] border border-[var(--border)] bg-[var(--surface-elevated)] p-5 shadow-xl">
+        <div className="flex items-start justify-between gap-3 mb-4 pb-3 border-b border-[var(--border)]">
           <div>
-            <h3 className="text-[15px] font-semibold text-[var(--text)]">{title}</h3>
-            {subtitle && <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">{subtitle}</p>}
+            <h3 className="font-editorial text-[23px] font-normal leading-tight text-[var(--text)]">{title}</h3>
+            {subtitle && <p className="text-[12.5px] text-[var(--text-secondary)] mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
@@ -203,12 +201,18 @@ export const Modal: React.FC<{
 export const EmptyState: React.FC<{
   title: string;
   description: string;
+  icon?: React.ReactNode;
   action?: React.ReactNode;
-}> = ({ title, description, action }) => (
-  <div className="rounded-[10px] border border-dashed border-[var(--border-strong)] bg-[var(--muted-bg)]/50 p-6 text-center">
-    <div className="text-[14px] font-semibold text-[var(--text)]">{title}</div>
-    <p className="mt-1 text-[13px] text-[var(--text-secondary)] max-w-md mx-auto">{description}</p>
-    {action && <div className="mt-4 flex justify-center">{action}</div>}
+}> = ({ title, description, icon, action }) => (
+  <div className="rounded-[12px] border border-dashed border-[var(--border-strong)] bg-[var(--muted-bg)]/45 p-7 text-center">
+    {icon && (
+      <div className="w-10 h-10 rounded-[10px] bg-[var(--surface)] border border-[var(--border)] mx-auto mb-3 flex items-center justify-center text-[var(--accent)]">
+        {icon}
+      </div>
+    )}
+    <div className="text-[14.5px] font-semibold text-[var(--text)]">{title}</div>
+    <p className="mt-1 text-[13px] text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">{description}</p>
+    {action && <div className="mt-4 flex justify-center flex-wrap gap-2">{action}</div>}
   </div>
 );
 
@@ -228,7 +232,7 @@ export const LoadingSkeleton: React.FC<{
 );
 
 export const inputClass =
-  "w-full h-[36px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13.5px] text-[var(--text)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] transition";
+  "w-full h-[36px] rounded-[9px] border border-[var(--border)] bg-[var(--surface-elevated)] px-3 text-[13.5px] text-[var(--text)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] transition";
 
 export const selectClass =
-  "w-full h-[36px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[13.5px] text-[var(--text)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] transition";
+  "w-full h-[36px] rounded-[9px] border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 text-[13.5px] text-[var(--text)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] transition";

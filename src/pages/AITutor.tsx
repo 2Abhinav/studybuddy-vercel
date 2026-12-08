@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, Copy, Mic, Send, Trash2, Upload } from "lucide-react";
+import { Check, Copy, Mic, Send, Sparkles, Trash2, Upload } from "lucide-react";
 import { useStudy } from "../context/StudyContext";
 import { callAiApi, extractAnyFile } from "../services/aiService";
 import { fetchYoutubeTranscript } from "../services/youtubeService";
@@ -10,10 +10,9 @@ import {
   getActiveNotesContext,
   smartOfflineAnswer,
 } from "../utils/study";
-import { Button, Card, LoadingSkeleton, PageHeader, inputClass, selectClass } from "../components/common/UI";
+import { Badge, Button, Card, LoadingSkeleton, PageHeader, inputClass, selectClass } from "../components/common/UI";
 
 const MarkdownBlock: React.FC<{ content: string }> = ({ content }) => {
-  // Pure declarative React renderer without dangerouslySetInnerHTML
   const segments = content.split(/```([\s\S]*?)```/g);
   const renderInline = (text: string) => {
     const parts = text.split(/(`[^`\n]+`|\*\*[^*]+\*\*)/g);
@@ -186,16 +185,17 @@ export const AITutor: React.FC = () => {
   return (
     <div>
       <PageHeader
+        eyebrow="Learning Assistant"
         title={`${TUTOR_NAME} AI Study Tutor`}
-        subtitle="Contextual Q&A, Feynman active recall grading, OCR upload, and YouTube import"
+        subtitle="Two-column study workspace with grounded notebook Q&A, Feynman recall grading, OCR upload, and YouTube import"
         actions={
           <>
-            <div className="inline-flex rounded-[8px] border border-[var(--border)] bg-[var(--muted-bg)] p-0.5">
+            <div className="inline-flex rounded-[9px] border border-[var(--border)] bg-[var(--muted-bg)] p-0.5">
               <button
                 type="button"
                 onClick={() => setMode("qa")}
-                className={`px-3 py-1 rounded-[6px] text-[12.5px] font-medium cursor-pointer ${
-                  mode === "qa" ? "bg-[var(--surface)] text-[var(--text)] shadow-xs" : "text-[var(--text-secondary)]"
+                className={`px-3 py-1 rounded-[7px] text-[12.5px] font-medium cursor-pointer ${
+                  mode === "qa" ? "bg-[var(--surface-elevated)] text-[var(--text)] shadow-xs" : "text-[var(--text-secondary)]"
                 }`}
               >
                 Q&A Assistant
@@ -203,8 +203,8 @@ export const AITutor: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMode("feynman")}
-                className={`px-3 py-1 rounded-[6px] text-[12.5px] font-medium cursor-pointer ${
-                  mode === "feynman" ? "bg-[var(--surface)] text-[var(--text)] shadow-xs" : "text-[var(--text-secondary)]"
+                className={`px-3 py-1 rounded-[7px] text-[12.5px] font-medium cursor-pointer ${
+                  mode === "feynman" ? "bg-[var(--surface-elevated)] text-[var(--text)] shadow-xs" : "text-[var(--text-secondary)]"
                 }`}
               >
                 Feynman Mode
@@ -217,179 +217,207 @@ export const AITutor: React.FC = () => {
         }
       />
 
-      <Card className="mb-4">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div>
-            <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Model Provider</label>
-            <select
-              value={aiProvider}
-              onChange={(e) => setAiProvider(e.target.value as AiProvider)}
-              className={selectClass}
-            >
-              <option value="offline">Built-in Offline Tutor</option>
-              <option value="gemini">Google Gemini</option>
-              <option value="groq">Groq Llama 3.3</option>
-              <option value="claude">Anthropic Claude</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Reference Context</label>
-            <select value={ctxChoice} onChange={(e) => setCtxChoice(e.target.value)} className={selectClass}>
-              {nbChoices.map((c) => (
-                <option key={c.value} value={c.value}>{c.label}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Attach File (OCR / PDF)</label>
-            <label className="inline-flex w-full items-center justify-center gap-2 h-[36px] px-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--muted-bg)] text-[13px] font-medium cursor-pointer">
-              <Upload className="w-3.5 h-3.5" />
-              <span className="truncate">{fileStatus}</span>
-              <input
-                type="file"
-                accept=".pdf,.doc,.docx,.txt,.md,.png,.jpg,.jpeg,.webp"
-                className="hidden"
-                onChange={(e) => handleFile(e.target.files?.[0])}
-              />
-            </label>
-          </div>
-        </div>
+      {/* Two-Column Split Studio */}
+      <div className="grid grid-cols-1 lg:grid-cols-[310px_1fr] gap-5 items-start">
+        {/* Left: Sources, Model & Prompts */}
+        <aside className="flex flex-col gap-4">
+          <Card interactive={false} className="space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[14px] font-semibold">Context & Sources</h2>
+              <Badge tone="accent">{aiProvider === "offline" ? "Offline" : aiProvider}</Badge>
+            </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-          {aiProvider !== "offline" && (
             <div>
-              <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">
-                {aiProvider.toUpperCase()} API Key (session only)
-              </label>
-              <input
-                type="password"
-                value={apiKeys[aiProvider] || ""}
-                onChange={(e) => setApiKey(aiProvider, e.target.value)}
-                placeholder="Enter your API key..."
-                className={inputClass}
-              />
-            </div>
-          )}
-          <div>
-            <label className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1">Import YouTube Transcript</label>
-            <div className="flex gap-2">
-              <input value={ytInput} onChange={(e) => setYtInput(e.target.value)} placeholder="https://youtube.com/watch?v=..." className={inputClass} />
-              <Button
-                onClick={async () => {
-                  if (!ytInput.trim()) return toast("Paste a YouTube URL.");
-                  const res = await fetchYoutubeTranscript(ytInput.trim());
-                  if (!res.ok || !res.transcript) return toast(res.error || "Failed");
-                  setNotesText(res.transcript);
-                  setCtxChoice("active");
-                  toast("Transcript loaded into Active Notes.");
-                }}
+              <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">Model Provider</label>
+              <select
+                value={aiProvider}
+                onChange={(e) => setAiProvider(e.target.value as AiProvider)}
+                className={selectClass}
               >
-                Import
-              </Button>
+                <option value="offline">Built-in Offline Tutor</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="groq">Groq Llama 3.3</option>
+                <option value="claude">Anthropic Claude</option>
+              </select>
             </div>
-          </div>
-        </div>
-      </Card>
 
-      <Card>
-        {tutorError && (
-          <div
-            role="alert"
-            className="mb-3 flex items-center justify-between gap-2 rounded-[8px] border border-[color-mix(in_srgb,var(--warning)_35%,transparent)] bg-[var(--warning-soft)] px-3 py-2 text-[12.5px] text-[var(--warning)]"
-          >
-            <span>{tutorError}</span>
-            <button type="button" onClick={() => setTutorError("")} className="text-[11.5px] font-semibold underline cursor-pointer">
-              Dismiss
-            </button>
-          </div>
-        )}
-        <div ref={logRef} className="flex flex-col gap-3 min-h-[320px] max-h-[460px] overflow-y-auto pr-1">
-          {msgs.length ? (
-            msgs.map((m, i) => (
-              <div
-                key={i}
-                className={`rounded-[10px] border border-[var(--border)] px-4 py-3 ${
-                  m.role === "user"
-                    ? "bg-[var(--muted-bg)] self-end max-w-[85%]"
-                    : "bg-[var(--surface)] self-stretch"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span className="text-[12px] font-semibold text-[var(--text-secondary)]">
-                    {m.role === "user" ? "You" : TUTOR_NAME}
-                  </span>
-                  {m.role === "assistant" && (
-                    <Button
-                      size="xs"
-                      onClick={() => {
-                        navigator.clipboard.writeText(m.content);
-                        setCopiedIdx(i);
-                        setTimeout(() => setCopiedIdx((cur) => (cur === i ? null : cur)), 1800);
-                        toast("Copied response.");
-                      }}
-                    >
-                      {copiedIdx === i ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      {copiedIdx === i ? "Copied" : "Copy"}
-                    </Button>
-                  )}
-                </div>
-                <MarkdownBlock content={m.content} />
+            {aiProvider !== "offline" && (
+              <div>
+                <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">
+                  {aiProvider.toUpperCase()} API Key (session only)
+                </label>
+                <input
+                  type="password"
+                  value={apiKeys[aiProvider] || ""}
+                  onChange={(e) => setApiKey(aiProvider, e.target.value)}
+                  placeholder="Enter your API key..."
+                  className={inputClass}
+                />
               </div>
-            ))
-          ) : (
-            <div className="py-6 px-2 text-center">
-              <h3 className="text-[14.5px] font-semibold mb-1.5">
-                {mode === "feynman" ? "Explain a concept in plain language" : "Ask a question grounded in your notes"}
-              </h3>
-              <p className="text-[12.5px] text-[var(--text-secondary)] max-w-md mx-auto mb-4">
-                {mode === "feynman"
-                  ? "Write your explanation below. Nova will score concept coverage and highlight missing points."
-                  : "Responses reference your active notebook or uploaded study documents."}
-              </p>
-              <div className="flex flex-wrap gap-2 justify-center">
-                {suggestions.map((s) => (
-                  <Button key={s} size="sm" onClick={() => setInput(s)}>
-                    {s}
-                  </Button>
+            )}
+
+            <div>
+              <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">Reference Context</label>
+              <select value={ctxChoice} onChange={(e) => setCtxChoice(e.target.value)} className={selectClass}>
+                {nbChoices.map((c) => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
                 ))}
-              </div>
+              </select>
             </div>
-          )}
-          {loading && (
-            <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 space-y-2">
-              <div className="text-[12px] font-semibold text-[var(--text-secondary)]">
-                {TUTOR_NAME} is analyzing your notes...
-              </div>
-              <LoadingSkeleton lines={3} />
-            </div>
-          )}
-        </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSend();
-          }}
-          className="flex gap-2 mt-4 pt-3.5 border-t border-[var(--border)]"
-        >
-          <Button type="button" onClick={handleVoice} title="Voice input">
-            <Mic className="w-4 h-4" />
-          </Button>
-          <input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={
-              mode === "feynman"
-                ? "Explain a concept as if teaching someone..."
-                : "Ask a question about your notes..."
-            }
-            className={inputClass}
-          />
-          <Button type="submit" variant="primary" disabled={loading}>
-            <Send className="w-4 h-4" /> Send
-          </Button>
-        </form>
-      </Card>
+            <div>
+              <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">Attach File (OCR / PDF)</label>
+              <label className="inline-flex w-full items-center justify-center gap-2 h-[36px] px-3 rounded-[9px] border border-[var(--border)] bg-[var(--muted-bg)]/60 hover:bg-[var(--muted-bg)] text-[12.5px] font-medium cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                <span className="truncate">{fileStatus}</span>
+                <input
+                  type="file"
+                  accept=".pdf,.doc,.docx,.txt,.md,.png,.jpg,.jpeg,.webp"
+                  className="hidden"
+                  onChange={(e) => handleFile(e.target.files?.[0])}
+                />
+              </label>
+            </div>
+
+            <div>
+              <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">Import YouTube Transcript</label>
+              <div className="flex gap-1.5">
+                <input value={ytInput} onChange={(e) => setYtInput(e.target.value)} placeholder="YouTube URL..." className={inputClass} />
+                <Button
+                  size="sm"
+                  onClick={async () => {
+                    if (!ytInput.trim()) return toast("Paste a YouTube URL.");
+                    const res = await fetchYoutubeTranscript(ytInput.trim());
+                    if (!res.ok || !res.transcript) return toast(res.error || "Failed");
+                    setNotesText(res.transcript);
+                    setCtxChoice("active");
+                    toast("Transcript loaded into Active Notes.");
+                  }}
+                >
+                  Import
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          <Card interactive={false}>
+            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold mb-2.5">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <span>Suggested Prompts</span>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {suggestions.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setInput(s)}
+                  className="text-left text-[12.5px] px-3 py-2 rounded-[8px] border border-[var(--border)] bg-[var(--muted-bg)]/45 hover:bg-[var(--accent-soft)] hover:border-[var(--accent)]/40 hover:text-[var(--accent-ink)] transition cursor-pointer"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </Card>
+        </aside>
+
+        {/* Right: Editorial Reading-Width Conversation Desk */}
+        <Card interactive={false} className="flex flex-col">
+          {tutorError && (
+            <div
+              role="alert"
+              className="mb-3 flex items-center justify-between gap-2 rounded-[8px] border border-[color-mix(in_srgb,var(--warning)_35%,transparent)] bg-[var(--warning-soft)] px-3 py-2 text-[12.5px] text-[var(--warning)]"
+            >
+              <span>{tutorError}</span>
+              <button type="button" onClick={() => setTutorError("")} className="text-[11.5px] font-semibold underline cursor-pointer">
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          <div ref={logRef} className="flex flex-col gap-3.5 min-h-[420px] max-h-[540px] overflow-y-auto pr-1">
+            {msgs.length ? (
+              msgs.map((m, i) => (
+                <div
+                  key={i}
+                  className={`rounded-[12px] border px-4 py-3.5 ${
+                    m.role === "user"
+                      ? "border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)]/55 self-end max-w-[85%]"
+                      : "border-[var(--border)] bg-[var(--surface-elevated)] self-stretch"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-[var(--border)]/60">
+                    <span className="font-mono-tabular text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                      {m.role === "user" ? "Student" : `${TUTOR_NAME} · Tutor`}
+                    </span>
+                    {m.role === "assistant" && (
+                      <Button
+                        size="xs"
+                        onClick={() => {
+                          navigator.clipboard.writeText(m.content);
+                          setCopiedIdx(i);
+                          setTimeout(() => setCopiedIdx((cur) => (cur === i ? null : cur)), 1800);
+                          toast("Copied response.");
+                        }}
+                      >
+                        {copiedIdx === i ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        {copiedIdx === i ? "Copied" : "Copy"}
+                      </Button>
+                    )}
+                  </div>
+                  <MarkdownBlock content={m.content} />
+                </div>
+              ))
+            ) : (
+              <div className="my-auto py-10 px-4 text-center">
+                <div className="w-11 h-11 rounded-[12px] bg-[var(--ink-band)] text-[#8BC4A2] mx-auto mb-3 flex items-center justify-center">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <h3 className="font-editorial text-[26px] font-normal leading-tight mb-1.5">
+                  {mode === "feynman" ? "Teach a concept in your own words" : "Ask a question grounded in your notes"}
+                </h3>
+                <p className="text-[13px] text-[var(--text-secondary)] max-w-md mx-auto">
+                  {mode === "feynman"
+                    ? "Write your explanation below. Nova evaluates concept coverage and flags missing points."
+                    : "Select a suggested prompt on the left or ask anything about your uploaded notes, PDFs, or lecture transcripts."}
+                </p>
+              </div>
+            )}
+            {loading && (
+              <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface-elevated)] px-4 py-3.5 space-y-2">
+                <div className="font-mono-tabular text-[11.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  {TUTOR_NAME} is analyzing your notes...
+                </div>
+                <LoadingSkeleton lines={3} />
+              </div>
+            )}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSend();
+            }}
+            className="flex gap-2 mt-4 pt-3.5 border-t border-[var(--border)]"
+          >
+            <Button type="button" onClick={handleVoice} title="Voice input">
+              <Mic className="w-4 h-4" />
+            </Button>
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={
+                mode === "feynman"
+                  ? "Explain a concept as if teaching someone..."
+                  : "Ask a question about your notes..."
+              }
+              className={inputClass}
+            />
+            <Button type="submit" variant="primary" disabled={loading || !input.trim()}>
+              <Send className="w-4 h-4" /> Send
+            </Button>
+          </form>
+        </Card>
+      </div>
     </div>
   );
 };

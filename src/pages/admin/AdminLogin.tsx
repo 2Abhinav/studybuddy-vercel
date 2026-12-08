@@ -72,8 +72,10 @@ export const AdminLogin: React.FC = () => {
             {adminUser?.mustChangePassword ? <KeyRound className="w-4.5 h-4.5" /> : <ShieldAlert className="w-4.5 h-4.5" />}
           </div>
           <div>
-            <div className="text-[15px] font-semibold tracking-tight">Astrivo Admin Console</div>
-            <div className="text-[11.5px] text-[#8E96A0]">Restricted Role-Based Operations</div>
+            <div className="font-editorial text-[22px] leading-none text-white">Astrivo Admin Console</div>
+            <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#8BC4A2] mt-1">
+              Restricted Role-Based Operations
+            </div>
           </div>
         </div>
 

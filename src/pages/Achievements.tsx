@@ -24,6 +24,7 @@ export const Achievements: React.FC = () => {
   return (
     <div>
       <PageHeader
+        eyebrow="Academic Milestones"
         title="Achievements & XP"
         subtitle="Rank progression, study milestones, and unlockable customizations"
         actions={<Badge tone="accent" className="font-mono-tabular">{xp.total} Total XP · {balance} Available</Badge>}

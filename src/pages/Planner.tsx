@@ -99,8 +99,9 @@ export const Planner: React.FC = () => {
   return (
     <div>
       <PageHeader
-        title="Planner & Academic Schedule"
-        subtitle="Tasks, deadlines, exam calendar, syllabus coverage, and GPA tracking"
+        eyebrow="Academic Calendar"
+        title="Planner & Schedule"
+        subtitle="Tasks, deadlines, exam calendar, syllabus coverage, and weighted GPA tracking"
         actions={
           <>
             <div className="inline-flex rounded-[8px] border border-[var(--border)] bg-[var(--muted-bg)] p-0.5">
@@ -199,12 +200,19 @@ export const Planner: React.FC = () => {
                   return (
                     <div
                       key={iso}
-                      className={`min-h-[130px] rounded-[8px] border p-2.5 flex flex-col gap-1.5 ${
-                        i === 0 ? "bg-[var(--surface)] border-[var(--accent)]" : "bg-[var(--muted-bg)] border-[var(--border)]"
+                      className={`min-h-[138px] rounded-[10px] border p-2.5 flex flex-col gap-1.5 transition ${
+                        i === 0
+                          ? "bg-[var(--ink-band)] text-[var(--ink-band-text)] border-[var(--ink-band)] shadow-xs"
+                          : "bg-[var(--muted-bg)]/70 border-[var(--border)]"
                       }`}
                     >
-                      <div className="text-[12px] font-semibold">
-                        {d.toLocaleDateString(undefined, { weekday: "short", day: "numeric" })}
+                      <div className="flex items-center justify-between text-[12px] font-semibold">
+                        <span>{d.toLocaleDateString(undefined, { weekday: "short", day: "numeric" })}</span>
+                        {i === 0 && (
+                          <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#8BC4A2]">
+                            Today
+                          </span>
+                        )}
                       </div>
                       {examsHere.map((ex) => (
                         <div key={ex.id} className="text-[11px] px-1.5 py-1 rounded-[6px] bg-[var(--danger-soft)] text-[var(--danger)] border border-[color-mix(in_srgb,var(--danger)_25%,transparent)]">
@@ -212,13 +220,24 @@ export const Planner: React.FC = () => {
                         </div>
                       ))}
                       {suggested.slice(0, 3).map((t) => (
-                        <div key={t.id} className="text-[11.5px] px-2 py-1.5 rounded-[6px] bg-[var(--surface)] border border-[var(--border)] leading-snug break-words">
+                        <div
+                          key={t.id}
+                          className={`text-[11.5px] px-2 py-1.5 rounded-[7px] border leading-snug break-words ${
+                            i === 0
+                              ? "bg-white/10 border-white/15 text-white"
+                              : "bg-[var(--surface)] border-[var(--border)] text-[var(--text)]"
+                          }`}
+                        >
                           <strong>{t.subject}</strong>
-                          <div className="text-[var(--text-secondary)] truncate">{t.title}</div>
+                          <div className={`${i === 0 ? "text-[var(--ink-band-sub)]" : "text-[var(--text-secondary)]"} truncate`}>
+                            {t.title}
+                          </div>
                         </div>
                       ))}
                       {!suggested.length && !examsHere.length && (
-                        <div className="text-[11.5px] text-[var(--text-secondary)]">Open review</div>
+                        <div className={`text-[11.5px] ${i === 0 ? "text-[var(--ink-band-sub)]" : "text-[var(--text-secondary)]"}`}>
+                          Open review
+                        </div>
                       )}
                     </div>
                   );

@@ -1,7 +1,16 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BookOpen, Clock, FileText, Flame, Play, Plus, Target } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Calculator,
+  FileText,
+  Layers,
+  Play,
+  Plus,
+  Sparkles,
+} from "lucide-react";
 import { useStudy } from "../context/StudyContext";
 import {
   computeReadiness,
@@ -11,8 +20,10 @@ import {
   priorityScore,
   todayISO,
 } from "../utils/study";
-import { Badge, Button, Card, Modal, PageHeader, ProgressBar, StatCard, inputClass } from "../components/common/UI";
+import { computeVtuSubjectStats, computeWholeYearAndOverallCgpa, deriveSemestersFromSubjects } from "../utils/vtuGrade";
+import { Badge, Button, Card, EmptyState, Modal, inputClass } from "../components/common/UI";
 import { DeveloperAboutSection } from "../components/dashboard/DeveloperAboutSection";
+import { WelcomeOnboarding } from "../components/onboarding/WelcomeOnboarding";
 
 export const Dashboard: React.FC = () => {
   const {
@@ -24,13 +35,25 @@ export const Dashboard: React.FC = () => {
     setExamModalOpen,
     setActiveNotebook,
     setNotesText,
+    authUser,
   } = useStudy();
   const navigate = useNavigate();
 
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [goalInput, setGoalInput] = useState(String(data.daily_goal || 120));
+  const [ledgerTab, setLedgerTab] = useState<"notebooks" | "sessions">("notebooks");
 
-  const uname = (data.user.name || "").trim();
+  const onboardStorageKey = `astrivo_onboard_dismissed_${authUser?.id || "guest"}`;
+  const [onboardDismissed, setOnboardDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(onboardStorageKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const uname = (data.user.name || authUser?.name || "").trim();
+  const firstName = uname ? uname.split(/\s+/)[0] : "";
   const hr = new Date().getHours();
   const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
   const dateStr = new Date().toLocaleDateString(undefined, {
@@ -64,6 +87,7 @@ export const Dashboard: React.FC = () => {
       })),
     [data.sessions]
   );
+  const weekTotalMins = useMemo(() => weekChart.reduce((a, b) => a + b.minutes, 0), [weekChart]);
 
   const sortedExams = useMemo(
     () =>
@@ -79,92 +103,217 @@ export const Dashboard: React.FC = () => {
   );
 
   const notebooks = Object.keys(data.notebooks);
-  const recentSessions = [...data.sessions].slice(-4).reverse();
+  const recentSessions = [...data.sessions].slice(-5).reverse();
+
+  const vtuCgpa = useMemo(() => {
+    const derived = deriveSemestersFromSubjects(data.vtu_subjects || []);
+    const merged = (data.vtu_semesters || []).length ? data.vtu_semesters : derived;
+    const deg = computeWholeYearAndOverallCgpa(merged);
+    if (deg.overallCgpa > 0) return deg.overallCgpa.toFixed(2);
+    const subjStats = computeVtuSubjectStats(data.vtu_subjects || []);
+    return subjStats.sgpa > 0 ? subjStats.sgpa.toFixed(2) : "—";
+  }, [data.vtu_semesters, data.vtu_subjects]);
+
+  const isBrandNewWorkspace =
+    data.sessions.length === 0 && data.tasks.length === 0 && notebooks.length === 0;
+
+  const dismissOnboarding = () => {
+    setOnboardDismissed(true);
+    try {
+      localStorage.setItem(onboardStorageKey, "1");
+    } catch {}
+  };
+
+  // SVG Ring math
+  const ringR = 42;
+  const ringCirc = 2 * Math.PI * ringR;
+  const ringOffset = ringCirc - (goalPct / 100) * ringCirc;
+
+  const statusLine =
+    todayMins >= goalMins
+      ? `Daily goal reached (${todayMins}m logged today). Maintain your momentum or review flashcards.`
+      : pendingTasks.length > 0
+        ? `You have ${pendingTasks.length} pending priority task${pendingTasks.length > 1 ? "s" : ""} and ${Math.max(0, goalMins - todayMins)} minutes left to reach today's focus target.`
+        : "Your schedule is clear. Open a notebook or start a quiet 25-minute deep study block.";
 
   return (
     <div>
-      <PageHeader
-        title={`${greet}${uname ? `, ${uname}` : ""}`}
-        subtitle={dateStr}
-        actions={
-          <>
-            <Button onClick={() => navigate("/about")}>About Us</Button>
-            <Button onClick={() => openTaskModal(null)}>
-              <Plus className="w-4 h-4" /> Add Task
-            </Button>
-            <Button variant="primary" onClick={() => navigate("/focus")}>
-              <Play className="w-4 h-4" /> Start Focus Session
-            </Button>
-          </>
-        }
-      />
+      {isBrandNewWorkspace && !onboardDismissed && <WelcomeOnboarding onDismiss={dismissOnboarding} />}
 
-      {/* Daily Progress Bar */}
-      <Card className="mb-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
+      {/* Signature Asymmetric Hero Row */}
+      <section className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-5 mb-6">
+        {/* Deep Forest Editorial Welcome Stage */}
+        <div className="rounded-[16px] bg-[var(--ink-band)] text-[var(--ink-band-text)] p-6 sm:p-7 flex flex-col justify-between shadow-sm">
           <div>
-            <div className="text-[14.5px] font-semibold">Today's Study Progress</div>
-            <div className="text-[12px] text-[var(--text-secondary)]">
-              {todayMins} of {goalMins} minutes completed ({goalPct}%)
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span className="font-mono-tabular text-[11px] uppercase tracking-[0.1em] text-[var(--ink-band-sub)]">
+                {dateStr}
+              </span>
+              {isBrandNewWorkspace && onboardDismissed && (
+                <button
+                  type="button"
+                  onClick={() => setOnboardDismissed(false)}
+                  className="text-[11.5px] font-medium text-[#8BC4A2] hover:underline cursor-pointer"
+                >
+                  Open Setup Guide
+                </button>
+              )}
+            </div>
+
+            <h1 className="font-editorial text-[38px] sm:text-[46px] font-normal leading-[1.04] text-white">
+              {greet}
+              {firstName ? `, ${firstName}` : ""}
+            </h1>
+            <p className="mt-2.5 text-[13.5px] leading-relaxed text-[var(--ink-band-sub)] max-w-xl">
+              {statusLine}
+            </p>
+
+            <div className="flex flex-wrap gap-2.5 mt-5">
+              <button
+                type="button"
+                onClick={() => navigate("/focus")}
+                className="inline-flex items-center gap-2 h-[38px] px-4 rounded-[9px] bg-[#52936F] hover:bg-[#468160] text-white text-[13px] font-medium transition cursor-pointer shadow-xs"
+              >
+                <Play className="w-3.5 h-3.5" /> Start Focus Session
+              </button>
+              <button
+                type="button"
+                onClick={() => openTaskModal(null)}
+                className="inline-flex items-center gap-1.5 h-[38px] px-3.5 rounded-[9px] bg-white/10 hover:bg-white/18 border border-white/12 text-white text-[13px] font-medium transition cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Task
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/about")}
+                className="inline-flex items-center gap-1.5 h-[38px] px-3.5 rounded-[9px] text-[var(--ink-band-sub)] hover:text-white hover:bg-white/8 text-[13px] font-medium transition cursor-pointer"
+              >
+                About Team
+              </button>
             </div>
           </div>
-          <Button
-            size="sm"
-            onClick={() => {
-              setGoalInput(String(goalMins));
-              setGoalModalOpen(true);
-            }}
-          >
-            Adjust Daily Goal
-          </Button>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-7 pt-4 border-t border-white/12">
+            <div>
+              <div className="text-[11px] text-[var(--ink-band-sub)]">Today's Focus</div>
+              <div className="font-mono-tabular text-[20px] font-semibold text-white mt-0.5">{todayMins}m</div>
+            </div>
+            <div>
+              <div className="text-[11px] text-[var(--ink-band-sub)]">Study Streak</div>
+              <div className="font-mono-tabular text-[20px] font-semibold text-white mt-0.5">{streak}d</div>
+            </div>
+            <div>
+              <div className="text-[11px] text-[var(--ink-band-sub)]">Total Logged</div>
+              <div className="font-mono-tabular text-[20px] font-semibold text-white mt-0.5">{totalHours}h</div>
+            </div>
+            <div>
+              <div className="text-[11px] text-[var(--ink-band-sub)]">Exam Readiness</div>
+              <div className="font-mono-tabular text-[20px] font-semibold text-[#8BC4A2] mt-0.5">{readiness}%</div>
+            </div>
+          </div>
         </div>
-        <ProgressBar value={goalPct} />
-      </Card>
 
-      {/* Metrics Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
-        <StatCard
-          label="Today's Focus"
-          value={`${todayMins}m`}
-          meta={`Target ${goalMins}m/day`}
-          actionLabel="Open Focus Studio →"
-          onClick={() => navigate("/focus")}
-          icon={<Clock className="w-4 h-4 text-[var(--text-secondary)]" />}
-        />
-        <StatCard
-          label="Study Streak"
-          value={`${streak}d`}
-          meta={streak > 0 ? "Active daily rhythm" : "Log a session today"}
-          actionLabel="View 7-Day Habits →"
-          onClick={() => navigate("/goals")}
-          icon={<Flame className="w-4 h-4 text-[var(--text-secondary)]" />}
-        />
-        <StatCard
-          label="Total Study Hours"
-          value={`${totalHours}h`}
-          meta={`${data.sessions.length} logged sessions`}
-          actionLabel="Open Full Analytics →"
-          onClick={() => navigate("/analytics")}
-          icon={<BookOpen className="w-4 h-4 text-[var(--text-secondary)]" />}
-        />
-        <StatCard
-          label="Exam Readiness"
-          value={`${readiness}%`}
-          meta={`${pendingTasks.length} pending tasks`}
-          actionLabel="Review Planner →"
-          onClick={() => navigate("/planner")}
-          icon={<Target className="w-4 h-4 text-[var(--text-secondary)]" />}
-        />
-      </div>
+        {/* Daily Goal Ring + Quick Studio Launcher */}
+        <Card interactive={false} className="!p-6 flex flex-col justify-between">
+          <div className="flex items-center gap-5 pb-5 border-b border-[var(--border)]">
+            <div className="relative w-[104px] h-[104px] shrink-0">
+              <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+                <circle
+                  cx="50"
+                  cy="50"
+                  r={ringR}
+                  fill="none"
+                  stroke="var(--muted-bg)"
+                  strokeWidth="8"
+                />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r={ringR}
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCirc}
+                  strokeDashoffset={ringOffset}
+                  className="transition-all duration-500"
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-mono-tabular text-[19px] font-semibold leading-none">{goalPct}%</span>
+                <span className="text-[10px] text-[var(--text-secondary)] mt-0.5">Daily</span>
+              </div>
+            </div>
 
-      {/* Primary Split Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.55fr_1fr] gap-4 items-start">
-        <div className="flex flex-col gap-4">
-          <Card>
+            <div className="min-w-0 flex-1">
+              <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+                Daily Study Target
+              </div>
+              <div className="font-mono-tabular text-[20px] font-semibold text-[var(--text)] mt-0.5">
+                {todayMins} <span className="text-[13px] font-normal text-[var(--text-secondary)]">/ {goalMins} min</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setGoalInput(String(goalMins));
+                  setGoalModalOpen(true);
+                }}
+                className="mt-2 inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent)] hover:underline cursor-pointer"
+              >
+                Adjust Daily Goal <ArrowRight className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-4">
+            <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[var(--text-secondary)] mb-2.5">
+              Quick Workspace Tools
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                { to: "/notes", label: "My Notes", meta: `${notebooks.length} saved`, icon: BookOpen },
+                { to: "/ai-tutor", label: "Nova Tutor", meta: "Q&A · Feynman", icon: Sparkles },
+                { to: "/cgpa", label: "SGPA & CGPA", meta: `CGPA ${vtuCgpa}`, icon: Calculator },
+                { to: "/flashcards", label: "Flashcards", meta: "Leitner recall", icon: Layers },
+              ].map((tool) => {
+                const IconComp = tool.icon;
+                return (
+                  <button
+                    key={tool.to}
+                    type="button"
+                    onClick={() => navigate(tool.to)}
+                    className="group flex items-center gap-2.5 p-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--muted-bg)]/55 hover:bg-[var(--surface-elevated)] hover:border-[var(--accent)] text-left transition cursor-pointer"
+                  >
+                    <span className="w-8 h-8 rounded-[8px] bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--accent)] shrink-0">
+                      <IconComp className="w-4 h-4" />
+                    </span>
+                    <span className="min-w-0">
+                      <div className="text-[12.5px] font-semibold truncate group-hover:text-[var(--accent-ink)]">
+                        {tool.label}
+                      </div>
+                      <div className="font-mono-tabular text-[11px] text-[var(--text-secondary)] truncate">
+                        {tool.meta}
+                      </div>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </Card>
+      </section>
+
+      {/* Primary Asymmetric Workspace Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-5 items-start">
+        <div className="flex flex-col gap-5">
+          {/* Priority Agenda */}
+          <Card interactive={false}>
             <div className="flex items-center justify-between gap-3 mb-3.5">
               <div>
-                <h2 className="text-[14.5px] font-semibold">Today's Tasks & Priorities</h2>
-                <p className="text-[12px] text-[var(--text-secondary)]">Ordered by deadline proximity and difficulty</p>
+                <h2 className="text-[15.5px] font-semibold tracking-tight">Today's Priority Agenda</h2>
+                <p className="text-[12px] text-[var(--text-secondary)]">
+                  Ranked by deadline urgency and course difficulty
+                </p>
               </div>
               <Button size="sm" onClick={() => navigate("/planner")}>
                 Open Planner
@@ -177,9 +326,9 @@ export const Dashboard: React.FC = () => {
                   return (
                     <div
                       key={t.id}
-                      className="flex items-center justify-between gap-3 py-2.5 px-2 -mx-2 rounded-[8px] border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--muted-bg)]/70 transition-colors"
+                      className="flex items-center justify-between gap-3 py-2.5 px-2.5 -mx-2.5 rounded-[9px] border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--muted-bg)]/60 transition-colors"
                     >
-                      <label className="flex items-center gap-2.5 cursor-pointer min-w-0 flex-1">
+                      <label className="flex items-center gap-3 cursor-pointer min-w-0 flex-1">
                         <input
                           type="checkbox"
                           checked={t.done}
@@ -196,7 +345,7 @@ export const Dashboard: React.FC = () => {
                         <span className="min-w-0">
                           <div className="font-medium text-[13.5px] truncate">{t.title}</div>
                           <div className="text-[12px] text-[var(--text-secondary)]">
-                            {t.subject} · Due {t.due} · {t.hours}h
+                            {t.subject} · Due <span className="font-mono-tabular">{t.due}</span> · {t.hours}h
                           </div>
                         </span>
                       </label>
@@ -208,7 +357,7 @@ export const Dashboard: React.FC = () => {
                             startTimer(t.subject, 25);
                             navigate("/focus");
                           }}
-                          title="Start Focus"
+                          title="Start 25m focus session on this subject"
                         >
                           <Play className="w-3 h-3" />
                         </Button>
@@ -217,24 +366,34 @@ export const Dashboard: React.FC = () => {
                   );
                 })
               ) : (
-                <div className="py-3 text-[13px] text-[var(--text-secondary)]">
-                  All scheduled tasks are completed. Add a task or load sample data in Settings.
-                </div>
+                <EmptyState
+                  title="No pending tasks"
+                  description="Schedule an assignment, lab deadline, or revision block to build today's priority queue."
+                  action={
+                    <Button size="sm" variant="primary" onClick={() => openTaskModal(null)}>
+                      <Plus className="w-3.5 h-3.5" /> Add First Task
+                    </Button>
+                  }
+                />
               )}
             </div>
           </Card>
 
-          <Card>
-            <div className="flex items-center justify-between gap-3 mb-3">
+          {/* Weekly Study Rhythm Chart */}
+          <Card interactive={false}>
+            <div className="flex items-center justify-between gap-3 mb-4">
               <div>
-                <h2 className="text-[14.5px] font-semibold">Weekly Activity</h2>
-                <p className="text-[12px] text-[var(--text-secondary)]">Minutes focused across the last 7 days</p>
+                <h2 className="text-[15.5px] font-semibold tracking-tight">Weekly Study Rhythm</h2>
+                <p className="text-[12px] text-[var(--text-secondary)]">
+                  Focus minutes across the past 7 days ·{" "}
+                  <span className="font-mono-tabular font-medium text-[var(--text)]">{weekTotalMins}m total</span>
+                </p>
               </div>
               <Button size="sm" onClick={() => navigate("/analytics")}>
                 Full Analytics
               </Button>
             </div>
-            <div className="h-[190px] w-full">
+            <div className="h-[200px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={weekChart} margin={{ top: 6, right: 6, left: -24, bottom: 0 }}>
                   <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--text-secondary)" }} axisLine={false} tickLine={false} />
@@ -249,7 +408,7 @@ export const Dashboard: React.FC = () => {
                       color: "var(--text)",
                     }}
                   />
-                  <Bar dataKey="minutes" fill="var(--accent)" radius={[5, 5, 0, 0]} maxBarSize={32} />
+                  <Bar dataKey="minutes" fill="var(--accent)" radius={[6, 6, 0, 0]} maxBarSize={32} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -257,8 +416,8 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Right Contextual Rail */}
-        <div className="flex flex-col gap-4">
-          <Card>
+        <div className="flex flex-col gap-5">
+          <Card interactive={false}>
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[14.5px] font-semibold">Upcoming Deadlines & Exams</h2>
               <Button size="xs" onClick={() => setExamModalOpen(true)}>
@@ -274,7 +433,7 @@ export const Dashboard: React.FC = () => {
                   <div>
                     <div className="font-medium text-[13.5px]">{ex.title}</div>
                     <div className="text-[12px] text-[var(--text-secondary)]">
-                      {ex.subject} · {ex.date.replace("T", " ")}
+                      {ex.subject} · <span className="font-mono-tabular">{ex.date.replace("T", " ")}</span>
                     </div>
                   </div>
                   <Badge tone={ex.diffDays <= 3 ? "danger" : "accent"} className="font-mono-tabular">
@@ -283,13 +442,15 @@ export const Dashboard: React.FC = () => {
                 </div>
               ))
             ) : (
-              <div className="text-[12.5px] text-[var(--text-secondary)]">No upcoming exams scheduled.</div>
+              <div className="text-[12.5px] text-[var(--text-secondary)]">
+                No upcoming exams scheduled yet. Click <strong>+ Exam</strong> to track finals or midterms.
+              </div>
             )}
           </Card>
 
-          <Card>
+          <Card interactive={false}>
             <div className="flex items-center justify-between gap-2 mb-3">
-              <h2 className="text-[14.5px] font-semibold">Habit Progress</h2>
+              <h2 className="text-[14.5px] font-semibold">Daily Habits</h2>
               <Button size="xs" onClick={() => navigate("/goals")}>
                 Manage
               </Button>
@@ -299,9 +460,9 @@ export const Dashboard: React.FC = () => {
               return (
                 <label
                   key={h.id}
-                  className="flex items-center justify-between gap-2 py-2 px-2 -mx-2 rounded-[8px] border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--muted-bg)]/70 transition-colors cursor-pointer"
+                  className="flex items-center justify-between gap-2 py-2 px-2 -mx-2 rounded-[8px] border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--muted-bg)]/60 transition-colors cursor-pointer"
                 >
-                  <span className="flex items-center gap-2 text-[13.5px]">
+                  <span className="flex items-center gap-2.5 text-[13px]">
                     <input
                       type="checkbox"
                       checked={checked}
@@ -325,46 +486,66 @@ export const Dashboard: React.FC = () => {
             })}
           </Card>
 
-          <Card>
+          <Card interactive={false}>
             <div className="flex items-center justify-between gap-2 mb-3">
-              <h2 className="text-[14.5px] font-semibold">Recent Notebooks</h2>
-              <Button size="xs" onClick={() => navigate("/notes")}>
-                All Notes
+              <div className="inline-flex rounded-[8px] border border-[var(--border)] bg-[var(--muted-bg)] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setLedgerTab("notebooks")}
+                  className={`px-2.5 py-1 rounded-[6px] text-[12px] font-medium cursor-pointer ${
+                    ledgerTab === "notebooks" ? "bg-[var(--surface)] text-[var(--text)] shadow-xs" : "text-[var(--text-secondary)]"
+                  }`}
+                >
+                  Notebooks ({notebooks.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLedgerTab("sessions")}
+                  className={`px-2.5 py-1 rounded-[6px] text-[12px] font-medium cursor-pointer ${
+                    ledgerTab === "sessions" ? "bg-[var(--surface)] text-[var(--text)] shadow-xs" : "text-[var(--text-secondary)]"
+                  }`}
+                >
+                  Sessions ({data.sessions.length})
+                </button>
+              </div>
+              <Button size="xs" onClick={() => navigate(ledgerTab === "notebooks" ? "/notes" : "/focus")}>
+                Open
               </Button>
             </div>
-            {notebooks.slice(0, 4).length ? (
-              notebooks.slice(0, 4).map((name) => {
-                const wc = (data.notebooks[name] || "").trim().split(/\s+/).filter(Boolean).length;
-                return (
-                  <div
-                    key={name}
-                    className="flex items-center justify-between py-2 border-b border-[var(--border)] last:border-b-0 last:pb-0"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveNotebook(name);
-                        setNotesText(data.notebooks[name] || "");
-                        navigate("/notes");
-                      }}
-                      className="inline-flex items-center gap-1.5 text-[13px] font-medium hover:text-[var(--accent)] cursor-pointer"
-                    >
-                      <FileText className="w-3.5 h-3.5" /> {name}
-                    </button>
-                    <span className="font-mono-tabular text-[12px] text-[var(--text-secondary)]">{wc} words</span>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="text-[12.5px] text-[var(--text-secondary)]">
-                No saved notebooks yet. Open Notes to create one.
-              </div>
-            )}
-          </Card>
 
-          <Card>
-            <h2 className="text-[14.5px] font-semibold mb-3">Recent Study Sessions</h2>
-            {recentSessions.length ? (
+            {ledgerTab === "notebooks" ? (
+              notebooks.slice(0, 5).length ? (
+                notebooks.slice(0, 5).map((name) => {
+                  const wc = (data.notebooks[name] || "").trim().split(/\s+/).filter(Boolean).length;
+                  return (
+                    <div
+                      key={name}
+                      className="flex items-center justify-between py-2 border-b border-[var(--border)] last:border-b-0 last:pb-0"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveNotebook(name);
+                          setNotesText(data.notebooks[name] || "");
+                          navigate("/notes");
+                        }}
+                        className="inline-flex items-center gap-1.5 text-[13px] font-medium hover:text-[var(--accent)] cursor-pointer truncate"
+                      >
+                        <FileText className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{name}</span>
+                      </button>
+                      <span className="font-mono-tabular text-[11.5px] text-[var(--text-secondary)] shrink-0">
+                        {wc}w
+                      </span>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="text-[12.5px] text-[var(--text-secondary)]">
+                  No saved notebooks yet. Open Notes to draft your first sheet.
+                </div>
+              )
+            ) : recentSessions.length ? (
               recentSessions.map((s, idx) => (
                 <div
                   key={`${s.date}-${s.subject}-${idx}`}
@@ -372,13 +553,13 @@ export const Dashboard: React.FC = () => {
                 >
                   <div>
                     <div className="font-medium text-[13px]">{s.subject}</div>
-                    <div className="text-[11.5px] text-[var(--text-secondary)]">{s.date}</div>
+                    <div className="font-mono-tabular text-[11.5px] text-[var(--text-secondary)]">{s.date}</div>
                   </div>
                   <Badge className="font-mono-tabular">{s.minutes}m</Badge>
                 </div>
               ))
             ) : (
-              <div className="text-[12.5px] text-[var(--text-secondary)]">No focus sessions recorded yet.</div>
+              <div className="text-[12.5px] text-[var(--text-secondary)]">No focus blocks logged yet.</div>
             )}
           </Card>
         </div>

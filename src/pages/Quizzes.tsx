@@ -70,6 +70,7 @@ export const Quizzes: React.FC = () => {
   return (
     <div>
       <PageHeader
+        eyebrow="Assessments"
         title="Quizzes & Mock Assessments"
         subtitle="Auto-generated multiple-choice tests with Mistake Vault tracking"
         actions={
