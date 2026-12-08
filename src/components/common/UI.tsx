@@ -236,7 +236,7 @@ export const LoadingSkeleton: React.FC<{
 );
 
 export const inputClass =
-  "w-full h-[36px] rounded-[9px] border border-[var(--border)] bg-[var(--surface-elevated)] px-3 text-[13.5px] text-[var(--text)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] transition";
+  "w-full h-[40px] sm:h-[36px] rounded-[9px] border border-[var(--border)] bg-[var(--surface-elevated)] px-3 text-[15px] sm:text-[13.5px] text-[var(--text)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] transition";
 
 export const selectClass =
-  "w-full h-[36px] rounded-[9px] border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 text-[13.5px] text-[var(--text)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] transition";
+  "w-full h-[40px] sm:h-[36px] rounded-[9px] border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 text-[15px] sm:text-[13.5px] text-[var(--text)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)] transition";

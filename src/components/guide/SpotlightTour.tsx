@@ -249,13 +249,14 @@ export const SpotlightTour: React.FC = () => {
     if (!activeSpec) return;
 
     const recomputePos = () => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vw = window.visualViewport?.width || window.innerWidth;
+      const vh = window.visualViewport?.height || window.innerHeight;
       const edgePad = vw < 640 ? 12 : 18;
+      const bottomEdgeReserve = vw < 1024 ? 72 : edgePad;
       const gap = 14;
       const width = Math.min(400, vw - edgePad * 2);
       const measuredH = tooltipRef.current?.offsetHeight || 270;
-      const height = Math.min(measuredH, vh - edgePad * 2);
+      const height = Math.min(measuredH, vh - edgePad - bottomEdgeReserve);
 
       if (!targetRect) {
         setTooltipPos({
@@ -266,7 +267,7 @@ export const SpotlightTour: React.FC = () => {
         return;
       }
 
-      const spaceBottom = vh - (targetRect.top + targetRect.height) - edgePad;
+      const spaceBottom = vh - (targetRect.top + targetRect.height) - bottomEdgeReserve;
       const spaceTop = targetRect.top - edgePad;
       const spaceRight = vw - (targetRect.left + targetRect.width) - edgePad;
       const spaceLeft = targetRect.left - edgePad;
@@ -280,7 +281,7 @@ export const SpotlightTour: React.FC = () => {
       ].filter((v, idx, arr) => arr.indexOf(v) === idx) as Array<"bottom" | "top" | "right" | "left">;
 
       const clampX = (raw: number) => Math.max(edgePad, Math.min(vw - width - edgePad, raw));
-      const clampY = (raw: number) => Math.max(edgePad, Math.min(vh - height - edgePad, raw));
+      const clampY = (raw: number) => Math.max(edgePad, Math.min(vh - height - bottomEdgeReserve, raw));
 
       let placed = false;
       let nextTop = edgePad;
@@ -435,7 +436,7 @@ export const SpotlightTour: React.FC = () => {
           left: `${tooltipPos.left}px`,
           width: `${tooltipPos.width}px`,
         }}
-        className="fixed z-82 pointer-events-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] shadow-[0_22px_54px_rgba(18,24,20,0.26)] outline-none overflow-hidden transition-[top,left] duration-200 max-h-[calc(100vh-24px)] flex flex-col"
+        className="fixed z-82 pointer-events-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] shadow-[0_22px_54px_rgba(18,24,20,0.26)] outline-none overflow-hidden transition-[top,left] duration-200 max-h-[calc(100dvh-24px)] flex flex-col"
       >
         {/* Top Progress Bar */}
         {activeSpec.mode === "tour" && (

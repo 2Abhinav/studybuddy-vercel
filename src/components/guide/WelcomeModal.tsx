@@ -38,9 +38,9 @@ export const WelcomeModal: React.FC = () => {
       aria-modal="true"
       aria-labelledby="astrivo-welcome-title"
       aria-describedby="astrivo-welcome-desc"
-      className="fixed inset-0 z-85 bg-[rgba(22,30,25,0.52)] backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-85 bg-[rgba(22,30,25,0.52)] backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
     >
-      <div className="w-full max-w-[540px] rounded-[16px] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[0_24px_64px_rgba(18,24,20,0.22)] overflow-hidden">
+      <div className="w-full max-w-[540px] max-h-[90dvh] overflow-y-auto rounded-[16px] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[0_24px_64px_rgba(18,24,20,0.22)]">
         {/* Deep Forest Editorial Top Band */}
         <div className="bg-[var(--ink-band)] text-[var(--ink-band-text)] px-6 pt-6 pb-5 relative">
           <button

@@ -89,11 +89,11 @@ export const AstrivoGuideWidget: React.FC = () => {
   // Compute safe non-overlapping bottom-right coordinates across mobile + desktop + active mini-timer
   const launcherPositionClass = `${
     timerRunningOrPaused ? "bottom-[122px]" : "bottom-[70px]"
-  } ${desktopMiniTimerVisible ? "md:bottom-[80px]" : "md:bottom-5"} right-3.5 md:right-5`;
+  } ${desktopMiniTimerVisible ? "md:bottom-[80px]" : "md:bottom-5"} right-3 md:right-5`;
 
   const panelPositionClass = `${
-    timerRunningOrPaused ? "bottom-[172px]" : "bottom-[120px]"
-  } ${desktopMiniTimerVisible ? "md:bottom-[132px]" : "md:bottom-[68px]"} right-3 md:right-5`;
+    timerRunningOrPaused ? "bottom-[170px]" : "bottom-[118px]"
+  } ${desktopMiniTimerVisible ? "md:bottom-[132px]" : "md:bottom-[68px]"} left-3 right-3 sm:left-auto sm:right-5 sm:w-[392px]`;
 
   return (
     <>
@@ -104,7 +104,7 @@ export const AstrivoGuideWidget: React.FC = () => {
           role="dialog"
           aria-modal="false"
           aria-label="Astrivo Guide & Help Center"
-          className={`fixed ${panelPositionClass} z-55 w-[min(392px,calc(100vw-24px))] max-h-[min(74vh,560px)] rounded-[15px] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[0_20px_54px_rgba(20,27,22,0.20)] flex flex-col overflow-hidden`}
+          className={`fixed ${panelPositionClass} z-55 max-h-[min(70dvh,560px)] rounded-[15px] border border-[var(--border-strong)] bg-[var(--surface)] shadow-[0_20px_54px_rgba(20,27,22,0.20)] flex flex-col overflow-hidden`}
         >
           {/* Header */}
           <div className="bg-[var(--ink-band)] text-[var(--ink-band-text)] px-4 py-3.5 flex items-center justify-between gap-2 shrink-0">
@@ -415,12 +415,15 @@ export const AstrivoGuideWidget: React.FC = () => {
           if (!helpOpen) setHelpView("menu");
           setHelpOpen((o) => !o);
         }}
-        className={`fixed ${launcherPositionClass} z-56 inline-flex items-center gap-2 h-[40px] px-3.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] shadow-[0_8px_24px_rgba(24,33,27,0.16)] transition-all duration-150 active:scale-[0.97] cursor-pointer`}
+        className={`fixed ${launcherPositionClass} z-56 inline-flex items-center gap-1.5 sm:gap-2 h-[38px] sm:h-[40px] px-3 sm:px-3.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] shadow-[0_8px_24px_rgba(24,33,27,0.16)] transition-all duration-150 active:scale-[0.97] cursor-pointer`}
       >
         <span className="w-6 h-6 rounded-full bg-[var(--ink-band)] text-[#8BC4A2] inline-flex items-center justify-center shrink-0">
           <Compass className="w-3.5 h-3.5" />
         </span>
-        <span className="text-[12.5px] font-semibold tracking-[-0.01em] whitespace-nowrap">
+        <span className="text-[12.5px] font-semibold tracking-[-0.01em] whitespace-nowrap sm:hidden">
+          Guide
+        </span>
+        <span className="hidden sm:inline text-[12.5px] font-semibold tracking-[-0.01em] whitespace-nowrap">
           Astrivo Guide
         </span>
       </button>

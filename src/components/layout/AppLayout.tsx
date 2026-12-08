@@ -294,7 +294,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
   return (
     <div
       data-density={data.prefs.density}
-      className="min-h-screen w-full overflow-x-hidden flex bg-[var(--bg)] text-[var(--text)]"
+      className="min-h-dvh w-full overflow-x-hidden flex bg-[var(--bg)] text-[var(--text)]"
     >
       <AstrivoSplash triggerKey={splashKey} onFinished={markSplashComplete} />
 
@@ -459,7 +459,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
 
       {/* Main Column */}
       <div
-        className={`flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-200 ${
+        className={`flex-1 min-w-0 flex flex-col min-h-dvh transition-all duration-200 ${
           collapsed ? "lg:ml-[68px]" : "lg:ml-[248px]"
         }`}
       >
@@ -480,17 +480,17 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
             </div>
           </div>
 
-          <div className="flex-1 max-w-[420px] min-w-[120px] relative">
-            <div className="flex items-center h-[34px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)]">
-              <Search className="w-3.5 h-3.5 text-[var(--text-secondary)] mr-2 shrink-0" />
+          <div className="flex-1 max-w-[420px] min-w-0 relative">
+            <div className="flex items-center h-[36px] sm:h-[34px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)]">
+              <Search className="w-3.5 h-3.5 text-[var(--text-secondary)] mr-1.5 sm:mr-2 shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search notes, tasks, commands..."
-                className="flex-1 min-w-0 bg-transparent outline-none text-[13px] placeholder:text-[var(--text-secondary)]"
+                placeholder="Search notes, tasks..."
+                className="flex-1 min-w-0 bg-transparent outline-none text-[14px] sm:text-[13px] placeholder:text-[var(--text-secondary)]"
               />
               <button
                 type="button"
@@ -602,7 +602,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
           </div>
         </header>
 
-        <main key={location.pathname} className="page-enter flex-1 w-full max-w-[1220px] mx-auto px-4 pt-6 pb-24 md:px-9 md:pt-8 lg:pb-12">
+        <main key={location.pathname} className="page-enter flex-1 w-full max-w-[1220px] mx-auto px-4 pt-5 pb-[124px] md:px-9 md:pt-8 lg:pb-12">
           {children}
         </main>
       </div>
@@ -684,7 +684,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       <nav
         data-tour="mobile-nav"
         aria-label="Mobile Navigation"
-        className="lg:hidden fixed left-0 right-0 bottom-0 h-[58px] bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-around px-1 z-38"
+        className="lg:hidden fixed left-0 right-0 bottom-0 h-[calc(58px+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-around px-1 z-38"
       >
         {MOBILE_TABS.map((t) => {
           const IconComp = t.icon;

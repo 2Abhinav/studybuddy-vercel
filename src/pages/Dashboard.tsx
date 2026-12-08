@@ -218,9 +218,9 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Daily Goal Ring + Quick Studio Launcher */}
-        <Card interactive={false} className="!p-6 flex flex-col justify-between">
-          <div className="flex items-center gap-5 pb-5 border-b border-[var(--border)]">
-            <div className="relative w-[104px] h-[104px] shrink-0">
+        <Card interactive={false} className="!p-5 sm:!p-6 flex flex-col justify-between">
+          <div className="flex items-center gap-4 sm:gap-5 pb-5 border-b border-[var(--border)]">
+            <div className="relative w-[88px] h-[88px] sm:w-[104px] sm:h-[104px] shrink-0">
               <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
                 <circle
                   cx="50"
@@ -273,7 +273,7 @@ export const Dashboard: React.FC = () => {
             <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[var(--text-secondary)] mb-2.5">
               Quick Workspace Tools
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 min-[350px]:grid-cols-2 gap-2.5">
               {[
                 { to: "/notes", label: "My Notes", meta: `${notebooks.length} saved`, icon: BookOpen },
                 { to: "/ai-tutor", label: "Nova Tutor", meta: "Q&A · Feynman", icon: Sparkles },
