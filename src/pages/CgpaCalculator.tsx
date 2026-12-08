@@ -230,7 +230,7 @@ export const CgpaCalculator: React.FC = () => {
       />
 
       {/* Forest Editorial Headline Score Band + KPI Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_2fr] gap-4 mb-6">
+      <div data-tour="cgpa-calculator" className="grid grid-cols-1 lg:grid-cols-[1.2fr_2fr] gap-4 mb-6">
         <div className="rounded-[14px] bg-[var(--ink-band)] text-[var(--ink-band-text)] p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono-tabular text-[11px] uppercase tracking-[0.1em] text-[#8BC4A2]">

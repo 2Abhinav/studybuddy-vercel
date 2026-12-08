@@ -122,6 +122,7 @@ export async function loadRemoteStudyState(): Promise<{ data: StudyData; notific
 export async function saveRemoteStudyState(data: StudyData): Promise<void> {
   await apiJson("/api/study/state", {
     method: "PUT",
+    keepalive: true,
     body: JSON.stringify({ data }),
   });
 }

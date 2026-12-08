@@ -186,7 +186,7 @@ export const Notes: React.FC = () => {
         }
       />
 
-      <div className={focusWriter ? "max-w-[820px] mx-auto" : "grid grid-cols-1 lg:grid-cols-[248px_1fr] gap-5 items-start"}>
+      <div data-tour="notes-workspace" className={focusWriter ? "max-w-[820px] mx-auto" : "grid grid-cols-1 lg:grid-cols-[248px_1fr] gap-5 items-start"}>
         {/* Left Notebook Sidebar */}
         {!focusWriter && (
           <aside className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-3 flex flex-col gap-2">

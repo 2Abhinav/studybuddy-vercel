@@ -141,6 +141,9 @@ async function saveUserStudyState(userId, studyData) {
       exams: safeData.exams || [],
       courses: safeData.courses || [],
       gpaScale: Number(safeData.gpaScale || 10),
+      vtu_scheme: safeData.vtu_scheme === "2018" ? "2018" : "2022",
+      vtu_subjects: Array.isArray(safeData.vtu_subjects) ? safeData.vtu_subjects : [],
+      vtu_semesters: Array.isArray(safeData.vtu_semesters) ? safeData.vtu_semesters : [],
       syllabus: safeData.syllabus || [],
       habits: safeData.habits || [],
       garden: safeData.garden || { stage: 0, wilted: false, harvested: 0, petName: "Sage" },
@@ -152,6 +155,20 @@ async function saveUserStudyState(userId, studyData) {
       prefs: safeData.prefs || {},
       user: safeData.user || {},
       team_profiles: safeData.team_profiles || {},
+      guide: safeData.guide && typeof safeData.guide === "object"
+        ? {
+            welcomeDismissed: Boolean(safeData.guide.welcomeDismissed),
+            tourCompleted: Boolean(safeData.guide.tourCompleted),
+            dontShowAgain: Boolean(safeData.guide.dontShowAgain),
+            lastStep: Math.max(0, Number(safeData.guide.lastStep || 0)),
+            ...(safeData.guide.updatedAt ? { updatedAt: String(safeData.guide.updatedAt) } : {}),
+          }
+        : {
+            welcomeDismissed: false,
+            tourCompleted: false,
+            dontShowAgain: false,
+            lastStep: 0,
+          },
     };
 
     await tx.execute(

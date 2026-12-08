@@ -1,8 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { APP_NAME } from "../../utils/study";
 
-export const AstrivoSplash: React.FC<{ triggerKey: number }> = ({ triggerKey }) => {
+export const AstrivoSplash: React.FC<{ triggerKey: number; onFinished?: () => void }> = ({
+  triggerKey,
+  onFinished,
+}) => {
   const [phase, setPhase] = useState<"visible" | "launch" | "warp" | "hidden">("visible");
+  const finishedRef = useRef(onFinished);
+  finishedRef.current = onFinished;
 
   useEffect(() => {
     const reduced =
@@ -21,6 +26,7 @@ export const AstrivoSplash: React.FC<{ triggerKey: number }> = ({ triggerKey }) 
 
     const t3 = setTimeout(() => {
       setPhase("hidden");
+      finishedRef.current?.();
     }, reduced ? 240 : 2000);
 
     return () => {

@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { StudyProvider, useStudy } from "./context/StudyContext";
+import { GuideProvider } from "./context/GuideContext";
 import { AppLayout } from "./components/layout/AppLayout";
 import { AdminLayout } from "./pages/admin/AdminLayout";
 
@@ -75,7 +76,8 @@ const RootRedirect: React.FC = () => {
 export const App: React.FC = () => (
   <BrowserRouter>
     <StudyProvider>
-      <Suspense fallback={<RouteFallback />}>
+      <GuideProvider>
+        <Suspense fallback={<RouteFallback />}>
         <Routes>
           {/* Public Student Auth Routes */}
           <Route path="/login" element={<Login />} />
@@ -124,7 +126,8 @@ export const App: React.FC = () => (
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
-      </Suspense>
+        </Suspense>
+      </GuideProvider>
     </StudyProvider>
   </BrowserRouter>
 );

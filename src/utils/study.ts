@@ -186,6 +186,20 @@ export function ensureDefaults(raw: unknown): StudyData {
         }
       : { name: "", email: "", notifyDesktop: true, notifyEmail: true },
     team_profiles: d.team_profiles && typeof d.team_profiles === "object" ? d.team_profiles : {},
+    guide: d.guide && typeof d.guide === "object"
+      ? {
+          welcomeDismissed: Boolean(d.guide.welcomeDismissed),
+          tourCompleted: Boolean(d.guide.tourCompleted),
+          dontShowAgain: Boolean(d.guide.dontShowAgain),
+          lastStep: Math.max(0, Number(d.guide.lastStep || 0)),
+          ...(d.guide.updatedAt ? { updatedAt: String(d.guide.updatedAt) } : {}),
+        }
+      : {
+          welcomeDismissed: false,
+          tourCompleted: false,
+          dontShowAgain: false,
+          lastStep: 0,
+        },
   };
 }
 

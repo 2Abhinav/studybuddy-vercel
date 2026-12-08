@@ -22,6 +22,7 @@ import {
   marksToVtuGrade,
   vtuGradeToPoints,
 } from "../src/utils/vtuGrade.ts";
+import { GUIDE_FAQS, PAGE_GUIDES, TOUR_STEPS, resolvePageGuide } from "../src/data/guideData.ts";
 
 test("ensureDefaults preserves all legacy studybuddy_data_v1 fields safely", () => {
   const legacy = {
@@ -148,4 +149,47 @@ test("Dr. AIT / VTU grading, subject-wise SGPA, whole-year CGPA & percentage com
   // Percentage formulas
   assert.equal(computeVtuPercentage(8.47, "2022"), 84.7);
   assert.equal(computeVtuPercentage(8.47, "2018"), 77.2);
+});
+
+test("Astrivo Guide state persistence and tour/page-guide registry integrity", () => {
+  const fresh = ensureDefaults({});
+  assert.equal(fresh.guide.welcomeDismissed, false);
+  assert.equal(fresh.guide.tourCompleted, false);
+  assert.equal(fresh.guide.dontShowAgain, false);
+  assert.equal(fresh.guide.lastStep, 0);
+
+  const persisted = ensureDefaults({
+    guide: {
+      welcomeDismissed: true,
+      tourCompleted: true,
+      dontShowAgain: true,
+      lastStep: 4,
+      updatedAt: "2026-12-08T15:00:00.000Z",
+    },
+  });
+  assert.equal(persisted.guide.welcomeDismissed, true);
+  assert.equal(persisted.guide.tourCompleted, true);
+  assert.equal(persisted.guide.dontShowAgain, true);
+  assert.equal(persisted.guide.lastStep, 4);
+
+  assert.equal(TOUR_STEPS.length, 10);
+  const expectedRoutes = ["/dashboard", "/dashboard", "/notes", "/ai-tutor", "/flashcards", "/focus", "/planner", "/analytics", "/cgpa", "/profile"];
+  assert.deepEqual(
+    TOUR_STEPS.map((s) => s.route),
+    expectedRoutes
+  );
+  for (const step of TOUR_STEPS) {
+    assert.ok(step.title.length > 0);
+    assert.ok(step.description.length > 10);
+    assert.ok(step.selectors.length >= 1);
+    assert.ok(step.bullets.length >= 2);
+  }
+
+  for (const route of ["/dashboard", "/notes", "/ai-tutor", "/flashcards", "/focus", "/planner", "/analytics", "/cgpa", "/profile"]) {
+    const g = resolvePageGuide(route);
+    assert.equal(g.routePrefix, route);
+    assert.ok(g.highlights.length >= 1);
+  }
+  assert.ok(PAGE_GUIDES.length >= 10);
+  assert.ok(GUIDE_FAQS.length >= 4);
 });

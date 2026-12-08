@@ -28,11 +28,15 @@ import {
   setStoredSyncId,
 } from "../services/syncService";
 import { playBellChime } from "../utils/audio";
-import { todayISO } from "../utils/study";
+import {
+  STORAGE_KEY,
+  ensureDefaults,
+  todayISO,
+} from "../utils/study";
 
 interface StudyContextValue {
   data: StudyData;
-  updateData: (updater: (prev: StudyData) => StudyData, pushCloud?: boolean) => void;
+  updateData: (updater: (prev: StudyData) => StudyData, pushCloud?: boolean, immediate?: boolean) => void;
   replaceData: (next: StudyData, pushCloud?: boolean) => void;
   cloudSyncId: string;
   setCloudSyncId: (id: string) => void;
@@ -197,13 +201,20 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const persistData = useCallback(
-    (next: StudyData, pushCloud = true) => {
+    (next: StudyData, pushCloud = true, immediate = false) => {
       saveLocalData(next);
       if (pushCloud && authUser) {
-        if (remoteSaveTimerRef.current) clearTimeout(remoteSaveTimerRef.current);
-        remoteSaveTimerRef.current = setTimeout(() => {
+        if (remoteSaveTimerRef.current) {
+          clearTimeout(remoteSaveTimerRef.current);
+          remoteSaveTimerRef.current = null;
+        }
+        if (immediate) {
           saveRemoteStudyState(next).catch(() => {});
-        }, 400);
+        } else {
+          remoteSaveTimerRef.current = setTimeout(() => {
+            saveRemoteStudyState(next).catch(() => {});
+          }, 400);
+        }
       } else if (pushCloud && cloudSyncId) {
         pushCloudData(cloudSyncId, next);
       }
@@ -257,6 +268,11 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       await logoutStudent();
     } catch {}
     setAuthUser(null);
+    const fresh = ensureDefaults({});
+    setData(fresh);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {}
     toast("Signed out securely.");
   }, [toast]);
 
@@ -308,10 +324,10 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [onStudentAuthenticated, refreshAdminSession]);
 
   const updateData = useCallback(
-    (updater: (prev: StudyData) => StudyData, pushCloud = true) => {
+    (updater: (prev: StudyData) => StudyData, pushCloud = true, immediate = false) => {
       setData((prev) => {
         const next = updater(prev);
-        persistData(next, pushCloud);
+        persistData(next, pushCloud, immediate);
         return next;
       });
     },

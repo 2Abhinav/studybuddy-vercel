@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useStudy } from "../context/StudyContext";
+import { useGuide } from "../context/GuideContext";
 import {
   computeReadiness,
   computeStreak,
@@ -38,6 +39,7 @@ export const Dashboard: React.FC = () => {
     authUser,
   } = useStudy();
   const navigate = useNavigate();
+  const { welcomeOpen, tourActive } = useGuide();
 
   const [goalModalOpen, setGoalModalOpen] = useState(false);
   const [goalInput, setGoalInput] = useState(String(data.daily_goal || 120));
@@ -138,10 +140,12 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div>
-      {isBrandNewWorkspace && !onboardDismissed && <WelcomeOnboarding onDismiss={dismissOnboarding} />}
+      {isBrandNewWorkspace && !onboardDismissed && !welcomeOpen && !tourActive && (
+        <WelcomeOnboarding onDismiss={dismissOnboarding} />
+      )}
 
       {/* Signature Asymmetric Hero Row */}
-      <section className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-5 mb-6">
+      <section data-tour="dashboard-overview" className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-5 mb-6">
         {/* Deep Forest Editorial Welcome Stage */}
         <div className="rounded-[16px] bg-[var(--ink-band)] text-[var(--ink-band-text)] p-6 sm:p-7 flex flex-col justify-between shadow-sm">
           <div>

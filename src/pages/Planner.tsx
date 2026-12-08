@@ -135,6 +135,7 @@ export const Planner: React.FC = () => {
         }
       />
 
+      <div data-tour="planner-workspace">
       {tab === "schedule" ? (
         <>
           <Card className="mb-4">
@@ -528,6 +529,7 @@ export const Planner: React.FC = () => {
           </Card>
         </div>
       )}
+      </div>
     </div>
   );
 };

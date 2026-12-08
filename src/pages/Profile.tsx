@@ -96,7 +96,7 @@ export const Profile: React.FC = () => {
         }
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div data-tour="profile-account" className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-[14.5px] font-semibold">Student Details</h2>

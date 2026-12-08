@@ -218,7 +218,7 @@ export const AITutor: React.FC = () => {
       />
 
       {/* Two-Column Split Studio */}
-      <div className="grid grid-cols-1 lg:grid-cols-[310px_1fr] gap-5 items-start">
+      <div data-tour="ai-tutor-studio" className="grid grid-cols-1 lg:grid-cols-[310px_1fr] gap-5 items-start">
         {/* Left: Sources, Model & Prompts */}
         <aside className="flex flex-col gap-4">
           <Card interactive={false} className="space-y-3.5">

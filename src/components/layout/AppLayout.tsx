@@ -33,10 +33,14 @@ import {
   X,
 } from "lucide-react";
 import { useStudy } from "../../context/StudyContext";
+import { useGuide } from "../../context/GuideContext";
 import { isMixerActive, setMixerChannel } from "../../utils/audio";
 import { allSubjects, computeXP, todayISO } from "../../utils/study";
 import { Button, Modal, inputClass } from "../common/UI";
 import { AstrivoSplash } from "./AstrivoSplash";
+import { WelcomeModal } from "../guide/WelcomeModal";
+import { SpotlightTour } from "../guide/SpotlightTour";
+import { AstrivoGuideWidget } from "../guide/AstrivoGuideWidget";
 
 const NAV_GROUPS = [
   {
@@ -114,6 +118,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
 
   const location = useLocation();
   const navigate = useNavigate();
+  const { startTour, openPageGuide, markSplashComplete } = useGuide();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
@@ -181,6 +186,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
     });
     items.push({ label: "New Study Task", meta: "Action", run: () => openTaskModal(null) });
     items.push({ label: "Add Exam Countdown", meta: "Action", run: () => setExamModalOpen(true) });
+    items.push({ label: "Start Astrivo Guided Tour", meta: "Guide", run: () => startTour(0) });
+    items.push({ label: "Explain This Page", meta: "Guide", run: () => openPageGuide() });
     items.push({
       label: "Toggle Light / Dark Theme",
       meta: "Appearance",
@@ -213,7 +220,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       });
     }
     return items;
-  }, [data, navigate, openTaskModal, setActiveNotebook, setExamModalOpen, setNotesText, startTimer, updateData]);
+  }, [data, navigate, openPageGuide, openTaskModal, setActiveNotebook, setExamModalOpen, setNotesText, startTimer, startTour, updateData]);
 
   const searchHits = useMemo(() => {
     const ql = searchQuery.trim().toLowerCase();
@@ -289,10 +296,11 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       data-density={data.prefs.density}
       className="min-h-screen w-full overflow-x-hidden flex bg-[var(--bg)] text-[var(--text)]"
     >
-      <AstrivoSplash triggerKey={splashKey} />
+      <AstrivoSplash triggerKey={splashKey} onFinished={markSplashComplete} />
 
       {/* Sidebar */}
       <aside
+        data-tour="sidebar-nav"
         aria-label="Primary Navigation"
         className={`fixed top-0 left-0 bottom-0 z-40 flex flex-col bg-[var(--muted-bg)] border-r border-[var(--border)] transition-all duration-200 ${
           collapsed ? "lg:w-[68px]" : "lg:w-[248px]"
@@ -674,6 +682,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
 
       {/* Mobile Bottom Navigation */}
       <nav
+        data-tour="mobile-nav"
         aria-label="Mobile Navigation"
         className="lg:hidden fixed left-0 right-0 bottom-0 h-[58px] bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-around px-1 z-38"
       >
@@ -938,6 +947,10 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
           </div>
         ))}
       </div>
+
+      <WelcomeModal />
+      <SpotlightTour />
+      <AstrivoGuideWidget />
     </div>
   );
 };

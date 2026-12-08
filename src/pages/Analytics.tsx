@@ -70,7 +70,7 @@ export const Analytics: React.FC = () => {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+      <div data-tour="analytics-overview" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
         <StatCard label="Total Study Time" value={`${(totalMins / 60).toFixed(1)}h`} meta={`${totalMins} minutes total`} />
         <StatCard label="Current Streak" value={`${streak}d`} meta="Consecutive active days" />
         <StatCard label="Quiz Accuracy" value={`${quizPct}%`} meta={`${data.quizzes.length} assessments taken`} />

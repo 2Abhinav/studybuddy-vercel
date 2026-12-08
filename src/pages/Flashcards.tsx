@@ -134,6 +134,7 @@ export const Flashcards: React.FC = () => {
         }
       />
 
+      <div data-tour="flashcards-studio">
       {/* Leitner Mastery Strip */}
       {allCards.length > 0 && (
         <Card interactive={false} className="mb-5 !p-4">
@@ -281,6 +282,7 @@ export const Flashcards: React.FC = () => {
           </div>
         </Card>
       )}
+      </div>
 
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Create Flashcard">
         <form onSubmit={handleAddCard} className="flex flex-col gap-3">

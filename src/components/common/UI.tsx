@@ -95,32 +95,36 @@ export const StatCard: React.FC<{
   </div>
 );
 
-export const Button: React.FC<
-  React.ButtonHTMLAttributes<HTMLButtonElement> & {
-    variant?: "default" | "primary" | "soft" | "danger";
-    size?: "xs" | "sm" | "md";
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: "default" | "primary" | "soft" | "danger";
+  size?: "xs" | "sm" | "md";
+}
+
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ variant = "default", size = "md", className = "", children, ...rest }, ref) => {
+    const variants = {
+      default: "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)]",
+      primary: "border-[var(--accent)] bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] shadow-xs hover:shadow-sm",
+      soft: "border-[var(--border)] bg-[var(--muted-bg)] text-[var(--text)] hover:bg-[var(--border)]",
+      danger: "border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[var(--danger-soft)] text-[var(--danger)] hover:opacity-90",
+    };
+    const sizes = {
+      xs: "h-[27px] px-2 text-[11.5px] gap-1",
+      sm: "h-[31px] px-2.5 text-[12.5px] gap-1.5",
+      md: "h-[36px] px-3.5 text-[13px] gap-1.5",
+    };
+    return (
+      <button
+        ref={ref}
+        {...rest}
+        className={`inline-flex items-center justify-center rounded-[9px] border font-medium whitespace-nowrap transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${variants[variant]} ${sizes[size]} ${className}`}
+      >
+        {children}
+      </button>
+    );
   }
-> = ({ variant = "default", size = "md", className = "", children, ...rest }) => {
-  const variants = {
-    default: "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)]",
-    primary: "border-[var(--accent)] bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] shadow-xs hover:shadow-sm",
-    soft: "border-[var(--border)] bg-[var(--muted-bg)] text-[var(--text)] hover:bg-[var(--border)]",
-    danger: "border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[var(--danger-soft)] text-[var(--danger)] hover:opacity-90",
-  };
-  const sizes = {
-    xs: "h-[27px] px-2 text-[11.5px] gap-1",
-    sm: "h-[31px] px-2.5 text-[12.5px] gap-1.5",
-    md: "h-[36px] px-3.5 text-[13px] gap-1.5",
-  };
-  return (
-    <button
-      {...rest}
-      className={`inline-flex items-center justify-center rounded-[9px] border font-medium whitespace-nowrap transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${variants[variant]} ${sizes[size]} ${className}`}
-    >
-      {children}
-    </button>
-  );
-};
+);
+Button.displayName = "Button";
 
 export const Badge: React.FC<{
   children: React.ReactNode;

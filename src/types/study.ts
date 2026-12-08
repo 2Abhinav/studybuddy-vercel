@@ -119,6 +119,14 @@ export interface UserProfile {
   notifyEmail: boolean;
 }
 
+export interface GuideState {
+  welcomeDismissed: boolean;
+  tourCompleted: boolean;
+  dontShowAgain: boolean;
+  lastStep: number;
+  updatedAt?: string;
+}
+
 export interface TeamMemberOverride {
   photo?: string;
   about?: string;
@@ -170,6 +178,7 @@ export interface StudyData {
   prefs: PrefsState;
   user: UserProfile;
   team_profiles: Record<string, TeamMemberOverride>;
+  guide: GuideState;
 }
 
 export interface TimerState {

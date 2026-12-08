@@ -76,7 +76,7 @@ export const Focus: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-5 items-start">
         {/* Left: Forest Editorial Chronometer Stage */}
-        <div className="rounded-[16px] bg-[var(--ink-band)] text-[var(--ink-band-text)] p-6 sm:p-8 flex flex-col items-center shadow-sm">
+        <div data-tour="focus-chronometer" className="rounded-[16px] bg-[var(--ink-band)] text-[var(--ink-band-text)] p-6 sm:p-8 flex flex-col items-center shadow-sm">
           {/* Subject & Interval Controls */}
           <div className="flex flex-wrap gap-2 justify-center w-full max-w-[480px]">
             <select
