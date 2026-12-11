@@ -86,27 +86,50 @@ async function callElevenLabsTts(text, voicePreset, fetchImpl, signal) {
   };
 }
 
+async function discoverGeminiTtsModels(apiKey, fetchImpl, signal) {
+  try {
+    const res = await fetchImpl(
+      `https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(apiKey)}`,
+      { method: "GET", signal }
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (Array.isArray(data?.models) ? data.models : [])
+      .filter((m) => m?.name && /tts/i.test(m.name) && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+      .map((m) => String(m.name).replace(/^models\//, ""));
+  } catch {
+    return [];
+  }
+}
+
 async function callGeminiTts(text, voicePreset, fetchImpl, signal) {
   const chain = buildProviderChain();
   const gemEntry = chain.find((p) => p.id === "gemini");
-  if (!gemEntry?.apiKey) return null;
+  if (!gemEntry?.apiKey) return { result: null, diag: "no_key" };
 
   const voiceName = TTS_VOICE_MAP[voicePreset] || TTS_VOICE_MAP.jarvis;
-  const stylePrefix =
+  const promptText =
     voicePreset === "empathy"
-      ? "Speak softly, warmly, and calmly like a supportive close friend: "
-      : "Speak naturally, warmly, and conversationally with subtle human cadence: ";
+      ? `Say warmly and gently: ${text}`
+      : `Say naturally and conversationally: ${text}`;
 
-  const ttsModels = ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"];
+  const ttsQueue = ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"];
+  const tried = new Set();
+  let discovered = false;
+  let lastDiag = "unreached";
 
-  for (const model of ttsModels) {
+  while (ttsQueue.length > 0 && tried.size < 6) {
+    const model = ttsQueue.shift();
+    if (!model || tried.has(model)) continue;
+    tried.add(model);
+
     const res = await fetchImpl(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(gemEntry.apiKey)}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: `${stylePrefix}${text}` }] }],
+          contents: [{ role: "user", parts: [{ text: promptText }] }],
           generationConfig: {
             responseModalities: ["AUDIO"],
             speechConfig: {
@@ -121,38 +144,64 @@ async function callGeminiTts(text, voicePreset, fetchImpl, signal) {
     );
 
     if (!res.ok) {
-      if (res.status === 404 || res.status === 400 || res.status === 503) continue;
-      return null;
+      let errMsg = "";
+      try {
+        const j = await res.json();
+        errMsg = j?.error?.message || "";
+      } catch {}
+      lastDiag = `${model}:${res.status}:${String(errMsg || "").slice(0, 80)}`;
+      try {
+        console.error("[NOVA TTS]", model, res.status, String(errMsg || "").slice(0, 160));
+      } catch {}
+
+      if (!discovered) {
+        discovered = true;
+        const extra = await discoverGeminiTtsModels(gemEntry.apiKey, fetchImpl, signal);
+        for (const m of extra) {
+          if (!tried.has(m) && !ttsQueue.includes(m)) ttsQueue.push(m);
+        }
+      }
+      if (res.status === 401 || res.status === 403) break;
+      continue;
     }
 
     const data = await res.json();
     const parts = data?.candidates?.[0]?.content?.parts || [];
     const audioPart = parts.find((p) => p?.inlineData?.data || p?.inline_data?.data);
     const inline = audioPart?.inlineData || audioPart?.inline_data;
-    if (!inline?.data) continue;
+    if (!inline?.data) {
+      lastDiag = `${model}:empty_audio`;
+      continue;
+    }
 
     const mime = String(inline.mimeType || inline.mime_type || "audio/L16;rate=24000");
     const rawBuf = Buffer.from(inline.data, "base64");
 
-    if (/audio\/(l16|pcm)/i.test(mime) || !mime.includes("wav") && !mime.includes("mp3") && !mime.includes("mpeg") && !mime.includes("ogg")) {
+    if (/audio\/(l16|pcm)/i.test(mime) || (!mime.includes("wav") && !mime.includes("mp3") && !mime.includes("mpeg") && !mime.includes("ogg"))) {
       const rateMatch = mime.match(/rate=(\d+)/i);
       const rate = rateMatch ? Number(rateMatch[1]) : 24000;
       const wavBuf = wrapPcmAsWav(rawBuf, rate, 1, 16);
       return {
-        audioBase64: wavBuf.toString("base64"),
-        mimeType: "audio/wav",
-        engine: "neural-gemini",
+        result: {
+          audioBase64: wavBuf.toString("base64"),
+          mimeType: "audio/wav",
+          engine: "neural-studio",
+        },
+        diag: "ok",
       };
     }
 
     return {
-      audioBase64: rawBuf.toString("base64"),
-      mimeType: mime.split(";")[0],
-      engine: "neural-gemini",
+      result: {
+        audioBase64: rawBuf.toString("base64"),
+        mimeType: mime.split(";")[0],
+        engine: "neural-studio",
+      },
+      diag: "ok",
     };
   }
 
-  return null;
+  return { result: null, diag: lastDiag };
 }
 
 async function synthesizeJarvisSpeech({ text, voicePreset = "jarvis" }, deps = {}) {
@@ -161,16 +210,19 @@ async function synthesizeJarvisSpeech({ text, voicePreset = "jarvis" }, deps = {
 
   const fetchImpl = deps.fetchImpl || globalThis.fetch;
   const controller = new AbortController();
-  const timeoutHandle = setTimeout(() => controller.abort(new Error("TTS_TIMEOUT")), 8500);
+  const timeoutHandle = setTimeout(() => controller.abort(new Error("TTS_TIMEOUT")), 10500);
 
   try {
     const eleven = await callElevenLabsTts(clean, voicePreset, fetchImpl, controller.signal).catch(() => null);
     if (eleven) return eleven;
 
-    const geminiAudio = await callGeminiTts(clean, voicePreset, fetchImpl, controller.signal).catch(() => null);
-    if (geminiAudio) return geminiAudio;
+    const gem = await callGeminiTts(clean, voicePreset, fetchImpl, controller.signal).catch((e) => ({
+      result: null,
+      diag: e?.message || "tts_err",
+    }));
+    if (gem?.result) return gem.result;
 
-    return null;
+    return { ok: false, diag: gem?.diag || "unavailable" };
   } finally {
     clearTimeout(timeoutHandle);
   }

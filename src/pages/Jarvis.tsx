@@ -234,7 +234,9 @@ export const Jarvis: React.FC = () => {
       .then((list) => setConversations(list.filter((c) => c.mode === "jarvis" || c.title)))
       .catch(() => {});
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.getVoices();
+      const warmVoices = () => window.speechSynthesis.getVoices();
+      warmVoices();
+      window.speechSynthesis.onvoiceschanged = warmVoices;
     }
   }, []);
 

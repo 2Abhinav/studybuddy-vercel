@@ -441,7 +441,7 @@ async function handleNovaRequest(req, res, deps = {}) {
         : "jarvis";
       try {
         const audio = await synthesizeJarvisSpeech({ text, voicePreset }, deps);
-        if (!audio) {
+        if (!audio || !audio.audioBase64) {
           return res.status(200).json({ ok: false, fallback: "browser" });
         }
         return res.status(200).json({
