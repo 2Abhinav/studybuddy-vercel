@@ -80,8 +80,8 @@ export const AstrivoGuideWidget: React.FC = () => {
     };
   }, [helpOpen, setHelpOpen]);
 
-  // Hide launcher during fullscreen Zen focus mode, Welcome modal, or active Spotlight walkthrough
-  if (zenOpen || welcomeOpen || tourActive || customSpotlight) return null;
+  // Hide launcher during fullscreen Zen focus mode, JARVIS cosmic HUD, Welcome modal, or active Spotlight walkthrough
+  if (zenOpen || welcomeOpen || tourActive || customSpotlight || location.pathname.startsWith("/jarvis")) return null;
 
   const hasResumeStep = !data.guide.tourCompleted && (data.guide.lastStep || 0) > 0;
   const resumeStepNumber = Math.min(TOUR_STEPS.length, (data.guide.lastStep || 0) + 1);

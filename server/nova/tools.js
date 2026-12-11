@@ -7,6 +7,32 @@ const ALLOWED_ACTION_TYPES = new Set([
   "create_tasks",
   "start_timer",
   "launch_quiz",
+  "navigate_page",
+  "control_timer",
+  "complete_task",
+  "toggle_ambience",
+  "switch_theme",
+]);
+
+const ALLOWED_ROUTES = new Set([
+  "/dashboard",
+  "/planner",
+  "/cgpa",
+  "/focus",
+  "/notes",
+  "/flashcards",
+  "/quizzes",
+  "/nova",
+  "/jarvis",
+  "/study-rooms",
+  "/goals",
+  "/analytics",
+  "/vault",
+  "/achievements",
+  "/profile",
+  "/settings",
+  "/backup",
+  "/about",
 ]);
 
 function extractActionsFromResponse(rawText) {
@@ -117,6 +143,52 @@ function extractActionsFromResponse(rawText) {
           title: String(item.payload.title || "NOVA Practice Quiz").trim().slice(0, 120),
           questions,
         },
+      });
+    } else if (item.type === "navigate_page") {
+      const route = String(item.payload.route || "").trim();
+      if (!ALLOWED_ROUTES.has(route)) continue;
+      sanitized.push({
+        id: `act_${i}_nav`,
+        type: "navigate_page",
+        label: String(item.label || `Open ${route.replace("/", "") || "dashboard"}`).slice(0, 60),
+        payload: { route },
+      });
+    } else if (item.type === "control_timer") {
+      const command = String(item.payload.command || "").trim().toLowerCase();
+      if (!["pause", "resume", "stop", "zen"].includes(command)) continue;
+      sanitized.push({
+        id: `act_${i}_tctrl`,
+        type: "control_timer",
+        label: String(item.label || `Timer: ${command}`).slice(0, 60),
+        payload: { command },
+      });
+    } else if (item.type === "complete_task") {
+      const titleQuery = String(item.payload.titleQuery || "").trim().slice(0, 160);
+      if (!titleQuery) continue;
+      sanitized.push({
+        id: `act_${i}_done`,
+        type: "complete_task",
+        label: String(item.label || `Complete "${titleQuery}"`).slice(0, 60),
+        payload: { titleQuery },
+      });
+    } else if (item.type === "toggle_ambience") {
+      const channel = String(item.payload.channel || "rain").trim().toLowerCase();
+      if (!["rain", "cafe", "fire", "brown", "off"].includes(channel)) continue;
+      const volume = Math.max(0, Math.min(100, Math.round(Number(item.payload.volume ?? 55))));
+      sanitized.push({
+        id: `act_${i}_amb`,
+        type: "toggle_ambience",
+        label: String(item.label || (channel === "off" ? "Stop Ambient Sound" : `Play ${channel} ambience`)).slice(0, 60),
+        payload: { channel, volume },
+      });
+    } else if (item.type === "switch_theme") {
+      const colorMode = String(item.payload.colorMode || "").trim().toLowerCase();
+      if (!["dark", "light"].includes(colorMode)) continue;
+      sanitized.push({
+        id: `act_${i}_theme`,
+        type: "switch_theme",
+        label: String(item.label || `Switch to ${colorMode} mode`).slice(0, 60),
+        payload: { colorMode },
       });
     }
   }
@@ -286,6 +358,32 @@ async function executePersistentNovaAction({ withTransaction, queryAll }, userId
       message: addedTasks.length
         ? `Added ${addedTasks.length} task${addedTasks.length > 1 ? "s" : ""} to your Planner.`
         : "Those tasks are already in your Planner.",
+    };
+  }
+
+  if (action.type === "complete_task") {
+    const q = String(action.payload.titleQuery || "").trim().toLowerCase();
+    if (!q) throw new Error("Missing task title to complete.");
+    const pending = await queryAll(`SELECT id, title, subject FROM tasks WHERE user_id = ? AND completed = 0`, [userId]);
+    const match =
+      pending.find((t) => String(t.title || "").toLowerCase() === q) ||
+      pending.find((t) => String(t.title || "").toLowerCase().includes(q) || q.includes(String(t.title || "").toLowerCase()));
+
+    if (!match) {
+      return { ok: true, type: "complete_task", matchedId: "", message: `No matching pending task found for "${action.payload.titleQuery}".` };
+    }
+
+    await withTransaction(async (tx) => {
+      await tx.execute(`UPDATE tasks SET completed = 1, updated_at = ? WHERE id = ? AND user_id = ?`, [now, match.id, userId]);
+    });
+
+    const clientId = String(match.id).startsWith(`${userId}:`) ? String(match.id).slice(userId.length + 1) : match.id;
+    return {
+      ok: true,
+      type: "complete_task",
+      matchedId: clientId,
+      title: match.title,
+      message: `Marked "${match.title}" as completed.`,
     };
   }
 

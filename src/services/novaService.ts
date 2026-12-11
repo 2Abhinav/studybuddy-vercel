@@ -1,11 +1,21 @@
 // Frontend NOVA AI Client Service (Authenticated, CSRF-Protected, Real SSE Streaming)
 import type { ExtractedDocumentPayload } from "./aiService";
 
-export type NovaMode = "general" | "exam" | "feynman" | "code" | "planner";
+export type NovaMode = "general" | "exam" | "feynman" | "code" | "planner" | "jarvis";
 
 export interface NovaActionProposal {
   id: string;
-  type: "save_flashcards" | "save_notes" | "create_tasks" | "start_timer" | "launch_quiz";
+  type:
+    | "save_flashcards"
+    | "save_notes"
+    | "create_tasks"
+    | "start_timer"
+    | "launch_quiz"
+    | "navigate_page"
+    | "control_timer"
+    | "complete_task"
+    | "toggle_ambience"
+    | "switch_theme";
   label: string;
   payload: Record<string, any>;
 }

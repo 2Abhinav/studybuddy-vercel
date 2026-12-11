@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
+  AudioLines,
   Award,
   BarChart2,
   Calculator,
@@ -54,6 +55,7 @@ const NAV_GROUPS = [
       { to: "/flashcards", label: "Flashcards", icon: Layers },
       { to: "/quizzes", label: "Quizzes", icon: ListChecks },
       { to: "/nova", label: "NOVA", icon: Sparkles },
+      { to: "/jarvis", label: "JARVIS", icon: AudioLines },
       { to: "/study-rooms", label: "Study Rooms", icon: Users },
     ],
   },
@@ -79,8 +81,8 @@ const NAV_GROUPS = [
 
 const MOBILE_TABS = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { to: "/planner", label: "Planner", icon: Calendar },
   { to: "/focus", label: "Focus", icon: Timer },
+  { to: "/jarvis", label: "JARVIS", icon: AudioLines },
   { to: "/notes", label: "Notes", icon: FileText },
   { to: "/nova", label: "NOVA", icon: Sparkles },
 ];
@@ -602,7 +604,14 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
           </div>
         </header>
 
-        <main key={location.pathname} className="page-enter flex-1 w-full max-w-[1220px] mx-auto px-4 pt-5 pb-[124px] md:px-9 md:pt-8 lg:pb-12">
+        <main
+          key={location.pathname}
+          className={
+            location.pathname.startsWith("/jarvis")
+              ? "page-enter flex-1 w-full p-0 pb-[58px] lg:pb-0 flex flex-col"
+              : "page-enter flex-1 w-full max-w-[1220px] mx-auto px-4 pt-5 pb-[124px] md:px-9 md:pt-8 lg:pb-12"
+          }
+        >
           {children}
         </main>
       </div>

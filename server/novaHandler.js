@@ -167,7 +167,7 @@ async function handleNovaRequest(req, res, deps = {}) {
       const now = new Date().toISOString();
       const id = `conv_${crypto.randomUUID()}`;
       const title = String(body.title || "New Conversation").trim().slice(0, 120) || "New Conversation";
-      const mode = ["general", "exam", "feynman", "code", "planner"].includes(body.mode) ? body.mode : "general";
+      const mode = ["general", "exam", "feynman", "code", "planner", "jarvis"].includes(body.mode) ? body.mode : "general";
       const documentIds = Array.isArray(body.documentIds) ? body.documentIds.slice(0, 8) : [];
 
       await execRaw(
@@ -200,7 +200,7 @@ async function handleNovaRequest(req, res, deps = {}) {
           updates.push("title = ?");
           params.push(clean);
         }
-        if (body.mode !== undefined && ["general", "exam", "feynman", "code", "planner"].includes(body.mode)) {
+        if (body.mode !== undefined && ["general", "exam", "feynman", "code", "planner", "jarvis"].includes(body.mode)) {
           updates.push("mode = ?");
           params.push(body.mode);
         }
@@ -451,7 +451,7 @@ async function handleNovaRequest(req, res, deps = {}) {
         });
       }
 
-      const mode = ["general", "exam", "feynman", "code", "planner"].includes(body.mode) ? body.mode : "general";
+      const mode = ["general", "exam", "feynman", "code", "planner", "jarvis"].includes(body.mode) ? body.mode : "general";
       const wantsStream = Boolean(body.stream) && typeof res.write === "function";
       const regenerate = Boolean(body.regenerate);
       const docIds = Array.isArray(body.documentIds) ? body.documentIds.map(String).slice(0, 8) : [];

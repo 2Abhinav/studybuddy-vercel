@@ -298,6 +298,20 @@ export const PAGE_GUIDES: PageGuideDef[] = [
     tip: "Load a Sample Semester to verify how credit weights and grade points roll up before adding your marks.",
   },
   {
+    routePrefix: "/jarvis",
+    title: "JARVIS Voice Intelligence",
+    eyebrow: "Real-Time Voice Co-Pilot",
+    summary:
+      "Speak hands-free with JARVIS to study complex topics, control Astrivo timers, notes, tasks, or calming rain ambience, and receive compassionate support whenever stress feels heavy.",
+    targetSelector: '[data-tour="jarvis-cockpit"]',
+    highlights: [
+      { label: "Spatial Neural Subsystems", detail: "Click Memory Cortex, Planner Ops, Focus Engine, Recall Lab, Mind Wellness, or Academic Core to trigger specialized workflows." },
+      { label: "Bidirectional Voice Loop", detail: "Tap the cyan Mic button to speak, interrupt mid-sentence anytime, or toggle Hands-Free Loop for continuous voice conversation." },
+      { label: "Autonomous Workspace Control", detail: "Ask JARVIS to start/pause timers, enable ambient rain, create/complete tasks, save notes, or jump directly to any page." },
+    ],
+    tip: "Press '/' to type a quick command, or press 'C' to toggle pure neural constellation Zen mode.",
+  },
+  {
     routePrefix: "/quizzes",
     title: "Practice Quizzes & Mock Exams",
     eyebrow: "Active Recall Testing",

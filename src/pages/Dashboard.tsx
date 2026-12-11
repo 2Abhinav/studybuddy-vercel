@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   ArrowRight,
+  AudioLines,
   BookOpen,
   Calculator,
   FileText,
@@ -209,6 +210,13 @@ export const Dashboard: React.FC = () => {
                 className="inline-flex items-center gap-1.5 h-[38px] px-3.5 rounded-[9px] bg-white/10 hover:bg-white/18 border border-white/12 text-white text-[13px] font-medium transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Task
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/jarvis")}
+                className="inline-flex items-center gap-1.5 h-[38px] px-3.5 rounded-[9px] bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-300/35 text-cyan-200 text-[13px] font-medium transition cursor-pointer"
+              >
+                <AudioLines className="w-3.5 h-3.5" /> Talk to JARVIS
               </button>
               <button
                 type="button"

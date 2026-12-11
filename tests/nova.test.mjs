@@ -206,14 +206,17 @@ test("Document validation, multi-page chunking, page-cited retrieval, tools pars
   );
   assert.ok(globalHits.length >= 1);
 
-  // Tool action parsing & stream delta sanitization
-  const rawModelOut = `Here is a concise revision plan for Deadlocks.\n\n<nova_actions>\n[{"type":"save_flashcards","label":"Save 2 Flashcards","payload":{"deckTitle":"OS Deadlocks","cards":[{"front":"Deadlock","back":"Permanent blocking of processes waiting cyclically."}]}},{"type":"create_tasks","label":"Add Task","payload":{"tasks":[{"subject":"OS","title":"Review Coffman conditions","due":"2026-12-10","hours":1.5,"difficulty":3}]}}]\n</nova_actions>`;
+  // Tool action parsing & stream delta sanitization (including JARVIS website controls & invalid route filtering)
+  const rawModelOut = `Here is a concise revision plan for Deadlocks.\n\n<nova_actions>\n[{"type":"save_flashcards","label":"Save 2 Flashcards","payload":{"deckTitle":"OS Deadlocks","cards":[{"front":"Deadlock","back":"Permanent blocking of processes waiting cyclically."}]}},{"type":"create_tasks","label":"Add Task","payload":{"tasks":[{"subject":"OS","title":"Review Coffman conditions","due":"2026-12-10","hours":1.5,"difficulty":3}]}},{"type":"navigate_page","label":"Open Notes","payload":{"route":"/notes"}},{"type":"navigate_page","label":"Bad Route","payload":{"route":"https://evil.test"}},{"type":"toggle_ambience","label":"Rain","payload":{"channel":"rain","volume":60}}]\n</nova_actions>`;
   assert.equal(sanitizeStreamDelta(rawModelOut), "Here is a concise revision plan for Deadlocks.");
   const { cleanText, actions } = extractActionsFromResponse(rawModelOut);
   assert.equal(cleanText, "Here is a concise revision plan for Deadlocks.");
-  assert.equal(actions.length, 2);
+  assert.equal(actions.length, 4);
   assert.equal(actions[0].type, "save_flashcards");
   assert.equal(actions[1].type, "create_tasks");
+  assert.equal(actions[2].type, "navigate_page");
+  assert.equal(actions[2].payload.route, "/notes");
+  assert.equal(actions[3].type, "toggle_ambience");
 
   // Deterministic VTU calculation
   const vtu = computeStudentAcademicSnapshot({
@@ -403,6 +406,17 @@ test("End-to-end NOVA authenticated endpoints, user isolation, conversations, SS
   });
   assert.equal(actTaskDup.status, 200);
   assert.equal(actTaskDup.data.count, 0);
+
+  // JARVIS complete_task persists completion cleanly in SQLite
+  const actComplete = await invoke(novaHandler, {
+    method: "POST",
+    url: "/api/nova/actions/execute",
+    jar: jarA,
+    csrf: csrfA,
+    body: { action: { type: "complete_task", payload: { titleQuery: "ACID" } } },
+  });
+  assert.equal(actComplete.status, 200);
+  assert.equal(actComplete.data.title, "Revise ACID");
 
   // Isolation check: Student B cannot read/rename/delete Student A's conversation or document
   const bReadsA = await invoke(novaHandler, {
