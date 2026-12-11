@@ -81,6 +81,7 @@ test.before(async () => {
 });
 
 test.after(() => {
+  resetDbClientForTests();
   for (const suffix of ["", "-shm", "-wal"]) {
     try { fs.unlinkSync(tempDbPath + suffix); } catch {}
   }

@@ -608,7 +608,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
           key={location.pathname}
           className={
             location.pathname.startsWith("/jarvis")
-              ? "page-enter flex-1 w-full p-0 pb-[58px] lg:pb-0 flex flex-col"
+              ? "jarvis-main flex-1 w-full min-w-0 p-0 pb-[58px] lg:pb-0 flex flex-col"
               : "page-enter flex-1 w-full max-w-[1220px] mx-auto px-4 pt-5 pb-[124px] md:px-9 md:pt-8 lg:pb-12"
           }
         >

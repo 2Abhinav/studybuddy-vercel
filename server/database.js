@@ -85,6 +85,9 @@ function getDbInfo() {
 }
 
 function resetDbClientForTests() {
+  if (_client && typeof _client.close === "function") {
+    try { _client.close(); } catch {}
+  }
   _client = null;
   _dbInfo = null;
 }

@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed-admin": "node scripts/seed-admin.mjs",
-    "test": "node --test tests/study.test.ts tests/auth-admin-security.test.mjs tests/nova.test.mjs"
+    "test": "node --test --test-concurrency=1 tests/study.test.ts tests/auth-admin-security.test.mjs tests/nova.test.mjs"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

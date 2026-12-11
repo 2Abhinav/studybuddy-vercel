@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
   AudioLines,
@@ -923,6 +924,36 @@ export const Jarvis: React.FC = () => {
     startListeningRef.current = startListening;
   }, [startListening]);
 
+  const toggleFullscreen = useCallback(async () => {
+    const next = !fullscreenHud;
+    setFullscreenHud(next);
+    try {
+      if (next && !document.fullscreenElement) {
+        await document.documentElement.requestFullscreen?.();
+      } else if (!next && document.fullscreenElement) {
+        await document.exitFullscreen?.();
+      }
+    } catch {
+      // Browser portal full-viewport mode remains active seamlessly even if OS fullscreen is disallowed
+    }
+  }, [fullscreenHud]);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement) {
+        // Keep portal state synced if user exited native OS fullscreen via browser Esc
+        setFullscreenHud(false);
+      }
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    };
+  }, []);
+
   // Global keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -932,7 +963,10 @@ export const Jarvis: React.FC = () => {
 
       if (e.key === "Escape") {
         if (transcriptOpen) setTranscriptOpen(false);
-        else if (fullscreenHud) setFullscreenHud(false);
+        else if (fullscreenHud) {
+          setFullscreenHud(false);
+          if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+        }
         else if (listening) stopListening();
         else if (speaking) stopSpeech();
         return;
@@ -1030,13 +1064,13 @@ export const Jarvis: React.FC = () => {
   const displayName = (authUser?.name || memberName || "Student").split(/\s+/)[0];
   const liveDisplayResponse = streamingContent || latestAssistantMsg?.content || "";
 
-  return (
+  const cockpitUi = (
     <div
       data-tour="jarvis-cockpit"
       className={`${
         fullscreenHud
-          ? "fixed inset-0 z-85 h-dvh w-screen"
-          : "relative w-full min-h-[calc(100dvh-116px)] lg:min-h-[calc(100dvh-56px)]"
+          ? "fixed inset-0 z-[120] h-dvh w-dvw"
+          : "relative w-full h-[calc(100dvh-114px)] lg:h-[calc(100dvh-56px)]"
       } bg-[#04060B] text-slate-100 overflow-hidden flex flex-col justify-between select-none`}
     >
       {/* 3D Interactive Cosmic Constellation & Solar Core */}
@@ -1146,7 +1180,7 @@ export const Jarvis: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setFullscreenHud((f) => !f)}
+            onClick={toggleFullscreen}
             title={fullscreenHud ? "Exit Fullscreen Cockpit (Esc)" : "Fullscreen Cockpit"}
             className="w-[32px] h-[32px] inline-flex items-center justify-center rounded-full border border-white/14 bg-[#070B12]/78 backdrop-blur-md text-slate-200 hover:border-cyan-400/50 transition cursor-pointer"
           >
@@ -1457,7 +1491,7 @@ export const Jarvis: React.FC = () => {
 
       {/* SLIDE-OVER VOICE STUDIO & THREAD DRAWER */}
       {transcriptOpen && (
-        <div className="fixed inset-0 z-90 flex justify-end bg-black/60 backdrop-blur-xs">
+        <div className="fixed inset-0 z-[130] flex justify-end bg-black/60 backdrop-blur-xs">
           <aside className="w-[min(420px,92vw)] h-full bg-[#070B13] border-l border-white/15 p-4 flex flex-col gap-3 text-slate-100 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-white/12">
               <div>
@@ -1628,4 +1662,9 @@ export const Jarvis: React.FC = () => {
       )}
     </div>
   );
+
+  if (fullscreenHud && typeof document !== "undefined") {
+    return createPortal(cockpitUi, document.body);
+  }
+  return cockpitUi;
 };
