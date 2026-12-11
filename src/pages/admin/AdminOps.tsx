@@ -12,10 +12,12 @@ import {
   fetchAdminAccounts,
   fetchAdminApplicationOverview,
   fetchAdminDatabaseOverview,
+  fetchAdminNovaStatus,
   fetchAppSettings,
   fetchAuditLogs,
   fetchSecurityEvents,
   restoreAdminBackup,
+  testAdminNovaConnection,
   updateAppSettings,
 } from "../../services/authService";
 
@@ -437,6 +439,9 @@ export const AdminDatabase: React.FC = () => {
 export const AdminSettings: React.FC = () => {
   const { adminUser, setTeamProfiles, toast } = useStudy();
   const [settings, setSettings] = useState<Record<string, string>>({});
+  const [novaDiag, setNovaDiag] = useState<any>(null);
+  const [testingNova, setTestingNova] = useState(false);
+  const [novaTestResult, setNovaTestResult] = useState<any>(null);
   const [teamDraft, setTeamDraft] = useState<Record<string, TeamMemberOverride>>({});
   const [savingTeam, setSavingTeam] = useState(false);
   const [curPw, setCurPw] = useState("");
@@ -444,6 +449,7 @@ export const AdminSettings: React.FC = () => {
   const [confirmPw, setConfirmPw] = useState("");
 
   useEffect(() => {
+    fetchAdminNovaStatus().then(setNovaDiag).catch(() => {});
     fetchAppSettings()
       .then((r) => {
         const next = r.settings || {};
@@ -587,6 +593,136 @@ export const AdminSettings: React.FC = () => {
               Update Admin Password
             </button>
           </form>
+        </div>
+      </div>
+
+      {/* Admin-Only NOVA AI Provider Status & Diagnostics */}
+      <div className="rounded-[8px] border border-[#E5E7EB] bg-white p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] pb-3">
+          <div>
+            <h2 className="text-[14px] font-semibold text-[#111827]">
+              NOVA AI Provider Configuration &amp; Health (Admin Only)
+            </h2>
+            <p className="text-[12px] text-[#6B7280]">
+              Visible exclusively to administrators. Students never see API keys or backend configuration details.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span
+              className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                novaDiag?.diagnostics?.configured
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                  : "bg-amber-50 text-amber-800 border border-amber-200"
+              }`}
+            >
+              {novaDiag?.diagnostics?.configured ? "Provider Keys Detected" : "Setup Required"}
+            </span>
+            <button
+              type="button"
+              disabled={testingNova}
+              onClick={async () => {
+                setTestingNova(true);
+                setNovaTestResult(null);
+                try {
+                  const res = await testAdminNovaConnection();
+                  setNovaTestResult(res);
+                  toast(`NOVA OK via ${res.provider} (${res.model}) in ${res.latencyMs}ms.`);
+                  fetchAdminNovaStatus().then(setNovaDiag).catch(() => {});
+                } catch (err: any) {
+                  setNovaTestResult({ ok: false, error: err?.message || "Connection test failed." });
+                  toast(err?.message || "NOVA test failed.");
+                  fetchAdminNovaStatus().then(setNovaDiag).catch(() => {});
+                } finally {
+                  setTestingNova(false);
+                }
+              }}
+              className="h-[32px] px-3 rounded-[6px] bg-[#111827] text-white text-[12px] font-medium cursor-pointer disabled:opacity-50"
+            >
+              {testingNova ? "Testing AI..." : "Test Live AI Connection"}
+            </button>
+          </div>
+        </div>
+
+        {novaTestResult && (
+          <div
+            className={`rounded-[6px] border px-3 py-2 text-[12.5px] ${
+              novaTestResult.ok
+                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                : "bg-red-50 border-red-200 text-red-700"
+            }`}
+          >
+            {novaTestResult.ok
+              ? `Live response succeeded via ${novaTestResult.provider} (${novaTestResult.model}) in ${novaTestResult.latencyMs}ms: "${novaTestResult.preview}"`
+              : `Connection test failed: ${novaTestResult.error}`}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <div className="text-[12px] font-semibold text-[#374151]">Server Env Providers</div>
+            <div className="rounded-[6px] border border-[#E5E7EB] divide-y divide-[#E5E7EB] text-[12.5px]">
+              {(novaDiag?.diagnostics?.providers || []).map((p: any) => (
+                <div key={p.id} className="px-3 py-2 flex items-center justify-between gap-2">
+                  <div>
+                    <span className="font-mono-tabular font-semibold uppercase text-[11.5px]">{p.id}</span>
+                    {p.isPrimary && <span className="ml-1.5 text-[10.5px] text-blue-600 font-medium">(Primary)</span>}
+                    {p.isFallback && <span className="ml-1.5 text-[10.5px] text-purple-600 font-medium">(Fallback)</span>}
+                    <div className="text-[11px] text-[#6B7280] font-mono-tabular">{p.model}</div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[11px] font-medium ${
+                      p.configured ? "bg-emerald-50 text-emerald-700" : "bg-[#F3F4F6] text-[#6B7280]"
+                    }`}
+                  >
+                    {p.configured ? "Configured" : "Not set"}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {!novaDiag?.diagnostics?.configured && novaDiag?.setup && (
+              <div className="rounded-[6px] border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-900 space-y-1">
+                <div className="font-semibold">Backend Environment Variable Setup:</div>
+                <ol className="list-decimal pl-4 space-y-0.5">
+                  {(novaDiag.setup.steps || []).map((step: string, i: number) => (
+                    <li key={i}>{step}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] font-semibold text-[#374151]">Recent NOVA Logs (Last 24h)</span>
+              <span className="text-[11px] font-mono-tabular text-[#6B7280]">
+                OK: {novaDiag?.last24h?.succeeded ?? 0} · Err: {novaDiag?.last24h?.failed ?? 0}
+              </span>
+            </div>
+            <div className="rounded-[6px] border border-[#E5E7EB] max-h-[210px] overflow-y-auto divide-y divide-[#E5E7EB] text-[11.5px]">
+              {(novaDiag?.recentLogs || []).length ? (
+                novaDiag.recentLogs.map((l: any) => (
+                  <div key={l.id} className="px-3 py-1.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0 truncate">
+                      <span
+                        className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold mr-1.5 ${
+                          l.status === "ok" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
+                        }`}
+                      >
+                        {l.status}
+                      </span>
+                      <span className="font-mono-tabular">{l.provider || "none"}</span>
+                      {l.model ? <span className="text-[#6B7280]"> · {l.model}</span> : null}
+                      {l.error_code ? <span className="text-red-600 ml-1">({l.error_code})</span> : null}
+                    </div>
+                    <span className="font-mono-tabular text-[#6B7280] shrink-0">{l.latency_ms}ms</span>
+                  </div>
+                ))
+              ) : (
+                <div className="p-3 text-[#6B7280]">No NOVA telemetry logged yet.</div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 

@@ -1,6 +1,8 @@
 const crypto = require("crypto");
 const { execRaw, getDbInfo, queryAll, queryOne, withTransaction } = require("./database");
 const { ensureSchema } = require("./migrations");
+const { getAdminProviderDiagnostics, getSetupInstructions } = require("./nova/config");
+const { executeNovaChain } = require("./nova/adapters");
 const {
   checkRateLimit,
   createSession,
@@ -634,6 +636,75 @@ async function handleAdminRequest(req, res) {
       );
       await logAudit(req, auth.user.id, "DATABASE_BACKUP_CREATED", "database", id, summary);
       return res.status(201).json({ ok: true, backupId: id, createdAt: now, summary });
+    }
+
+    // ---- NOVA AI Provider Diagnostics & Live Test (Admin Only) ----
+    if (req.method === "GET" && sub === "nova/status") {
+      const auth = await requireAdminSession(req, res, { requireCsrf: false });
+      if (!auth) return;
+      const [recentLogs, totals] = await Promise.all([
+        queryAll(
+          `SELECT id, provider, model, latency_ms, status, error_code, created_at
+           FROM nova_usage_logs ORDER BY created_at DESC LIMIT 12`
+        ),
+        queryOne(
+          `SELECT COUNT(*) AS total,
+                  SUM(CASE WHEN status = 'ok' THEN 1 ELSE 0 END) AS succeeded,
+                  SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) AS failed
+           FROM nova_usage_logs WHERE created_at >= ?`,
+          [new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()]
+        ),
+      ]);
+      return res.status(200).json({
+        ok: true,
+        diagnostics: getAdminProviderDiagnostics(),
+        setup: getSetupInstructions(),
+        last24h: {
+          total: Number(totals?.total || 0),
+          succeeded: Number(totals?.succeeded || 0),
+          failed: Number(totals?.failed || 0),
+        },
+        recentLogs,
+      });
+    }
+
+    if (req.method === "POST" && sub === "nova/test") {
+      const auth = await requireAdminSession(req, res);
+      if (!auth) return;
+      const startedAt = Date.now();
+      try {
+        const result = await executeNovaChain({
+          systemInstruction: "You are NOVA. Answer briefly.",
+          messages: [{ role: "user", content: "Reply with OK." }],
+          maxOutputTokens: 32,
+          temperature: 0.1,
+          stream: false,
+        });
+        const latencyMs = Date.now() - startedAt;
+        await logAudit(req, auth.user.id, "NOVA_HEALTH_CHECK_OK", "nova", result.provider, {
+          model: result.model,
+          latencyMs,
+        });
+        return res.status(200).json({
+          ok: true,
+          provider: result.provider,
+          model: result.model,
+          latencyMs,
+          preview: result.text.trim().slice(0, 100),
+        });
+      } catch (err) {
+        await logAudit(req, auth.user.id, "NOVA_HEALTH_CHECK_FAILED", "nova", err.provider || "none", {
+          code: err.code || "PROVIDER_ERROR",
+          diagnosticCode: err.diagnosticCode || "",
+        });
+        return res.status(err.status || 502).json({
+          ok: false,
+          error: err.message || "AI connection check failed.",
+          code: err.code || "PROVIDER_ERROR",
+          diagnosticCode: err.diagnosticCode || "",
+          setup: getSetupInstructions(),
+        });
+      }
     }
 
     if (req.method === "GET" && sub === "database/export") {

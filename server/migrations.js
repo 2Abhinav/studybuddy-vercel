@@ -278,21 +278,23 @@ async function seedAdminFromEnv() {
 
   const existingUserByEmail = await queryOne(`SELECT id FROM users WHERE LOWER(email) = LOWER(?)`, [adminEmail]);
   let userId = existingUserByEmail?.id;
-  if (userId) {
+  if (!userId) {
+    userId = `adm_${crypto.randomUUID()}`;
+    await execRaw(
+      `INSERT OR IGNORE INTO users (id, name, email, password_hash, role, status, email_verified, must_change_password, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'SUPER_ADMIN', 'ACTIVE', 1, ?, ?, ?)`,
+      [userId, process.env.ADMIN_DISPLAY_NAME || "Abhinav (Admin)", adminEmail, passwordHash, forceChange ? 1 : 0, now, now]
+    );
+    const resolved = await queryOne(`SELECT id FROM users WHERE LOWER(email) = LOWER(?)`, [adminEmail]);
+    userId = resolved?.id || userId;
+  } else {
     await execRaw(
       `UPDATE users SET name = ?, password_hash = ?, role = 'SUPER_ADMIN', status = 'ACTIVE', email_verified = 1, must_change_password = ?, updated_at = ? WHERE id = ?`,
       [process.env.ADMIN_DISPLAY_NAME || "Abhinav (Admin)", passwordHash, forceChange ? 1 : 0, now, userId]
     );
-  } else {
-    userId = `adm_${crypto.randomUUID()}`;
-    await execRaw(
-      `INSERT INTO users (id, name, email, password_hash, role, status, email_verified, must_change_password, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 'SUPER_ADMIN', 'ACTIVE', 1, ?, ?, ?)`,
-      [userId, process.env.ADMIN_DISPLAY_NAME || "Abhinav (Admin)", adminEmail, passwordHash, forceChange ? 1 : 0, now, now]
-    );
   }
   await execRaw(
-    `INSERT INTO admin_accounts (id, user_id, admin_username, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
+    `INSERT OR IGNORE INTO admin_accounts (id, user_id, admin_username, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
     [`aa_${crypto.randomUUID()}`, userId, adminUsername, now, now]
   );
   return { seeded: true, adminId: userId, adminUsername };

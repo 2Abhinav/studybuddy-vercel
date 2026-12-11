@@ -276,8 +276,7 @@ export const Nova: React.FC = () => {
   const [errorState, setErrorState] = useState<{
     message: string;
     code?: string;
-    setupRequired?: boolean;
-    setup?: NovaStatusInfo["setup"];
+    unavailable?: boolean;
     lastFailedPrompt?: string;
   } | null>(null);
 
@@ -497,8 +496,7 @@ export const Nova: React.FC = () => {
             setErrorState({
               message: err.message,
               code: err.code,
-              setupRequired: err.setupRequired,
-              setup: err.setup,
+              unavailable: err.unavailable,
               lastFailedPrompt: trimmed,
             });
           },
@@ -622,7 +620,10 @@ export const Nova: React.FC = () => {
   };
 
   const attachedDocs = documents.filter((d) => attachedDocIds.includes(d.id));
-  const setupNeeded = (status && !status.configured) || errorState?.setupRequired;
+  const serviceUnavailable =
+    Boolean(status && !status.configured) ||
+    Boolean(errorState?.unavailable) ||
+    errorState?.code === "NO_AI_PROVIDER_CONFIGURED";
 
   const actionIcon = (type: NovaActionProposal["type"]) => {
     if (type === "save_flashcards") return Layers;
@@ -880,34 +881,24 @@ export const Nova: React.FC = () => {
           }`}
           onClick={undefined}
         >
-          {/* Server Configuration Notice if no provider key is present */}
-          {setupNeeded && (
+          {/* Calm Student Service Notice (never exposes provider/API key internals to regular users) */}
+          {serviceUnavailable && (
             <div
               role="alert"
-              className="mb-4 rounded-[12px] border border-[color-mix(in_srgb,var(--warning)_40%,transparent)] bg-[var(--warning-soft)] p-4 text-[12.5px] text-[var(--text)] space-y-2"
+              className="mb-4 rounded-[12px] border border-[color-mix(in_srgb,var(--warning)_40%,transparent)] bg-[var(--warning-soft)] p-4 text-[12.5px] text-[var(--text)] space-y-1.5"
             >
               <div className="flex items-center gap-2 font-semibold text-[var(--warning)]">
                 <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>NOVA Backend AI Setup Required</span>
+                <span>NOVA is temporarily unavailable</span>
               </div>
               <p className="text-[var(--text-secondary)] leading-relaxed">
-                No AI provider key is currently set on the server. To activate NOVA securely without exposing keys in the browser:
+                Our intelligent assistant is currently offline for maintenance or initial configuration. Please try again in a little while or contact your administrator.
               </p>
-              <ol className="list-decimal pl-5 space-y-1 text-[var(--text-secondary)]">
-                <li>
-                  Create a Google Gemini API key in Google AI Studio (or an OpenRouter key as fallback).
-                </li>
-                <li>
-                  Add <code className="font-mono-tabular px-1 rounded bg-[var(--surface)]">GEMINI_API_KEY</code> (and optionally{" "}
-                  <code className="font-mono-tabular px-1 rounded bg-[var(--surface)]">OPENROUTER_API_KEY</code>) in Vercel Project Settings → Environment Variables.
-                </li>
-                <li>Redeploy and send any message to verify the live connection.</li>
-              </ol>
             </div>
           )}
 
           {/* Runtime Error Banner with Retry */}
-          {errorState && !errorState.setupRequired && (
+          {errorState && !serviceUnavailable && (
             <div
               role="alert"
               className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[var(--danger-soft)] px-3.5 py-2.5 text-[12.5px] text-[var(--danger)]"

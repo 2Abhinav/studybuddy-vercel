@@ -54,11 +54,6 @@ export interface NovaStatusInfo {
   streamingSupported: boolean;
   maxUploadBytes: number;
   dailyRemaining: number;
-  setup?: {
-    configured: boolean;
-    requiredEnvVars: string[];
-    steps: string[];
-  };
 }
 
 function readCsrfCookie(): string {
@@ -92,13 +87,11 @@ async function novaFetchJson<T = any>(url: string, options: RequestInit = {}): P
     const err = new Error(data?.error || `Request failed (${res.status})`) as Error & {
       code?: string;
       status?: number;
-      setupRequired?: boolean;
-      setup?: NovaStatusInfo["setup"];
+      unavailable?: boolean;
     };
     err.code = data?.code;
     err.status = res.status;
-    err.setupRequired = Boolean(data?.setupRequired);
-    err.setup = data?.setup;
+    err.unavailable = Boolean(data?.unavailable);
     throw err;
   }
   return data as T;
@@ -204,7 +197,7 @@ export async function streamNovaChat(
       actions: NovaActionProposal[];
       dailyRemaining?: number;
     }) => void;
-    onError?: (err: { message: string; code?: string; setupRequired?: boolean; setup?: NovaStatusInfo["setup"] }) => void;
+    onError?: (err: { message: string; code?: string; unavailable?: boolean }) => void;
   }
 ): Promise<void> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -230,8 +223,7 @@ export async function streamNovaChat(
     callbacks.onError?.({
       message: data?.error || `NOVA request failed (${res.status})`,
       code: data?.code,
-      setupRequired: Boolean(data?.setupRequired),
-      setup: data?.setup,
+      unavailable: Boolean(data?.unavailable),
     });
     return;
   }
@@ -258,8 +250,7 @@ export async function streamNovaChat(
       callbacks.onError?.({
         message: parsed.error || "NOVA encountered an error.",
         code: parsed.code,
-        setupRequired: Boolean(parsed.setupRequired),
-        setup: parsed.setup,
+        unavailable: Boolean(parsed.unavailable),
       });
     }
   };

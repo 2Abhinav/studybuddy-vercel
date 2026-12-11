@@ -21,8 +21,15 @@ function getProviderEntry(id) {
       return {
         id: "gemini",
         apiKey: readEnv("GEMINI_API_KEY", "GOOGLE_GEMINI_API_KEY", "GOOGLE_API_KEY"),
-        model: readEnv("GEMINI_MODEL") || "gemini-3.8-flash",
-        fallbackModels: ["gemini-3.8-flash", "gemini-3.0-flash", "gemini-2.5-flash", "gemini-flash-latest"],
+        model: readEnv("GEMINI_MODEL") || "gemini-2.5-flash",
+        fallbackModels: [
+          "gemini-2.5-flash",
+          "gemini-2.5-flash-lite",
+          "gemini-flash-latest",
+          "gemini-3.8-flash",
+          "gemini-3-flash-preview",
+          "gemini-2.0-flash",
+        ],
       };
     case "openrouter":
       return {
@@ -127,9 +134,30 @@ function getSetupInstructions() {
   };
 }
 
+function getAdminProviderDiagnostics() {
+  const cfg = getNovaConfig();
+  const providers = KNOWN_PROVIDERS.map((id) => {
+    const entry = getProviderEntry(id);
+    return {
+      id,
+      configured: Boolean(entry?.apiKey),
+      model: entry?.model || "",
+      isPrimary: id === cfg.primary,
+      isFallback: id === cfg.fallback,
+    };
+  });
+  return {
+    configured: isAnyProviderConfigured(),
+    primary: cfg.primary,
+    fallback: cfg.fallback,
+    providers,
+  };
+}
+
 module.exports = {
   KNOWN_PROVIDERS,
   buildProviderChain,
+  getAdminProviderDiagnostics,
   getNovaConfig,
   getProviderEntry,
   getSetupInstructions,

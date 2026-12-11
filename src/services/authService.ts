@@ -262,3 +262,11 @@ export async function updateAppSettings(settings: Record<string, string>) {
     body: JSON.stringify({ settings }),
   });
 }
+
+export async function fetchAdminNovaStatus() {
+  return apiJson<any>("/api/admin/nova/status");
+}
+
+export async function testAdminNovaConnection() {
+  return apiJson<any>("/api/admin/nova/test", { method: "POST" });
+}

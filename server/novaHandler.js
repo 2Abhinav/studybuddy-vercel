@@ -3,7 +3,7 @@ const crypto = require("crypto");
 const { execRaw, queryAll, queryOne, withTransaction } = require("./database");
 const { ensureSchema } = require("./migrations");
 const { parseBody, requireStudentSession, setSecurityHeaders } = require("./security");
-const { getNovaConfig, getSetupInstructions, isAnyProviderConfigured } = require("./nova/config");
+const { getNovaConfig, isAnyProviderConfigured } = require("./nova/config");
 const { NovaProviderError, executeNovaChain } = require("./nova/adapters");
 const {
   MAX_UPLOAD_BYTES,
@@ -105,9 +105,8 @@ async function handleNovaRequest(req, res, deps = {}) {
   const body = parseBody(req);
 
   try {
-    // 1. GET /api/nova/status (publicly safe readiness metadata without exposing provider keys or branding)
+    // 1. GET /api/nova/status (publicly safe readiness metadata without exposing provider keys or setup steps)
     if (req.method === "GET" && action === "status") {
-      const setup = getSetupInstructions();
       const cfg = getNovaConfig();
       const auth = await requireStudentSession(req, res, false);
       if (!auth) return;
@@ -124,7 +123,6 @@ async function handleNovaRequest(req, res, deps = {}) {
         streamingSupported: true,
         maxUploadBytes: MAX_UPLOAD_BYTES,
         dailyRemaining: Math.max(0, cfg.rateLimitPerDay - Number(dayRow?.cnt || 0)),
-        ...(isAnyProviderConfigured() ? {} : { setup }),
       });
     }
 
@@ -427,7 +425,6 @@ async function handleNovaRequest(req, res, deps = {}) {
         return res.status(err.status || 502).json({
           error: err.message,
           code: err.code || "PROVIDER_ERROR",
-          ...(err.setup ? { setup: err.setup } : {}),
         });
       }
     }
@@ -448,11 +445,9 @@ async function handleNovaRequest(req, res, deps = {}) {
 
       if (!isAnyProviderConfigured() && !deps.providerChain?.length) {
         return res.status(503).json({
-          error:
-            "NOVA AI is not configured on the server yet. Add GEMINI_API_KEY (or OPENROUTER_API_KEY) to your Vercel environment variables.",
+          error: "NOVA is currently unavailable while the workspace AI service is being set up. Please try again later.",
           code: "NO_AI_PROVIDER_CONFIGURED",
-          setupRequired: true,
-          setup: getSetupInstructions(),
+          unavailable: true,
         });
       }
 
@@ -678,14 +673,13 @@ async function handleNovaRequest(req, res, deps = {}) {
           await logNovaUsage(auth.user.id, {
             provider: err.provider || "",
             status: "error",
-            errorCode: err.code || "PROVIDER_ERROR",
+            errorCode: err.diagnosticCode || err.code || "PROVIDER_ERROR",
             latencyMs: Date.now() - startedAt,
           });
           sendSseEvent(res, "error", {
             error: err.message || "NOVA could not complete this request.",
             code: err.code || "PROVIDER_ERROR",
-            setupRequired: err.code === "NO_AI_PROVIDER_CONFIGURED",
-            ...(err.setup ? { setup: err.setup } : {}),
+            unavailable: err.code === "NO_AI_PROVIDER_CONFIGURED",
           });
           return res.end();
         }
@@ -745,14 +739,13 @@ async function handleNovaRequest(req, res, deps = {}) {
         await logNovaUsage(auth.user.id, {
           provider: err.provider || "",
           status: "error",
-          errorCode: err.code || "PROVIDER_ERROR",
+          errorCode: err.diagnosticCode || err.code || "PROVIDER_ERROR",
           latencyMs: Date.now() - startedAt,
         });
         return res.status(err.status || 502).json({
           error: err.message || "NOVA could not complete this request.",
           code: err.code || "PROVIDER_ERROR",
-          setupRequired: err.code === "NO_AI_PROVIDER_CONFIGURED",
-          ...(err.setup ? { setup: err.setup } : {}),
+          unavailable: err.code === "NO_AI_PROVIDER_CONFIGURED",
         });
       }
     }

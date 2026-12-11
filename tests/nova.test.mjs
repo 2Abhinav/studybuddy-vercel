@@ -13,6 +13,7 @@ process.env.SQLITE_DB_PATH = tempDbPath;
 const { resetDbClientForTests, queryAll } = require("../server/database.js");
 const { ensureSchema, resetSchemaCacheForTests } = require("../server/migrations.js");
 const authHandler = require("../server/authHandler.js");
+const adminHandler = require("../server/adminHandler.js");
 const novaHandler = require("../server/novaHandler.js");
 const { chunkDocumentPages, retrieveRelevantContext, validateDocumentPayload } = require("../server/nova/documents.js");
 const { extractActionsFromResponse, sanitizeStreamDelta } = require("../server/nova/tools.js");
@@ -233,6 +234,8 @@ test("End-to-end NOVA authenticated endpoints, user isolation, conversations, SS
   // Unauthenticated access blocked
   const anonStatus = await invoke(novaHandler, { method: "GET", url: "/api/nova/status" });
   assert.equal(anonStatus.status, 401);
+  const anonAdminNova = await invoke(adminHandler, { method: "GET", url: "/api/admin/nova/status" });
+  assert.ok([401, 403].includes(anonAdminNova.status));
 
   // Signup Student A & Student B
   await invoke(authHandler, {
@@ -250,6 +253,39 @@ test("End-to-end NOVA authenticated endpoints, user isolation, conversations, SS
 
   const csrfA = jarA.get("astrivo_csrf");
   const csrfB = jarB.get("astrivo_csrf");
+
+  // Student status & unconfigured 503 response must NEVER expose API keys or setup tips to ordinary students
+  const savedEnvGem = process.env.GEMINI_API_KEY;
+  const savedEnvGemMix = process.env.Gemini_API_Key;
+  const savedEnvOr = process.env.OPENROUTER_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.Gemini_API_Key;
+  delete process.env.OPENROUTER_API_KEY;
+
+  const studentStatus = await invoke(novaHandler, { method: "GET", url: "/api/nova/status", jar: jarA });
+  assert.equal(studentStatus.status, 200);
+  assert.equal(studentStatus.data.setup, undefined);
+  assert.ok(!JSON.stringify(studentStatus.data).includes("GEMINI_API_KEY"));
+
+  const unconfiguredChat = await invoke(novaHandler, {
+    method: "POST",
+    url: "/api/nova/chat",
+    jar: jarA,
+    csrf: csrfA,
+    body: { message: "Hi", mode: "general", stream: false },
+  });
+  assert.equal(unconfiguredChat.status, 503);
+  assert.equal(unconfiguredChat.data.setup, undefined);
+  assert.ok(!JSON.stringify(unconfiguredChat.data).includes("GEMINI_API_KEY"));
+  assert.ok(!JSON.stringify(unconfiguredChat.data).includes("OPENROUTER_API_KEY"));
+
+  // Student cookie cannot access admin NOVA diagnostics
+  const studentAdminNova = await invoke(adminHandler, { method: "GET", url: "/api/admin/nova/status", jar: jarA });
+  assert.ok([401, 403].includes(studentAdminNova.status));
+
+  if (savedEnvGem !== undefined) process.env.GEMINI_API_KEY = savedEnvGem;
+  if (savedEnvGemMix !== undefined) process.env.Gemini_API_Key = savedEnvGemMix;
+  if (savedEnvOr !== undefined) process.env.OPENROUTER_API_KEY = savedEnvOr;
 
   // Upload document for Student A
   const uploadA = await invoke(novaHandler, {
@@ -442,4 +478,44 @@ test("End-to-end NOVA authenticated endpoints, user isolation, conversations, SS
   assert.ok(streamRes.sseText.includes("Photosynthesis"));
   assert.ok(streamRes.sseText.includes("event: done"));
   assert.ok(!streamRes.sseText.includes("<nova_actions>"));
+
+  // Gemini dynamic model discovery: if default/503/404 model fails, v1beta/models discovers a working Flash model
+  const discoveryRes = await executeNovaChain(
+    {
+      systemInstruction: "You are NOVA.",
+      messages: [{ role: "user", content: "Say hello" }],
+      stream: false,
+    },
+    {
+      providerChain: [{ id: "gemini", apiKey: "disc-test-key", model: "gemini-missing-test", fallbackModels: [] }],
+      fetchImpl: async (url) => {
+        if (url.includes("/v1beta/models?")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              models: [
+                { name: "models/gemini-2.5-flash-discovered", supportedGenerationMethods: ["generateContent"] },
+              ],
+            }),
+          };
+        }
+        if (url.includes("gemini-missing-test")) {
+          return { ok: false, status: 503, json: async () => ({ error: { message: "Overloaded" } }) };
+        }
+        if (url.includes("gemini-2.5-flash-discovered")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              candidates: [{ content: { parts: [{ thought: true, text: "hidden thinking" }, { text: "Hello from discovered Gemini!" }] } }],
+            }),
+          };
+        }
+        return { ok: false, status: 404, json: async () => ({ error: { message: "Not found" } }) };
+      },
+    }
+  );
+  assert.equal(discoveryRes.model, "gemini-2.5-flash-discovered");
+  assert.equal(discoveryRes.text, "Hello from discovered Gemini!");
 });

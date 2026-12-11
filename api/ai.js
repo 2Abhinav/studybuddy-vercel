@@ -14,7 +14,7 @@ module.exports = async (req, res) => {
 
   if (!isAnyProviderConfigured()) {
     return res.status(503).json({
-      error: "AI document OCR/polishing requires server AI provider configuration.",
+      error: "Document AI assistance is temporarily unavailable. Please try again shortly.",
       code: "NO_AI_PROVIDER_CONFIGURED",
     });
   }

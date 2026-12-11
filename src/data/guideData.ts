@@ -420,9 +420,9 @@ export const GUIDE_FAQS: FaqItem[] = [
   },
   {
     id: "ai-providers",
-    question: "How does NOVA AI work and do I need to enter API keys?",
+    question: "How does NOVA AI work?",
     answer:
-      "Ordinary students never enter API keys—NOVA runs securely through Astrivo's authenticated backend using server-configured Google Gemini and OpenRouter fallback providers, with conversation and document history saved to your account.",
+      "NOVA is Astrivo's built-in intelligent study companion. Just sign in to ask questions, upload PDFs or lecture notes, switch tutoring modes (General, Exam Prep, Feynman, Coding, Planner), and save outputs directly into your Notes, Flashcards, Quizzes, or Tasks.",
   },
   {
     id: "vtu-grading",
