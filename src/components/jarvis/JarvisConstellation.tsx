@@ -107,6 +107,7 @@ interface JarvisConstellationProps {
   audioLevel: number; // 0..1 real-time mic or neural speech amplitude
   activeCluster: number | null;
   minimalHud: boolean;
+  telemetry?: Partial<Record<string, string>>;
   onSelectSubsystem: (node: JarvisSubsystemNode) => void;
 }
 
@@ -115,6 +116,7 @@ export const JarvisConstellation: React.FC<JarvisConstellationProps> = ({
   audioLevel,
   activeCluster,
   minimalHud,
+  telemetry,
   onSelectSubsystem,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -555,7 +557,7 @@ export const JarvisConstellation: React.FC<JarvisConstellationProps> = ({
                   {node.label}
                 </div>
                 <div className="font-mono-tabular text-[10px] text-slate-300/85 tracking-wide whitespace-nowrap mt-0.5">
-                  {node.subtitle}
+                  {telemetry?.[node.id] || node.subtitle}
                 </div>
               </button>
             );

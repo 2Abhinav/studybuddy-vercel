@@ -17,6 +17,7 @@ import {
   Maximize2,
   Menu,
   Moon,
+  Palette,
   PanelLeft,
   Play,
   Pause,
@@ -42,6 +43,8 @@ import { AstrivoSplash } from "./AstrivoSplash";
 import { WelcomeModal } from "../guide/WelcomeModal";
 import { SpotlightTour } from "../guide/SpotlightTour";
 import { AstrivoGuideWidget } from "../guide/AstrivoGuideWidget";
+import { FloatingJarvisWidget } from "../jarvis/FloatingJarvisWidget";
+import { THEME_PALETTES, resolvePaletteId } from "../../data/themes";
 
 const NAV_GROUPS = [
   {
@@ -126,6 +129,9 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
   const [searchFocused, setSearchFocused] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
   const [rainActive, setRainActive] = useState(() => isMixerActive());
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const isJarvisRoute = location.pathname.startsWith("/jarvis");
+  const activePaletteId = resolvePaletteId(data.theme);
 
   // Task Modal Form State
   const [tSubj, setTSubj] = useState("");
@@ -296,7 +302,10 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
   return (
     <div
       data-density={data.prefs.density}
-      className="min-h-dvh w-full overflow-x-hidden flex bg-[var(--bg)] text-[var(--text)]"
+      data-theme={isJarvisRoute ? "dark" : undefined}
+      className={`min-h-dvh w-full overflow-x-hidden flex ${
+        isJarvisRoute ? "bg-[#04060B] text-slate-100" : "bg-[var(--bg)] text-[var(--text)]"
+      }`}
     >
       <AstrivoSplash triggerKey={splashKey} onFinished={markSplashComplete} />
 
@@ -304,11 +313,17 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       <aside
         data-tour="sidebar-nav"
         aria-label="Primary Navigation"
-        className={`fixed top-0 left-0 bottom-0 z-40 flex flex-col bg-[var(--muted-bg)] border-r border-[var(--border)] transition-all duration-200 ${
+        className={`fixed top-0 left-0 bottom-0 z-40 flex flex-col border-r transition-all duration-200 ${
+          isJarvisRoute ? "bg-[#060911] border-white/10" : "bg-[var(--muted-bg)] border-[var(--border)]"
+        } ${
           collapsed ? "lg:w-[68px]" : "lg:w-[248px]"
         } w-[248px] ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
-        <div className="h-[56px] px-3.5 flex items-center justify-between border-b border-[var(--border)] relative">
+        <div
+          className={`h-[56px] px-3.5 flex items-center justify-between border-b relative ${
+            isJarvisRoute ? "border-white/10" : "border-[var(--border)]"
+          }`}
+        >
           <button
             type="button"
             onClick={() => {
@@ -359,7 +374,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
               className="flex items-center justify-between gap-2 rounded-[10px] bg-[var(--ink-band)] text-[var(--ink-band-text)] px-3 py-2.5 text-[12.5px] font-medium hover:opacity-95 transition cursor-pointer shadow-xs"
             >
               <span className="inline-flex items-center gap-2">
-                <Play className="w-3.5 h-3.5 text-[#8BC4A2]" />
+                <Play className="w-3.5 h-3.5 text-[color-mix(in_srgb,var(--accent)_55%,#FFFFFF)]" />
                 <span>{timerRunningOrPaused ? `Active · ${timerDisplay}` : "Start 25m Sprint"}</span>
               </span>
               <span className="font-mono-tabular text-[10.5px] text-[var(--ink-band-sub)]">Focus</span>
@@ -465,7 +480,13 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
           collapsed ? "lg:ml-[68px]" : "lg:ml-[248px]"
         }`}
       >
-        <header className="sticky top-0 z-30 h-[56px] bg-[color-mix(in_srgb,var(--bg)_92%,var(--surface))] border-b border-[var(--border)] px-3 md:px-6 flex items-center justify-between gap-3">
+        <header
+          className={`sticky top-0 z-30 h-[56px] border-b px-3 md:px-6 flex items-center justify-between gap-3 ${
+            isJarvisRoute
+              ? "bg-[#060911]/95 border-white/10 backdrop-blur-md text-slate-100"
+              : "bg-[color-mix(in_srgb,var(--bg)_92%,var(--surface))] border-[var(--border)]"
+          }`}
+        >
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -562,6 +583,94 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
               <StickyNote className="w-4 h-4" />
             </button>
 
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setPaletteOpen((v) => !v)}
+                title="Switch Color Theme"
+                aria-label="Switch Color Theme"
+                aria-expanded={paletteOpen}
+                className="w-8 h-8 inline-flex items-center justify-center rounded-[8px] text-[var(--text-secondary)] hover:bg-[var(--muted-bg)] hover:text-[var(--text)] cursor-pointer"
+              >
+                <Palette className="w-4 h-4" />
+              </button>
+
+              {paletteOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setPaletteOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-[264px] z-50 rounded-[12px] border border-[var(--border)] bg-[var(--surface-elevated)] p-2.5 shadow-xl">
+                    <div className="flex items-center justify-between px-1 pb-2 border-b border-[var(--border)] mb-2">
+                      <span className="font-mono-tabular text-[10.5px] uppercase tracking-[0.09em] font-semibold text-[var(--text-secondary)]">
+                        Quick Theme
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateData((prev) => ({
+                            ...prev,
+                            prefs: {
+                              ...prev.prefs,
+                              autoTheme: false,
+                              colorMode: isDark ? "light" : "dark",
+                            },
+                          }))
+                        }
+                        className="text-[11px] font-medium px-2 py-0.5 rounded-[6px] border border-[var(--border)] bg-[var(--muted-bg)] hover:border-[var(--accent)] cursor-pointer"
+                      >
+                        {isDark ? "Dark On" : "Light On"}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-1 max-h-[280px] overflow-y-auto">
+                      {THEME_PALETTES.map((pal) => {
+                        const selected = activePaletteId === pal.id;
+                        const swatches = isDark ? pal.darkSwatches : pal.lightSwatches;
+                        return (
+                          <button
+                            key={pal.id}
+                            type="button"
+                            onClick={() => {
+                              updateData((prev) => ({
+                                ...prev,
+                                theme: pal.label,
+                                ...(pal.defaultMode
+                                  ? { prefs: { ...prev.prefs, autoTheme: false, colorMode: pal.defaultMode } }
+                                  : {}),
+                              }));
+                              toast(`Theme switched to ${pal.label}`);
+                              setPaletteOpen(false);
+                            }}
+                            className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[8px] border text-left transition cursor-pointer ${
+                              selected
+                                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                                : "border-transparent hover:bg-[var(--muted-bg)] text-[var(--text)]"
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="text-[12.5px] font-medium truncate">{pal.label}</div>
+                              <div className="text-[10.5px] text-[var(--text-secondary)] truncate">{pal.subtitle}</div>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-black/15"
+                                style={{ background: swatches[0] }}
+                              />
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-black/15"
+                                style={{ background: swatches[2] }}
+                              />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() =>
@@ -624,7 +733,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
             onClick={() => navigate("/focus")}
             className="flex items-center gap-2 text-left cursor-pointer"
           >
-            <Timer className="w-4 h-4 text-[#8BC4A2]" />
+            <Timer className="w-4 h-4 text-[color-mix(in_srgb,var(--accent)_55%,#FFFFFF)]" />
             <div>
               <div className="text-[11px] text-[var(--ink-band-sub)] leading-none">
                 {timer.isBreak ? "Break" : timer.subject}
@@ -693,7 +802,9 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       <nav
         data-tour="mobile-nav"
         aria-label="Mobile Navigation"
-        className="lg:hidden fixed left-0 right-0 bottom-0 h-[calc(58px+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-around px-1 z-38"
+        className={`lg:hidden fixed left-0 right-0 bottom-0 h-[calc(58px+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] border-t flex items-center justify-around px-1 z-38 ${
+          isJarvisRoute ? "bg-[#060911] border-white/10" : "bg-[var(--surface)] border-[var(--border)]"
+        }`}
       >
         {MOBILE_TABS.map((t) => {
           const IconComp = t.icon;
@@ -959,6 +1070,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
 
       <WelcomeModal />
       <SpotlightTour />
+      <FloatingJarvisWidget />
       <AstrivoGuideWidget />
     </div>
   );

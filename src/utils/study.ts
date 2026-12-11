@@ -166,7 +166,7 @@ export function ensureDefaults(raw: unknown): StudyData {
     daily_goal: Number(d.daily_goal || 120),
     scratchpad: String(d.scratchpad || ""),
     notes_draft: String(d.notes_draft || ""),
-    theme: String(d.theme || "Warm Academic Light"),
+    theme: String(d.theme || "Astrivo Signature"),
     prefs: d.prefs && typeof d.prefs === "object"
       ? {
           colorMode: d.prefs.colorMode === "dark" ? "dark" : "light",

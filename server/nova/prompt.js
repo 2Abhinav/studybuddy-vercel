@@ -89,6 +89,7 @@ Supported action schemas:
    { "type": "switch_theme", "label": "Switch to Dark Mode", "payload": { "colorMode": "dark" } }
 
 Rules for actions:
+- ALWAYS emit the <nova_actions> block whenever the student asks to open/navigate to any page, start/control a focus timer, change theme, toggle ambient sound, save notes/flashcards, or add/complete tasks—never merely say "I opened it" without emitting the matching action!
 - Keep JSON strictly valid (no trailing commas, proper escaping).
 - For launch_quiz, ensure "answer" matches one of the 4 "options" verbatim.
 - For start_timer, keep minutes between 1 and 180.

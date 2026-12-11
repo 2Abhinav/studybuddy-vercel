@@ -24,6 +24,7 @@ import {
 } from "../src/utils/vtuGrade.ts";
 import { GUIDE_FAQS, PAGE_GUIDES, TOUR_STEPS, resolvePageGuide } from "../src/data/guideData.ts";
 import { FONT_OPTIONS, THEME_PALETTES, resolveFontId, resolvePaletteId } from "../src/data/themes.ts";
+import { inferFallbackJarvisActions } from "../src/utils/jarvisCommands.ts";
 
 test("ensureDefaults preserves all legacy studybuddy_data_v1 fields safely", () => {
   const legacy = {
@@ -196,9 +197,33 @@ test("Astrivo Guide state persistence and tour/page-guide registry integrity", (
 
   assert.ok(THEME_PALETTES.length >= 8);
   assert.ok(FONT_OPTIONS.length >= 6);
-  assert.equal(resolvePaletteId("Warm Academic Light"), "forest");
+  assert.equal(resolvePaletteId("Warm Academic Light"), "celestial");
+  assert.equal(resolvePaletteId("Warm Forest"), "forest");
   assert.equal(resolvePaletteId("Midnight Ocean"), "midnight-ocean");
   assert.equal(resolvePaletteId("nord-aurora"), "nord-aurora");
   assert.equal(resolveFontId("lexend"), "lexend");
   assert.equal(resolveFontId("unknown-font"), "modern");
+});
+
+test("JARVIS deterministic voice command parser reliably resolves navigation, timer, ambience, and theme intents", () => {
+  const navDash = inferFallbackJarvisActions("Jarvis open dashboard");
+  assert.equal(navDash.length, 1);
+  assert.equal(navDash[0].type, "navigate_page");
+  assert.equal(navDash[0].payload.route, "/dashboard");
+
+  const navCgpa = inferFallbackJarvisActions("take me to my vtu cgpa calculator");
+  assert.equal(navCgpa[0]?.type, "navigate_page");
+  assert.equal(navCgpa[0]?.payload.route, "/cgpa");
+
+  const startTimerCmd = inferFallbackJarvisActions("start a 45 minute focus timer and play rain");
+  assert.ok(startTimerCmd.some((a) => a.type === "start_timer" && a.payload.minutes === 45));
+  assert.ok(startTimerCmd.some((a) => a.type === "toggle_ambience" && a.payload.channel === "rain"));
+
+  const themeCmd = inferFallbackJarvisActions("switch to dark mode");
+  assert.ok(themeCmd.some((a) => a.type === "switch_theme" && a.payload.colorMode === "dark"));
+
+  const alreadyHasNav = inferFallbackJarvisActions("open planner", [
+    { id: "llm_nav", type: "navigate_page", label: "Open Planner", payload: { route: "/planner" } },
+  ]);
+  assert.equal(alreadyHasNav.length, 0);
 });

@@ -17,11 +17,18 @@ export interface FontOptionDef {
 
 export const THEME_PALETTES: ThemePaletteDef[] = [
   {
-    id: "forest",
-    label: "Warm Forest",
-    subtitle: "Warm linen & deep evergreen",
-    lightSwatches: ["#F6F4EE", "#1E3126", "#2E5A44"],
-    darkSwatches: ["#111412", "#19281F", "#689E7E"],
+    id: "celestial",
+    label: "Astrivo Signature",
+    subtitle: "Crisp alabaster & electric sapphire",
+    lightSwatches: ["#F4F7FC", "#0B1226", "#4F46E5"],
+    darkSwatches: ["#080C17", "#0D1631", "#7C8BFF"],
+  },
+  {
+    id: "nord-aurora",
+    label: "Arctic Aurora",
+    subtitle: "Frost slate & aurora emerald",
+    lightSwatches: ["#F2F7F6", "#132B29", "#1D786C"],
+    darkSwatches: ["#0D1414", "#152B28", "#4CD4BE"],
   },
   {
     id: "midnight-ocean",
@@ -36,6 +43,13 @@ export const THEME_PALETTES: ThemePaletteDef[] = [
     subtitle: "Slate alabaster & cobalt glow",
     lightSwatches: ["#F4F5F9", "#1B223D", "#3C4E9E"],
     darkSwatches: ["#10121A", "#19203A", "#8197FF"],
+  },
+  {
+    id: "graphite-violet",
+    label: "Obsidian Violet",
+    subtitle: "Cool quartz & amethyst aura",
+    lightSwatches: ["#F5F4F9", "#231B36", "#5E45A3"],
+    darkSwatches: ["#121018", "#201933", "#A78BFA"],
   },
   {
     id: "espresso-amber",
@@ -59,18 +73,11 @@ export const THEME_PALETTES: ThemePaletteDef[] = [
     darkSwatches: ["#0F1512", "#182B21", "#68CE96"],
   },
   {
-    id: "graphite-violet",
-    label: "Obsidian Violet",
-    subtitle: "Cool quartz & amethyst aura",
-    lightSwatches: ["#F5F4F9", "#231B36", "#5E45A3"],
-    darkSwatches: ["#121018", "#201933", "#A78BFA"],
-  },
-  {
-    id: "nord-aurora",
-    label: "Arctic Aurora",
-    subtitle: "Frost slate & aurora emerald",
-    lightSwatches: ["#F2F7F6", "#132B29", "#1D786C"],
-    darkSwatches: ["#0D1414", "#152B28", "#4CD4BE"],
+    id: "forest",
+    label: "Warm Forest",
+    subtitle: "Classic linen & deep evergreen",
+    lightSwatches: ["#F6F4EE", "#1E3126", "#2E5A44"],
+    darkSwatches: ["#111412", "#19281F", "#689E7E"],
   },
 ];
 
@@ -121,9 +128,10 @@ export const FONT_OPTIONS: FontOptionDef[] = [
 
 export function resolvePaletteId(raw?: string): string {
   const clean = String(raw || "").trim();
+  if (!clean || clean === "Warm Academic Light") return "celestial";
   const direct = THEME_PALETTES.find((t) => t.id === clean || t.label === clean);
   if (direct) return direct.id;
-  return "forest";
+  return "celestial";
 }
 
 export function resolveFontId(raw?: string): string {

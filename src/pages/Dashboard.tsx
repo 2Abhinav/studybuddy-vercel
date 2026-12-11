@@ -147,8 +147,8 @@ export const Dashboard: React.FC = () => {
 
       {/* Signature Asymmetric Hero Row */}
       <section data-tour="dashboard-overview" className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-5 mb-6">
-        {/* Deep Forest Editorial Welcome Stage */}
-        <div className="glow-hover rounded-[16px] bg-[var(--ink-band)] text-[var(--ink-band-text)] p-6 sm:p-7 flex flex-col justify-between shadow-sm border border-white/8">
+        {/* Signature Electric Sapphire Editorial Welcome Stage */}
+        <div className="interactive-hero rounded-[16px] bg-[var(--ink-band)] text-[var(--ink-band-text)] p-6 sm:p-7 flex flex-col justify-between shadow-sm border border-white/10">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 pb-3 border-b border-white/10">
               <div className="inline-flex items-center gap-2.5">
@@ -180,7 +180,7 @@ export const Dashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setOnboardDismissed(false)}
-                    className="text-[11.5px] font-medium text-[#8BC4A2] hover:underline cursor-pointer"
+                    className="text-[11.5px] font-medium text-[color-mix(in_srgb,var(--accent)_52%,#FFFFFF)] hover:underline cursor-pointer"
                   >
                     Open Setup Guide
                   </button>
@@ -249,7 +249,7 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Daily Goal Ring + Quick Studio Launcher */}
-        <Card interactive={false} className="!p-5 sm:!p-6 flex flex-col justify-between">
+        <Card className="!p-5 sm:!p-6 flex flex-col justify-between">
           <div className="flex items-center gap-4 sm:gap-5 pb-5 border-b border-[var(--border)]">
             <div className="relative w-[88px] h-[88px] sm:w-[104px] sm:h-[104px] shrink-0">
               <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
@@ -342,7 +342,7 @@ export const Dashboard: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-5 items-start">
         <div className="flex flex-col gap-5">
           {/* Priority Agenda */}
-          <Card interactive={false}>
+          <Card>
             <div className="flex items-center justify-between gap-3 mb-3.5">
               <div>
                 <h2 className="text-[15.5px] font-semibold tracking-tight">Today's Priority Agenda</h2>
@@ -415,7 +415,7 @@ export const Dashboard: React.FC = () => {
           </Card>
 
           {/* Weekly Study Rhythm Chart */}
-          <Card interactive={false}>
+          <Card>
             <div className="flex items-center justify-between gap-3 mb-4">
               <div>
                 <h2 className="text-[15.5px] font-semibold tracking-tight">Weekly Study Rhythm</h2>
@@ -452,7 +452,7 @@ export const Dashboard: React.FC = () => {
 
         {/* Right Contextual Rail */}
         <div className="flex flex-col gap-5">
-          <Card interactive={false}>
+          <Card>
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[14.5px] font-semibold">Upcoming Deadlines & Exams</h2>
               <Button size="xs" onClick={() => setExamModalOpen(true)}>
@@ -483,7 +483,7 @@ export const Dashboard: React.FC = () => {
             )}
           </Card>
 
-          <Card interactive={false}>
+          <Card>
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-[14.5px] font-semibold">Daily Habits</h2>
               <Button size="xs" onClick={() => navigate("/goals")}>
@@ -521,7 +521,7 @@ export const Dashboard: React.FC = () => {
             })}
           </Card>
 
-          <Card interactive={false}>
+          <Card>
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="inline-flex rounded-[8px] border border-[var(--border)] bg-[var(--muted-bg)] p-0.5">
                 <button

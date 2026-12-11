@@ -39,61 +39,30 @@ import {
   getNovaStatus,
   listNovaConversations,
   streamNovaChat,
-  synthesizeNovaTts,
   uploadNovaDocument,
   type NovaActionProposal,
   type NovaConversation,
   type NovaMessage,
   type NovaStatusInfo,
 } from "../services/novaService";
+import {
+  isEmpathyPrompt,
+  registerJarvisSpeechListeners,
+  speakJarvisText,
+  stopJarvisSpeech,
+  warmBrowserVoices,
+  type JarvisVoicePersona as VoicePersona,
+} from "../services/jarvisVoice";
+import { inferFallbackJarvisActions } from "../utils/jarvisCommands";
 import { isMixerActive, setMixerChannel, type MixerChannel } from "../utils/audio";
-
-type VoicePersona = "jarvis" | "empathy" | "mentor" | "coach";
+import { allSubjects, computeStreak, todayISO } from "../utils/study";
+import { computeWholeYearAndOverallCgpa, deriveSemestersFromSubjects } from "../utils/vtuGrade";
 
 const VOICE_QUICK_INTENTS = [
   "I feel overwhelmed and low on motivation right now",
   "Start a 25m focus sprint and turn on calming rain",
   "Summarize my pending tasks and build tonight's plan",
 ];
-
-function stripMarkdownForSpeech(raw: string): string {
-  return String(raw || "")
-    .replace(/```[\s\S]*?```/g, " Code example is displayed on your screen. ")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/https?:\/\/\S+/g, "")
-    .replace(/[#>*_~|]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 950);
-}
-
-function isEmpathyPrompt(text: string): boolean {
-  return /\b(depress|sad|anxious|anxiety|stress|stressed|overwhelm|burnt out|burnout|give up|hopeless|lonely|cry|tired of|can't focus|cant focus|scared|panic|motivat|mental health|calm me)\b/i.test(
-    text
-  );
-}
-
-function pickNaturalBrowserVoice(): SpeechSynthesisVoice | null {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices.length) return null;
-  // Strictly rank natural neural voices over robotic legacy SAPI engines
-  const priorityPatterns = [
-    /Natural.*English/i,
-    /Online \(Natural\).*English/i,
-    /Google UK English Male/i,
-    /Google US English/i,
-    /Daniel/i,
-    /Samantha/i,
-    /Ryan|Libby|Aria|Guy|Jenny/i,
-  ];
-  for (const pat of priorityPatterns) {
-    const match = voices.find((v) => pat.test(v.name) && v.lang.startsWith("en"));
-    if (match) return match;
-  }
-  return voices.find((v) => v.lang.startsWith("en") && !/espeak|david|zira/i.test(v.name)) || voices.find((v) => v.lang.startsWith("en")) || null;
-}
 
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -110,8 +79,11 @@ function blobToBase64(blob: Blob): Promise<string> {
 
 export const Jarvis: React.FC = () => {
   const {
+    data,
     updateData,
     toast,
+    timer,
+    timerRemSec,
     notesText,
     activeNotebook,
     startTimer,
@@ -175,14 +147,10 @@ export const Jarvis: React.FC = () => {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const micAudioCtxRef = useRef<AudioContext | null>(null);
-  const playbackAudioCtxRef = useRef<AudioContext | null>(null);
-  const playbackSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const micRafRef = useRef<number>(0);
-  const speakRafRef = useRef<number>(0);
   const abortRef = useRef<AbortController | null>(null);
-  const ttsAbortRef = useRef<number>(0);
-  const ttsCooldownUntilRef = useRef<number>(0);
   const vadStoppingRef = useRef(false);
+  const allowRelistenRef = useRef(false);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -229,17 +197,27 @@ export const Jarvis: React.FC = () => {
     return () => clearInterval(id);
   }, []);
 
-  // Initial API metadata
+  // Initial API metadata & shared voice singleton wiring
   useEffect(() => {
     getNovaStatus().then(setNovaStatus).catch(() => {});
     listNovaConversations()
       .then((list) => setConversations(list.filter((c) => c.mode === "jarvis" || c.title)))
       .catch(() => {});
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      const warmVoices = () => window.speechSynthesis.getVoices();
-      warmVoices();
-      window.speechSynthesis.onvoiceschanged = warmVoices;
-    }
+    warmBrowserVoices();
+    registerJarvisSpeechListeners({
+      onStateChange: (isSpeaking) => setSpeaking(isSpeaking),
+      onLevelChange: (lvl) => setAudioLevel(lvl),
+      onFinished: () => {
+        if (allowRelistenRef.current && handsFreeRef.current) {
+          setTimeout(() => {
+            startListeningRef.current();
+          }, 320);
+        }
+      },
+    });
+    return () => {
+      registerJarvisSpeechListeners({});
+    };
   }, []);
 
   // 4-7-8 Breathing loop
@@ -280,20 +258,8 @@ export const Jarvis: React.FC = () => {
   }, []);
 
   const stopSpeech = useCallback(() => {
-    ttsAbortRef.current += 1;
-    if (speakRafRef.current) {
-      cancelAnimationFrame(speakRafRef.current);
-      speakRafRef.current = 0;
-    }
-    if (playbackSourceRef.current) {
-      try { playbackSourceRef.current.stop(); } catch {}
-      playbackSourceRef.current = null;
-    }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-    setSpeaking(false);
-    setAudioLevel(0);
+    allowRelistenRef.current = false;
+    stopJarvisSpeech();
   }, []);
 
   const stopListening = useCallback(() => {
@@ -312,133 +278,23 @@ export const Jarvis: React.FC = () => {
   useEffect(() => {
     return () => {
       stopListening();
-      stopSpeech();
       abortRef.current?.abort();
     };
-  }, [stopListening, stopSpeech]);
+  }, [stopListening]);
 
-  const scheduleHandsFreeRelisten = useCallback((allow: boolean) => {
-    if (allow && handsFreeRef.current) {
-      setTimeout(() => {
-        startListeningRef.current();
-      }, 320);
-    }
-  }, []);
-
-  // ElevenLabs-grade Human Neural Voice Synthesis + Real-time Waveform Core Reactivity
+  // ElevenLabs / Neural Voice Synthesis via persistent singleton (survives page navigation)
   const speakResponse = useCallback(
     async (text: string, allowAutoRelisten: boolean, forcedPersona?: VoicePersona) => {
-      if (voiceMutedRef.current) return;
-      const clean = stripMarkdownForSpeech(text);
-      if (!clean) return;
-
-      stopSpeech();
-      const talkToken = ++ttsAbortRef.current;
+      allowRelistenRef.current = allowAutoRelisten;
       const persona = forcedPersona || (isEmpathyPrompt(text) ? "empathy" : personaRef.current);
-
-      const fallbackBrowserVoice = () => {
-        if (talkToken !== ttsAbortRef.current || voiceMutedRef.current) return;
-        if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-        try {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(clean);
-          const v = pickNaturalBrowserVoice();
-          if (v) utter.voice = v;
-          utter.rate = voiceRateRef.current;
-          utter.pitch = 0.98;
-          utter.onstart = () => setSpeaking(true);
-          utter.onend = () => {
-            setSpeaking(false);
-            scheduleHandsFreeRelisten(allowAutoRelisten);
-          };
-          utter.onerror = () => setSpeaking(false);
-          setSpeaking(true);
-          window.speechSynthesis.speak(utter);
-        } catch {
-          setSpeaking(false);
-        }
-      };
-
-      if (!studioVoiceRef.current || Date.now() < ttsCooldownUntilRef.current) {
-        fallbackBrowserVoice();
-        return;
-      }
-
-      setSpeaking(true);
-      try {
-        const ttsRes = await synthesizeNovaTts(clean, persona);
-        if (talkToken !== ttsAbortRef.current || voiceMutedRef.current) {
-          setSpeaking(false);
-          return;
-        }
-        if (!ttsRes.ok || !ttsRes.audioBase64) {
-          // Cache short cooldown on quota/unsupported so subsequent replies start speaking in <20ms
-          if ((ttsRes as any).reason === "quota" || (ttsRes as any).reason === "unsupported") {
-            ttsCooldownUntilRef.current = Date.now() + 5 * 60 * 1000;
-          }
-          fallbackBrowserVoice();
-          return;
-        }
-
-        // Decode WAV/MP3 cleanly through Web Audio API for ultra-smooth playback + real orb oscillation
-        const binStr = atob(ttsRes.audioBase64);
-        const bytes = new Uint8Array(binStr.length);
-        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-
-        const AudioCtx =
-          window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        if (!playbackAudioCtxRef.current || playbackAudioCtxRef.current.state === "closed") {
-          playbackAudioCtxRef.current = new AudioCtx();
-        }
-        const ctx = playbackAudioCtxRef.current;
-        if (ctx.state === "suspended") await ctx.resume();
-
-        const audioBuf = await ctx.decodeAudioData(bytes.buffer.slice(0));
-        if (talkToken !== ttsAbortRef.current || voiceMutedRef.current) {
-          setSpeaking(false);
-          return;
-        }
-
-        const source = ctx.createBufferSource();
-        source.buffer = audioBuf;
-        source.playbackRate.value = voiceRateRef.current;
-
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 128;
-        source.connect(analyser);
-        analyser.connect(ctx.destination);
-        playbackSourceRef.current = source;
-
-        const dataArr = new Uint8Array(analyser.frequencyBinCount);
-        const tickVisualizer = () => {
-          if (talkToken !== ttsAbortRef.current) return;
-          analyser.getByteFrequencyData(dataArr);
-          let sum = 0;
-          for (let i = 0; i < dataArr.length; i++) sum += dataArr[i];
-          setAudioLevel(Math.min(1, sum / dataArr.length / 95));
-          speakRafRef.current = requestAnimationFrame(tickVisualizer);
-        };
-        tickVisualizer();
-
-        source.onended = () => {
-          if (speakRafRef.current) {
-            cancelAnimationFrame(speakRafRef.current);
-            speakRafRef.current = 0;
-          }
-          playbackSourceRef.current = null;
-          setSpeaking(false);
-          setAudioLevel(0);
-          if (talkToken === ttsAbortRef.current) {
-            scheduleHandsFreeRelisten(allowAutoRelisten);
-          }
-        };
-
-        source.start(0);
-      } catch {
-        fallbackBrowserVoice();
-      }
+      await speakJarvisText(text, {
+        muted: voiceMutedRef.current,
+        studioEnabled: studioVoiceRef.current,
+        persona,
+        rate: voiceRateRef.current,
+      });
     },
-    [scheduleHandsFreeRelisten, stopSpeech]
+    []
   );
 
   // Execute real Astrivo website control & database actions
@@ -629,13 +485,15 @@ export const Jarvis: React.FC = () => {
               setThinking(false);
               setStreamingContent("");
               if (isEmpathyPrompt(done.content)) setEmpathyActive(true);
+              const extraActions = inferFallbackJarvisActions(prompt, done.actions || []);
+              const finalActions = [...(done.actions || []), ...extraActions];
               setMessages((prev) => [
                 ...prev,
-                { id: done.messageId, role: "assistant", content: done.content, actions: done.actions || [] },
+                { id: done.messageId, role: "assistant", content: done.content, actions: finalActions },
               ]);
 
-              if (done.actions?.length && autoExecRef.current) {
-                for (const act of done.actions) {
+              if (finalActions.length && autoExecRef.current) {
+                for (const act of finalActions) {
                   await executeJarvisAction(act);
                 }
               }
@@ -1061,6 +919,39 @@ export const Jarvis: React.FC = () => {
     [messages]
   );
 
+  const subsystemTelemetry = useMemo<Partial<Record<string, string>>>(() => {
+    const noteCount = Object.keys(data.notebooks || {}).length;
+    const dueCount = (data.tasks || []).filter((t) => !t.done).length;
+    const examCount = (data.exams || []).length;
+    const cardCount = Object.keys(data.cards || {}).length;
+    const quizCount = (data.quizzes || []).length;
+    const todayIso = todayISO(0);
+    const todayMins = (data.sessions || [])
+      .filter((s) => s.date === todayIso)
+      .reduce((sum, s) => sum + Number(s.minutes || 0), 0);
+    const timerRunning = Boolean(timer.end || timerRemSec > 0);
+    const streakDays = computeStreak(data.sessions || []);
+
+    const vtuSubjects = data.vtu_subjects || [];
+    const manualSemesters = data.vtu_semesters || [];
+    const effectiveSemesters = vtuSubjects.length ? deriveSemestersFromSubjects(vtuSubjects) : manualSemesters;
+    const cgpaSummary = computeWholeYearAndOverallCgpa(effectiveSemesters);
+    const subjectCount = allSubjects(data).length;
+
+    return {
+      memory: `${noteCount} ${noteCount === 1 ? "note" : "notes"} · ${conversations.length} chats`,
+      planner: `${dueCount} due · ${examCount} ${examCount === 1 ? "exam" : "exams"}`,
+      focus: timerRunning
+        ? `${Math.max(1, Math.ceil(timerRemSec / 60))}m live · ${todayMins}m today`
+        : `${todayMins}m today · zen ready`,
+      recall: `${cardCount} cards · ${quizCount} quizzes`,
+      wellness: `${streakDays}d streak · 4-7-8 care`,
+      academic: cgpaSummary.overallCgpa > 0
+        ? `CGPA ${cgpaSummary.overallCgpa.toFixed(2)} · ${subjectCount} subj`
+        : `${subjectCount} subjects · VTU ready`,
+    };
+  }, [conversations.length, data, timer.end, timerRemSec]);
+
   const displayName = (authUser?.name || memberName || "Student").split(/\s+/)[0];
   const liveDisplayResponse = streamingContent || latestAssistantMsg?.content || "";
 
@@ -1079,6 +970,7 @@ export const Jarvis: React.FC = () => {
         audioLevel={audioLevel}
         activeCluster={activeCluster}
         minimalHud={minimalHud}
+        telemetry={subsystemTelemetry}
         onSelectSubsystem={handleSubsystemSelect}
       />
 
@@ -1367,7 +1259,9 @@ export const Jarvis: React.FC = () => {
                 <div style={{ color: node.color }} className="font-mono-tabular text-[10px] font-bold uppercase tracking-[0.09em] whitespace-nowrap">
                   {node.label}
                 </div>
-                <div className="font-mono-tabular text-[9.5px] text-slate-400 whitespace-nowrap">{node.subtitle}</div>
+                <div className="font-mono-tabular text-[9.5px] text-slate-400 whitespace-nowrap">
+                  {subsystemTelemetry[node.id] || node.subtitle}
+                </div>
               </button>
             ))}
           </div>

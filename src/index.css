@@ -3,6 +3,63 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
+  --bg: #F4F7FC;
+  --surface: #FFFFFF;
+  --surface-elevated: #FFFFFF;
+  --muted-bg: #EAEFF8;
+  --surface-hover: #EFF4FD;
+  --text: #111827;
+  --text-secondary: #5B6478;
+  --border: #E0E7F3;
+  --border-strong: #C4D0E7;
+
+  --accent: #4F46E5;
+  --accent-hover: #4338CA;
+  --accent-soft: #E8EAFF;
+  --accent-ink: #312E81;
+  --ink-band: #0B1226;
+  --ink-band-muted: #162144;
+  --ink-band-text: #F8FAFC;
+  --ink-band-sub: #B7C5E3;
+
+  --danger: #D93848;
+  --danger-soft: #FEECEF;
+  --warning: #B45309;
+  --warning-soft: #FEF3C7;
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #080C17;
+  --surface: #0F1627;
+  --surface-elevated: #151F36;
+  --muted-bg: #131B2E;
+  --surface-hover: #1A2540;
+  --text: #EEF2FF;
+  --text-secondary: #94A3C4;
+  --border: #1F2A44;
+  --border-strong: #314168;
+
+  --accent: #7C8BFF;
+  --accent-hover: #94A0FF;
+  --accent-soft: #1D2452;
+  --accent-ink: #CFD8FF;
+  --ink-band: #0D1631;
+  --ink-band-muted: #17244B;
+  --ink-band-text: #F8FAFC;
+  --ink-band-sub: #AFC0E8;
+
+  --danger: #F87171;
+  --danger-soft: #311920;
+  --warning: #FBBF24;
+  --warning-soft: #2D2212;
+}
+
+/* Optional Classic Warm Forest Theme */
+:root[data-palette="forest"] {
   --bg: #F6F4EE;
   --surface: #FFFDF9;
   --surface-elevated: #FFFFFF;
@@ -12,27 +69,15 @@
   --text-secondary: #686E66;
   --border: #E3E0D6;
   --border-strong: #CCC7B9;
-
   --accent: #2E5A44;
   --accent-hover: #234735;
   --accent-soft: #DFECE4;
   --accent-ink: #1A3829;
   --ink-band: #1E3126;
   --ink-band-muted: #2B4536;
-  --ink-band-text: #F7F5EE;
   --ink-band-sub: #C6D5CB;
-
-  --danger: #B34039;
-  --danger-soft: #F9E9E7;
-  --warning: #99641F;
-  --warning-soft: #FAF0DF;
-
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
-
-[data-theme="dark"] {
+:root[data-theme="dark"][data-palette="forest"] {
   --bg: #111412;
   --surface: #181C19;
   --surface-elevated: #202521;
@@ -42,20 +87,13 @@
   --text-secondary: #98A097;
   --border: #2A302B;
   --border-strong: #3B433C;
-
   --accent: #689E7E;
   --accent-hover: #7AB190;
   --accent-soft: #1F3127;
   --accent-ink: #C2E5CE;
   --ink-band: #19281F;
   --ink-band-muted: #24392C;
-  --ink-band-text: #F3F2EC;
   --ink-band-sub: #A8BEB0;
-
-  --danger: #E06E66;
-  --danger-soft: #311D1B;
-  --warning: #DBA04C;
-  --warning-soft: #2E2416;
 }
 
 /* Curated User-Friendly Reading Font Families */
@@ -378,13 +416,49 @@ html, body {
   animation: skeletonPulse 1.5s ease-in-out infinite;
 }
 
-/* Editorial Interactive Surface Micro-Interactions & Dark Hover Glow */
+/* Editorial Interactive Surface Micro-Interactions, Forward Lift & Hover Glow */
+.interactive-hero {
+  position: relative;
+  overflow: hidden;
+  will-change: transform;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.interactive-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms ease;
+  background: radial-gradient(
+    380px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.14)),
+    transparent 68%
+  );
+}
+
+.interactive-hero:hover {
+  transform: translateY(-5px) scale(1.007);
+  border-color: color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, 0.25));
+  box-shadow:
+    0 20px 44px -12px rgba(7, 12, 28, 0.45),
+    0 0 28px -4px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.interactive-hero:hover::after {
+  opacity: 1;
+}
+
 .interactive-card {
   position: relative;
   overflow: hidden;
-  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+  will-change: transform;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 180ms ease,
-    box-shadow 220ms ease,
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 180ms ease;
 }
 
@@ -396,15 +470,18 @@ html, body {
   opacity: 0;
   transition: opacity 220ms ease;
   background: radial-gradient(
-    260px circle at var(--mx, 50%) var(--my, 50%),
-    color-mix(in srgb, var(--accent) 10%, transparent),
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 13%, transparent),
     transparent 70%
   );
 }
 
 .interactive-card:hover {
-  border-color: var(--border-strong);
-  box-shadow: 0 8px 22px rgba(30, 33, 30, 0.055);
+  transform: translateY(-4px) scale(1.004);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border-strong));
+  box-shadow:
+    0 14px 30px -10px color-mix(in srgb, var(--accent) 16%, rgba(15, 23, 42, 0.12)),
+    0 4px 10px -2px rgba(15, 23, 42, 0.05);
 }
 
 .interactive-card:hover::after {
@@ -414,21 +491,27 @@ html, body {
 [data-theme="dark"] .interactive-card::after {
   background: radial-gradient(
     300px circle at var(--mx, 50%) var(--my, 50%),
-    color-mix(in srgb, var(--accent) 22%, transparent),
+    color-mix(in srgb, var(--accent) 24%, transparent),
     transparent 68%
   );
 }
 
 [data-theme="dark"] .interactive-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 56%, var(--border));
+  transform: translateY(-4px) scale(1.005);
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--border));
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent),
-    0 0 26px -2px color-mix(in srgb, var(--accent) 32%, transparent),
-    0 12px 28px rgba(0, 0, 0, 0.42);
+    0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent),
+    0 0 28px -2px color-mix(in srgb, var(--accent) 36%, transparent),
+    0 16px 32px rgba(0, 0, 0, 0.48);
 }
 
-[data-theme="dark"] .glow-hover {
-  transition: border-color 180ms ease, box-shadow 200ms ease, transform 180ms ease, background-color 180ms ease;
+.glow-hover {
+  transition: border-color 180ms ease, box-shadow 220ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+}
+
+.glow-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--accent) 22%, rgba(15, 23, 42, 0.12));
 }
 
 [data-theme="dark"] .glow-hover:hover,
@@ -440,12 +523,20 @@ html, body {
 }
 
 .interactive-card.is-clickable:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  transform: translateY(-5px) scale(1.008);
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
 }
 
 .interactive-card.is-clickable:active {
-  transform: translateY(0) scale(0.992);
+  transform: translateY(-1px) scale(0.992);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interactive-hero:hover,
+  .interactive-card:hover,
+  .glow-hover:hover {
+    transform: none;
+  }
 }
 
 /* Dashboard Animated Astrivo Hero Brand Mark */
