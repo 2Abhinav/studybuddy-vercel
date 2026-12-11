@@ -20,6 +20,7 @@ const { extractActionsFromResponse, sanitizeStreamDelta } = require("../server/n
 const { computeStudentAcademicSnapshot } = require("../server/nova/vtuMath.js");
 const { buildProviderChain } = require("../server/nova/config.js");
 const { executeNovaChain } = require("../server/nova/adapters.js");
+const { wrapPcmAsWav } = require("../server/nova/tts.js");
 
 function makeCookieJar() {
   const map = new Map();
@@ -532,4 +533,78 @@ test("End-to-end NOVA authenticated endpoints, user isolation, conversations, SS
   );
   assert.equal(discoveryRes.model, "gemini-2.5-flash-discovered");
   assert.equal(discoveryRes.text, "Hello from discovered Gemini!");
+
+  // JARVIS Neural Voice WAV framing + /api/nova/tts + fastVoice multimodal audio turn
+  const fakePcm = Buffer.from([1, 2, 3, 4, 5, 6]);
+  const wavBuf = wrapPcmAsWav(fakePcm, 24000, 1, 16);
+  assert.equal(wavBuf.subarray(0, 4).toString("ascii"), "RIFF");
+  assert.equal(wavBuf.subarray(8, 12).toString("ascii"), "WAVE");
+  assert.equal(wavBuf.length, 44 + fakePcm.length);
+
+  process.env.GEMINI_API_KEY = "test-tts-key";
+  const ttsRes = await invoke(
+    novaHandler,
+    {
+      method: "POST",
+      url: "/api/nova/tts",
+      jar: jarA,
+      csrf: csrfA,
+      body: { text: "Hey! Ready whenever you are.", voicePreset: "jarvis" },
+    },
+    {
+      fetchImpl: async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [{ inlineData: { mimeType: "audio/L16;rate=24000", data: fakePcm.toString("base64") } }],
+              },
+            },
+          ],
+        }),
+      }),
+    }
+  );
+  assert.equal(ttsRes.status, 200);
+  assert.equal(ttsRes.data.ok, true);
+  assert.equal(ttsRes.data.mimeType, "audio/wav");
+
+  // JARVIS fastVoice audio turn sends inline_data audio + thinkingBudget: 0
+  let sentBody = null;
+  const audioChatRes = await invoke(
+    novaHandler,
+    {
+      method: "POST",
+      url: "/api/nova/chat",
+      jar: jarA,
+      csrf: csrfA,
+      body: {
+        message: "",
+        audioBase64: fakePcm.toString("base64"),
+        audioMime: "audio/webm",
+        mode: "jarvis",
+        fastVoice: true,
+        stream: false,
+      },
+    },
+    {
+      providerChain: [{ id: "gemini", apiKey: "mock-gem-key", model: "gemini-2.5-flash", fallbackModels: [] }],
+      fetchImpl: async (_url, opts) => {
+        sentBody = JSON.parse(opts.body);
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            candidates: [{ content: { parts: [{ text: "Hey there! How's it going?" }] } }],
+          }),
+        };
+      },
+    }
+  );
+  assert.equal(audioChatRes.status, 200);
+  assert.equal(sentBody?.generationConfig?.thinkingConfig?.thinkingBudget, 0);
+  assert.ok(sentBody?.contents?.[sentBody.contents.length - 1]?.parts?.[0]?.inline_data?.data);
+  delete process.env.GEMINI_API_KEY;
 });

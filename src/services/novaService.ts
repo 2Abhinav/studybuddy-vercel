@@ -185,10 +185,23 @@ export async function executeNovaActionRequest(action: NovaActionProposal): Prom
   });
 }
 
+export async function synthesizeNovaTts(
+  text: string,
+  voicePreset: "jarvis" | "mentor" | "empathy" | "coach" = "jarvis"
+): Promise<{ ok: boolean; audioBase64?: string; mimeType?: string; engine?: string; fallback?: string }> {
+  return novaFetchJson("/api/nova/tts", {
+    method: "POST",
+    body: JSON.stringify({ text, voicePreset }),
+  });
+}
+
 export async function streamNovaChat(
   payload: {
     conversationId?: string;
     message: string;
+    audioBase64?: string;
+    audioMime?: string;
+    fastVoice?: boolean;
     mode: NovaMode;
     documentIds: string[];
     attachments?: NovaAttachmentMeta[];

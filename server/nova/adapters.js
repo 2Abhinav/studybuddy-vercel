@@ -157,6 +157,26 @@ async function callGemini(entry, request, { fetchImpl, signal, onDelta }) {
         { text: normalizedMsgs[normalizedMsgs.length - 1]?.content || "Extract and transcribe all study content accurately." },
       ],
     });
+  } else if (request.audioBase64) {
+    for (let i = 0; i < normalizedMsgs.length - 1; i++) {
+      const m = normalizedMsgs[i];
+      contents.push({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }],
+      });
+    }
+    const lastUserPrompt =
+      normalizedMsgs[normalizedMsgs.length - 1]?.content &&
+      normalizedMsgs[normalizedMsgs.length - 1].content !== "[Voice message]"
+        ? normalizedMsgs[normalizedMsgs.length - 1].content
+        : "Listen carefully to the student's spoken audio and respond directly and naturally.";
+    contents.push({
+      role: "user",
+      parts: [
+        { inline_data: { mime_type: request.audioMime || "audio/webm", data: request.audioBase64 } },
+        { text: lastUserPrompt },
+      ],
+    });
   } else {
     for (const m of normalizedMsgs) {
       contents.push({
@@ -166,18 +186,26 @@ async function callGemini(entry, request, { fetchImpl, signal, onDelta }) {
     }
   }
 
-  const payload = {
+  const baseGenConfig = {
+    maxOutputTokens: Number(request.maxOutputTokens || 4096),
+    temperature: request.temperature ?? 0.55,
+  };
+
+  const buildPayloadForModel = (modelName, allowFastThink) => ({
     ...(systemText ? { system_instruction: { parts: [{ text: systemText }] } } : {}),
     contents,
     generationConfig: {
-      maxOutputTokens: Number(request.maxOutputTokens || 4096),
-      temperature: request.temperature ?? 0.55,
+      ...baseGenConfig,
+      ...(allowFastThink && request.fastVoice && /gemini-2\.5/i.test(modelName)
+        ? { thinkingConfig: { thinkingBudget: 0 } }
+        : {}),
     },
-  };
+  });
 
   const queue = [...new Set([entry.model, ...(entry.fallbackModels || [])].filter(Boolean))];
   const tried = new Set();
   let discoveredOnce = false;
+  let allowFastThink = true;
   let lastError = null;
 
   while (queue.length > 0 && tried.size < 8) {
@@ -192,7 +220,7 @@ async function callGemini(entry, request, { fetchImpl, signal, onDelta }) {
     const res = await fetchImpl(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(buildPayloadForModel(modelName, allowFastThink)),
       signal,
     });
 
@@ -206,6 +234,14 @@ async function callGemini(entry, request, { fetchImpl, signal, onDelta }) {
       try {
         console.error("[NOVA Gemini]", modelName, res.status, String(errMsg || "").slice(0, 180));
       } catch {}
+
+      // If thinkingConfig wasn't supported by a variant, strip it and retry same model once cleanly
+      if (res.status === 400 && allowFastThink && /thinking/i.test(errMsg)) {
+        allowFastThink = false;
+        tried.delete(modelName);
+        queue.unshift(modelName);
+        continue;
+      }
 
       lastError = classifyHttpError(entry.id, res.status, errMsg, modelName);
 

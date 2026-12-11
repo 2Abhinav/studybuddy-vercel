@@ -14,6 +14,7 @@ const {
 } = require("./nova/documents");
 const { buildNovaSystemPrompt, prepareConversationWindow } = require("./nova/prompt");
 const { executePersistentNovaAction, extractActionsFromResponse, sanitizeStreamDelta } = require("./nova/tools");
+const { synthesizeJarvisSpeech } = require("./nova/tts");
 
 function getSubPath(req, basePrefix) {
   if (req.query?.route) {
@@ -429,19 +430,46 @@ async function handleNovaRequest(req, res, deps = {}) {
       }
     }
 
+    // 5.5 Neural Speech Synthesis Endpoint (/api/nova/tts — human-sounding JARVIS voice, never exposes API keys)
+    if (req.method === "POST" && action === "tts") {
+      const auth = await requireStudentSession(req, res, true);
+      if (!auth) return;
+      const text = String(body.text || "").trim();
+      if (!text) return res.status(400).json({ error: "Missing text to synthesize." });
+      const voicePreset = ["jarvis", "mentor", "empathy", "coach"].includes(body.voicePreset)
+        ? body.voicePreset
+        : "jarvis";
+      try {
+        const audio = await synthesizeJarvisSpeech({ text, voicePreset }, deps);
+        if (!audio) {
+          return res.status(200).json({ ok: false, fallback: "browser" });
+        }
+        return res.status(200).json({
+          ok: true,
+          audioBase64: audio.audioBase64,
+          mimeType: audio.mimeType,
+          engine: audio.engine,
+        });
+      } catch {
+        return res.status(200).json({ ok: false, fallback: "browser" });
+      }
+    }
+
     // 6. Main Streaming / JSON Chat Endpoint (/api/nova/chat)
     if (req.method === "POST" && action === "chat") {
       const auth = await requireStudentSession(req, res, true);
       if (!auth) return;
 
-      const userMessage = String(body.message || "").trim();
+      const audioBase64 = typeof body.audioBase64 === "string" ? body.audioBase64.trim() : "";
+      const audioMime = typeof body.audioMime === "string" ? body.audioMime.trim() : "audio/webm";
+      if (audioBase64.length > 4 * 1024 * 1024) {
+        return res.status(413).json({ error: "Voice recording is too large." });
+      }
+
+      const rawUserMessage = String(body.message || "").trim();
+      const userMessage = rawUserMessage || (audioBase64 ? "[Voice message]" : "");
       if (!userMessage) return res.status(400).json({ error: "Please enter a message for NOVA." });
       if (userMessage.length > 24000) return res.status(413).json({ error: "Message is too long (max 24,000 characters)." });
-
-      const rate = await enforceUserNovaRateLimit(auth.user.id);
-      if (!rate.allowed) {
-        return res.status(429).json({ error: rate.message, code: "RATE_LIMITED" });
-      }
 
       if (!isAnyProviderConfigured() && !deps.providerChain?.length) {
         return res.status(503).json({
@@ -457,14 +485,33 @@ async function handleNovaRequest(req, res, deps = {}) {
       const docIds = Array.isArray(body.documentIds) ? body.documentIds.map(String).slice(0, 8) : [];
       const attachmentMeta = Array.isArray(body.attachments) ? body.attachments.slice(0, 8) : [];
       const now = new Date().toISOString();
+      const fastVoiceTurn =
+        Boolean(body.fastVoice) ||
+        (mode === "jarvis" && !docIds.length && (Boolean(audioBase64) || userMessage.length <= 220));
 
-      // Ensure or create user-owned conversation
+      // Run rate-limit check, conversation ensure, and workspace context load concurrently for minimum latency
       let convId = body.conversationId ? String(body.conversationId).trim() : "";
-      let conv = null;
-      if (convId) {
-        conv = await queryOne(`SELECT * FROM nova_conversations WHERE id = ? AND user_id = ?`, [convId, auth.user.id]);
-        if (!conv) return res.status(404).json({ error: "Conversation not found." });
-      } else {
+      const [rate, existingConv, studyContext] = await Promise.all([
+        enforceUserNovaRateLimit(auth.user.id),
+        convId ? queryOne(`SELECT * FROM nova_conversations WHERE id = ? AND user_id = ?`, [convId, auth.user.id]) : Promise.resolve(null),
+        body.includeWorkspaceContext === false
+          ? Promise.resolve({ notes: [], tasks: [], meta: {} })
+          : loadUserWorkspaceContext(
+              auth.user.id,
+              String(body.activeNoteTitle || ""),
+              String(body.activeNoteText || "")
+            ),
+      ]);
+
+      if (!rate.allowed) {
+        return res.status(429).json({ error: rate.message, code: "RATE_LIMITED" });
+      }
+      if (convId && !existingConv) {
+        return res.status(404).json({ error: "Conversation not found." });
+      }
+
+      let conv = existingConv;
+      if (!conv) {
         convId = `conv_${crypto.randomUUID()}`;
         const autoTitle = userMessage.replace(/\s+/g, " ").slice(0, 56) + (userMessage.length > 56 ? "..." : "");
         await execRaw(
@@ -475,11 +522,19 @@ async function handleNovaRequest(req, res, deps = {}) {
         conv = { id: convId, title: autoTitle, mode, summary: "", document_ids_json: JSON.stringify(docIds) };
       }
 
-      // Load conversation history + user study workspace + user-owned attached documents
-      const priorRows = await queryAll(
-        `SELECT id, role, content FROM nova_messages WHERE conversation_id = ? AND user_id = ? ORDER BY created_at ASC`,
-        [convId, auth.user.id]
-      );
+      // Load prior turns + attached docs concurrently
+      const [priorRows, attachedDocs] = await Promise.all([
+        queryAll(
+          `SELECT id, role, content FROM nova_messages WHERE conversation_id = ? AND user_id = ? ORDER BY created_at ASC`,
+          [convId, auth.user.id]
+        ),
+        docIds.length > 0
+          ? queryAll(
+              `SELECT * FROM nova_documents WHERE user_id = ? AND id IN (${docIds.map(() => "?").join(",")})`,
+              [auth.user.id, ...docIds]
+            )
+          : Promise.resolve([]),
+      ]);
 
       // If regenerating last reply, ignore/delete trailing assistant message cleanly
       let historySource = priorRows;
@@ -502,16 +557,6 @@ async function handleNovaRequest(req, res, deps = {}) {
           `INSERT INTO nova_messages (id, conversation_id, user_id, role, content, attachments_json, actions_json, created_at)
            VALUES (?, ?, ?, 'user', ?, ?, '[]', ?)`,
           [userMsgId, convId, auth.user.id, userMessage, JSON.stringify(attachmentMeta), now]
-        );
-      }
-
-      // Load user-owned attached documents
-      let attachedDocs = [];
-      if (docIds.length > 0) {
-        const placeholders = docIds.map(() => "?").join(",");
-        attachedDocs = await queryAll(
-          `SELECT * FROM nova_documents WHERE user_id = ? AND id IN (${placeholders})`,
-          [auth.user.id, ...docIds]
         );
       }
 
@@ -559,15 +604,6 @@ async function handleNovaRequest(req, res, deps = {}) {
           });
         }
       }
-
-      const studyContext =
-        body.includeWorkspaceContext === false
-          ? { notes: [], tasks: [], meta: {} }
-          : await loadUserWorkspaceContext(
-              auth.user.id,
-              String(body.activeNoteTitle || ""),
-              String(body.activeNoteText || "")
-            );
 
       const systemInstruction = buildNovaSystemPrompt({
         mode,
@@ -618,7 +654,10 @@ async function handleNovaRequest(req, res, deps = {}) {
             {
               systemInstruction,
               messages: messagesForModel,
-              maxOutputTokens: cfg.maxOutputTokens,
+              audioBase64,
+              audioMime,
+              fastVoice: fastVoiceTurn,
+              maxOutputTokens: fastVoiceTurn ? Math.min(1024, cfg.maxOutputTokens) : cfg.maxOutputTokens,
               temperature: mode === "code" ? 0.35 : 0.6,
               stream: true,
             },
@@ -691,7 +730,10 @@ async function handleNovaRequest(req, res, deps = {}) {
           {
             systemInstruction,
             messages: messagesForModel,
-            maxOutputTokens: cfg.maxOutputTokens,
+            audioBase64,
+            audioMime,
+            fastVoice: fastVoiceTurn,
+            maxOutputTokens: fastVoiceTurn ? Math.min(1024, cfg.maxOutputTokens) : cfg.maxOutputTokens,
             temperature: mode === "code" ? 0.35 : 0.6,
             stream: false,
           },

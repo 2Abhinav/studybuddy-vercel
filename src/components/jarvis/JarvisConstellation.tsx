@@ -8,7 +8,7 @@ export interface JarvisSubsystemNode {
   subtitle: string;
   color: string;
   rgb: [number, number, number];
-  /** Desktop percentage position (top/left inside stage) matching constellation clusters */
+  /** Desktop percentage position kept strictly in upper/outer ring so center core & bottom HUD never collide */
   desktopPos: { top: string; left: string };
   prompt: string;
   clusterIndex: number;
@@ -16,14 +16,44 @@ export interface JarvisSubsystemNode {
 
 export const JARVIS_SUBSYSTEMS: JarvisSubsystemNode[] = [
   {
+    id: "wellness",
+    label: "MIND WELLNESS",
+    subtitle: "calm · motivation · care",
+    color: "#FB7185",
+    rgb: [251, 113, 133],
+    desktopPos: { top: "16%", left: "36%" },
+    prompt: "I'm feeling stressed and low on energy right now. Talk me through calming down and taking one gentle tiny step forward.",
+    clusterIndex: 4,
+  },
+  {
     id: "memory",
     label: "MEMORY CORTEX",
     subtitle: "notes · summaries · recall",
     color: "#22D3EE",
     rgb: [34, 211, 238],
-    desktopPos: { top: "24%", left: "53%" },
+    desktopPos: { top: "21%", left: "64%" },
     prompt: "Summarize my active notes cleanly and pull out the 5 most important key terms.",
     clusterIndex: 0,
+  },
+  {
+    id: "recall",
+    label: "RECALL LAB",
+    subtitle: "flashcards · mock quiz",
+    color: "#A78BFA",
+    rgb: [167, 139, 250],
+    desktopPos: { top: "36%", left: "15%" },
+    prompt: "Create a quick 5-question practice quiz or flashcards from my weakest study topics right now.",
+    clusterIndex: 3,
+  },
+  {
+    id: "academic",
+    label: "ACADEMIC CORE",
+    subtitle: "vtu sgpa · cgpa · insights",
+    color: "#60A5FA",
+    rgb: [96, 165, 250],
+    desktopPos: { top: "34%", left: "84%" },
+    prompt: "Review my current VTU SGPA/CGPA progress and tell me what subject needs priority attention.",
+    clusterIndex: 5,
   },
   {
     id: "planner",
@@ -31,7 +61,7 @@ export const JARVIS_SUBSYSTEMS: JarvisSubsystemNode[] = [
     subtitle: "tasks · deadlines · plans",
     color: "#F59E0B",
     rgb: [245, 158, 11],
-    desktopPos: { top: "73%", left: "48%" },
+    desktopPos: { top: "53%", left: "19%" },
     prompt: "Check my pending planner tasks and exams, and build a realistic step-by-step plan for tonight.",
     clusterIndex: 1,
   },
@@ -41,39 +71,9 @@ export const JARVIS_SUBSYSTEMS: JarvisSubsystemNode[] = [
     subtitle: "timer · ambience · zen",
     color: "#34D399",
     rgb: [52, 211, 153],
-    desktopPos: { top: "73%", left: "73%" },
+    desktopPos: { top: "53%", left: "80%" },
     prompt: "Start a 25 minute focused study timer and turn on calming rain ambience so I can lock in.",
     clusterIndex: 2,
-  },
-  {
-    id: "recall",
-    label: "RECALL LAB",
-    subtitle: "flashcards · mock quiz",
-    color: "#A78BFA",
-    rgb: [167, 139, 250],
-    desktopPos: { top: "48%", left: "12%" },
-    prompt: "Create a quick 5-question practice quiz or flashcards from my weakest study topics right now.",
-    clusterIndex: 3,
-  },
-  {
-    id: "wellness",
-    label: "MIND WELLNESS",
-    subtitle: "calm · motivation · care",
-    color: "#FB7185",
-    rgb: [251, 113, 133],
-    desktopPos: { top: "17%", left: "44%" },
-    prompt: "I'm feeling stressed and low on energy right now. Talk me through calming down and taking one tiny step forward.",
-    clusterIndex: 4,
-  },
-  {
-    id: "academic",
-    label: "ACADEMIC CORE",
-    subtitle: "vtu sgpa · cgpa · insights",
-    color: "#60A5FA",
-    rgb: [96, 165, 250],
-    desktopPos: { top: "43%", left: "74%" },
-    prompt: "Review my current VTU SGPA/CGPA progress and tell me what subject needs priority attention.",
-    clusterIndex: 5,
   },
 ];
 
@@ -93,9 +93,18 @@ interface EdgePair {
   cluster: number;
 }
 
+interface Filament {
+  angle: number;
+  tilt: number;
+  len: number;
+  cluster: number;
+  speed: number;
+  phase: number;
+}
+
 interface JarvisConstellationProps {
   visualState: JarvisVisualState;
-  audioLevel: number; // 0..1 live microphone / speech amplitude
+  audioLevel: number; // 0..1 real-time mic or neural speech amplitude
   activeCluster: number | null;
   minimalHud: boolean;
   onSelectSubsystem: (node: JarvisSubsystemNode) => void;
@@ -109,12 +118,12 @@ export const JarvisConstellation: React.FC<JarvisConstellationProps> = ({
   onSelectSubsystem,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const stateRef = useRef({ visualState, audioLevel, activeCluster });
+  const stateRef = useRef({ visualState, audioLevel, activeCluster, minimalHud });
   const pointerRef = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
 
   useEffect(() => {
-    stateRef.current = { visualState, audioLevel, activeCluster };
-  }, [visualState, audioLevel, activeCluster]);
+    stateRef.current = { visualState, audioLevel, activeCluster, minimalHud };
+  }, [visualState, audioLevel, activeCluster, minimalHud]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -131,54 +140,63 @@ export const JarvisConstellation: React.FC<JarvisConstellationProps> = ({
       [96, 165, 250],  // Blue - Academic
     ];
 
-    // Cluster orbital centers around luminous solar core
+    // Cluster orbital centers matching our 6 floating subsystem nodes cleanly
     const clusterCenters: Array<[number, number, number]> = [
-      [0.18, -0.58, 0.25],
-      [0.05, 0.56, 0.35],
-      [0.64, 0.45, -0.2],
-      [-0.68, 0.08, 0.25],
-      [-0.12, -0.72, -0.25],
-      [0.68, -0.15, 0.15],
+      [0.32, -0.52, 0.25],  // Memory top-right
+      [-0.64, 0.22, 0.3],   // Planner lower-left
+      [0.62, 0.22, -0.18],  // Focus lower-right
+      [-0.74, -0.22, 0.22], // Recall mid-left
+      [-0.24, -0.62, -0.22],// Wellness top-left
+      [0.74, -0.2, 0.16],   // Academic mid-right
     ];
 
-    // Build deterministic spatial constellation nodes + synaptic links
     const particles: Particle3D[] = [];
-    const totalPerCluster = 28;
+    const totalPerCluster = 32;
     for (let c = 0; c < clusterCenters.length; c++) {
       const [cx, cy, cz] = clusterCenters[c];
       for (let i = 0; i < totalPerCluster; i++) {
-        const theta = (i * 2.399963) + c * 0.7;
-        const r = 0.14 + Math.sqrt((i + 1) / totalPerCluster) * 0.42;
-        const jitterZ = Math.sin(i * 1.9 + c) * 0.36;
+        const theta = i * 2.399963 + c * 0.65;
+        const r = 0.1 + Math.sqrt((i + 1) / totalPerCluster) * 0.44;
+        const jitterZ = Math.sin(i * 2.1 + c) * 0.36;
         particles.push({
-          bx: cx * 0.85 + Math.cos(theta) * r * 0.72,
-          by: cy * 0.85 + Math.sin(theta) * r * 0.65,
-          bz: cz * 0.85 + jitterZ * 0.55,
+          bx: cx * 0.82 + Math.cos(theta) * r * 0.68,
+          by: cy * 0.82 + Math.sin(theta) * r * 0.6,
+          bz: cz * 0.82 + jitterZ * 0.55,
           cluster: c,
-          size: i % 5 === 0 ? 2.4 : 1.35 + (i % 3) * 0.4,
-          phase: i * 0.47 + c * 1.3,
-          speed: 0.6 + (i % 4) * 0.22,
+          size: i % 5 === 0 ? 2.5 : 1.3 + (i % 3) * 0.38,
+          phase: i * 0.43 + c * 1.1,
+          speed: 0.65 + (i % 4) * 0.24,
         });
       }
     }
 
-    // Add outer ambient golden/white halo dust nodes
-    for (let i = 0; i < 42; i++) {
-      const ang = (i / 42) * Math.PI * 2;
-      const tilt = Math.sin(i * 1.7) * 0.35;
-      const rad = 0.86 + (i % 3) * 0.11;
+    // Outer ambient cosmic dust particles
+    for (let i = 0; i < 48; i++) {
+      const ang = (i / 48) * Math.PI * 2;
+      const tilt = Math.sin(i * 1.9) * 0.35;
+      const rad = 0.88 + (i % 4) * 0.1;
       particles.push({
         bx: Math.cos(ang) * rad,
-        by: Math.sin(ang) * rad * 0.52 + tilt * 0.28,
-        bz: Math.sin(ang + 1.1) * rad * 0.6,
+        by: Math.sin(ang) * rad * 0.48 + tilt * 0.25,
+        bz: Math.sin(ang + 1.2) * rad * 0.58,
         cluster: i % 6,
-        size: 1.5,
-        phase: i * 0.3,
-        speed: 0.35,
+        size: 1.4,
+        phase: i * 0.31,
+        speed: 0.36,
       });
     }
 
-    // Precompute synaptic edges within each cluster & sparse cross-links through the core
+    // High-energy shooting starburst filaments radiating from core (faithfully evoking Axon reference image)
+    const filaments: Filament[] = Array.from({ length: 34 }, (_, i) => ({
+      angle: (i / 34) * Math.PI * 2 + (i % 3) * 0.14,
+      tilt: Math.sin(i * 2.7) * 0.45,
+      len: 0.52 + (i % 5) * 0.16,
+      cluster: i % 6,
+      speed: 0.45 + (i % 4) * 0.18,
+      phase: i * 0.85,
+    }));
+
+    // Synaptic mesh edges within clusters and core bridges
     const edges: EdgePair[] = [];
     for (let i = 0; i < particles.length; i++) {
       for (let j = i + 1; j < particles.length; j++) {
@@ -187,23 +205,25 @@ export const JarvisConstellation: React.FC<JarvisConstellationProps> = ({
         const dz = particles[i].bz - particles[j].bz;
         const d2 = dx * dx + dy * dy + dz * dz;
         const sameCluster = particles[i].cluster === particles[j].cluster;
-        if ((sameCluster && d2 < 0.085) || (!sameCluster && d2 < 0.042 && (i + j) % 3 === 0)) {
+        if ((sameCluster && d2 < 0.082) || (!sameCluster && d2 < 0.045 && (i + j) % 3 === 0)) {
           edges.push({ a: i, b: j, cluster: particles[i].cluster });
         }
       }
     }
 
-    // Distant background starfield specks
-    const stars = Array.from({ length: 75 }, (_, i) => ({
-      x: ((Math.sin(i * 91.7) + 1) * 0.5),
-      y: ((Math.cos(i * 47.3) + 1) * 0.5),
-      a: 0.12 + (i % 5) * 0.06,
-      r: i % 4 === 0 ? 1.3 : 0.8,
+    // Distant starfield
+    const stars = Array.from({ length: 90 }, (_, i) => ({
+      x: (Math.sin(i * 91.7) + 1) * 0.5,
+      y: (Math.cos(i * 47.3) + 1) * 0.5,
+      a: 0.1 + (i % 6) * 0.055,
+      r: i % 4 === 0 ? 1.35 : 0.75,
     }));
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let width = 0;
     let height = 0;
+    let smoothLevel = 0;
+
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       width = Math.max(300, rect.width);
@@ -224,8 +244,8 @@ export const JarvisConstellation: React.FC<JarvisConstellationProps> = ({
     const onPointerMove = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      pointerRef.current.tx = ((e.clientX - rect.left) / rect.width - 0.5) * 0.38;
-      pointerRef.current.ty = ((e.clientY - rect.top) / rect.height - 0.5) * 0.28;
+      pointerRef.current.tx = ((e.clientX - rect.left) / rect.width - 0.5) * 0.34;
+      pointerRef.current.ty = ((e.clientY - rect.top) / rect.height - 0.5) * 0.24;
     };
     window.addEventListener("pointermove", onPointerMove, { passive: true });
 
@@ -234,101 +254,123 @@ export const JarvisConstellation: React.FC<JarvisConstellationProps> = ({
       lastTime = now;
       const t = now * 0.001;
 
-      const { visualState: vs, audioLevel: lvl, activeCluster: ac } = stateRef.current;
+      const { visualState: vs, audioLevel: rawLvl, activeCluster: ac, minimalHud: minHud } = stateRef.current;
 
-      // Smooth pointer parallax easing
+      // Smooth reactive envelope so the orb breathes organically
+      smoothLevel += (rawLvl - smoothLevel) * 0.22;
       pointerRef.current.x += (pointerRef.current.tx - pointerRef.current.x) * 0.06;
       pointerRef.current.y += (pointerRef.current.ty - pointerRef.current.y) * 0.06;
 
-      // Spin speed & energy surge driven by real voice state
       const rotSpeed =
-        vs === "thinking" ? 0.55 : vs === "speaking" ? 0.32 : vs === "listening" ? 0.24 : 0.11;
+        vs === "thinking" ? 0.55 : vs === "speaking" ? 0.28 : vs === "listening" ? 0.22 : 0.095;
       angle += dt * rotSpeed;
 
       const energy =
         vs === "listening"
-          ? 0.28 + Math.min(0.95, lvl * 1.45)
+          ? 0.28 + Math.min(0.98, smoothLevel * 1.6)
           : vs === "speaking"
-            ? 0.34 + (Math.sin(t * 9.5) * 0.5 + 0.5) * 0.42
+            ? 0.3 + Math.max(smoothLevel * 1.4, (Math.sin(t * 8.5) * 0.5 + 0.5) * 0.35)
             : vs === "thinking"
-              ? 0.42 + Math.sin(t * 5.2) * 0.2
+              ? 0.45 + Math.sin(t * 5.2) * 0.22
               : vs === "empathy"
-                ? 0.22 + Math.sin(t * 2.1) * 0.08
-                : 0.14 + Math.sin(t * 1.6) * 0.04;
+                ? 0.22 + Math.sin(t * 2) * 0.07
+                : 0.14 + Math.sin(t * 1.5) * 0.035;
 
-      // Deep space background with subtle ambient bloom
+      // Deep space background gradient
       const gradBg = ctx.createRadialGradient(
         width * 0.5,
-        height * 0.5,
+        height * 0.42,
         10,
         width * 0.5,
-        height * 0.5,
-        Math.max(width, height) * 0.72
+        height * 0.45,
+        Math.max(width, height) * 0.74
       );
       if (vs === "empathy") {
-        gradBg.addColorStop(0, "rgba(42, 18, 30, 0.96)");
+        gradBg.addColorStop(0, "rgba(44, 18, 32, 0.96)");
         gradBg.addColorStop(0.45, "rgba(10, 14, 24, 0.98)");
         gradBg.addColorStop(1, "#04060B");
       } else {
-        gradBg.addColorStop(0, "rgba(18, 28, 44, 0.92)");
+        gradBg.addColorStop(0, "rgba(18, 28, 46, 0.94)");
         gradBg.addColorStop(0.48, "rgba(8, 12, 20, 0.98)");
         gradBg.addColorStop(1, "#04060B");
       }
       ctx.fillStyle = gradBg;
       ctx.fillRect(0, 0, width, height);
 
-      // Subtle background starlight
+      // Subtle starlight
       for (const s of stars) {
-        ctx.fillStyle = `rgba(210, 228, 255, ${s.a + Math.sin(t * 1.2 + s.x * 10) * 0.05})`;
+        ctx.fillStyle = `rgba(215, 232, 255, ${s.a + Math.sin(t * 1.1 + s.x * 10) * 0.04})`;
         ctx.beginPath();
         ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
+      // Position center cleanly slightly above midpoint so bottom HUD & cards stay balanced
       const cxScreen = width * 0.5;
-      const cyScreen = height * (width < 640 ? 0.42 : 0.49);
-      const scale = Math.min(width, height) * (width < 640 ? 0.39 : 0.43) * (1 + energy * 0.08);
+      const cyScreen = height * (width < 640 ? 0.39 : 0.43);
+      const scale = Math.min(width, height) * (width < 640 ? 0.38 : 0.42) * (1 + energy * 0.09);
 
-      // Faint cosmic dotted orbital ring (green/cyan inspired by reference UI)
-      const ringRadiusX = scale * 1.18;
-      const ringRadiusY = scale * 0.42;
+      // Sweeping dotted orbital Saturn-like ring (#4ADE80 emerald / rose on empathy)
+      const ringRadiusX = scale * 1.24;
+      const ringRadiusY = scale * 0.39;
       ctx.save();
-      ctx.translate(cxScreen, cyScreen + scale * 0.08);
-      ctx.rotate(-0.18 + Math.sin(t * 0.25) * 0.05);
-      for (let i = 0; i < 64; i++) {
-        const a = (i / 64) * Math.PI * 2 + angle * 0.35;
+      ctx.translate(cxScreen, cyScreen + scale * 0.06);
+      ctx.rotate(-0.18 + Math.sin(t * 0.22) * 0.04);
+      for (let i = 0; i < 72; i++) {
+        const a = (i / 72) * Math.PI * 2 + angle * 0.32;
         const rx = Math.cos(a) * ringRadiusX;
         const ry = Math.sin(a) * ringRadiusY;
-        const frontFade = Math.sin(a) > 0 ? 0.65 : 0.2;
+        const frontFade = Math.sin(a) > 0 ? 0.72 : 0.22;
         ctx.fillStyle =
           vs === "empathy"
             ? `rgba(251, 113, 133, ${frontFade * 0.72})`
-            : `rgba(74, 222, 128, ${frontFade * 0.72})`;
+            : `rgba(74, 222, 128, ${frontFade * 0.75})`;
         ctx.beginPath();
-        ctx.arc(rx, ry, i % 4 === 0 ? 2.1 : 1.2, 0, Math.PI * 2);
+        ctx.arc(rx, ry, i % 4 === 0 ? 2.2 : 1.15, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
 
-      // Long radial telemetry rays extending outward subtly (signature of reference HUD)
+      // Long radial telemetry rays extending toward outer edges
       ctx.save();
       ctx.lineWidth = 0.7;
-      for (let r = 0; r < 10; r++) {
-        const rayAngle = (r / 10) * Math.PI * 2 + angle * 0.14;
-        ctx.strokeStyle = `rgba(180, 210, 255, ${0.06 + (r % 2) * 0.04})`;
+      for (let r = 0; r < 12; r++) {
+        const rayAngle = (r / 12) * Math.PI * 2 + angle * 0.12;
+        ctx.strokeStyle = `rgba(180, 210, 255, ${0.055 + (r % 2) * 0.035})`;
         ctx.beginPath();
         ctx.moveTo(cxScreen, cyScreen);
         ctx.lineTo(
-          cxScreen + Math.cos(rayAngle) * Math.max(width, height) * 0.75,
-          cyScreen + Math.sin(rayAngle) * Math.max(width, height) * 0.75
+          cxScreen + Math.cos(rayAngle) * Math.max(width, height) * 0.8,
+          cyScreen + Math.sin(rayAngle) * Math.max(width, height) * 0.8
         );
         ctx.stroke();
       }
       ctx.restore();
 
-      // Project all 3D particles with yaw + pitch rotation
+      // Shooting starburst energy filaments radiating from solar core
+      ctx.save();
+      for (const f of filaments) {
+        const fa = f.angle + angle * 0.35 + Math.sin(t * 0.5 + f.phase) * 0.05;
+        const fLen = scale * f.len * (1 + energy * 0.28 + Math.sin(t * f.speed + f.phase) * 0.1);
+        const rgb = paletteRgb[f.cluster];
+        const endX = cxScreen + Math.cos(fa) * fLen;
+        const endY = cyScreen + Math.sin(fa) * fLen * 0.78 + Math.sin(f.phase) * scale * f.tilt * 0.12;
+        const lg = ctx.createLinearGradient(cxScreen, cyScreen, endX, endY);
+        lg.addColorStop(0, `rgba(255, 245, 225, ${0.32 + energy * 0.2})`);
+        lg.addColorStop(0.55, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${0.26 + energy * 0.18})`);
+        lg.addColorStop(1, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
+        ctx.strokeStyle = lg;
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(cxScreen, cyScreen);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Project 3D particle nodes
       const yaw = angle + pointerRef.current.x;
-      const pitch = 0.24 + pointerRef.current.y + Math.sin(t * 0.4) * 0.06;
+      const pitch = 0.22 + pointerRef.current.y + Math.sin(t * 0.4) * 0.05;
       const cosY = Math.cos(yaw);
       const sinY = Math.sin(yaw);
       const cosP = Math.cos(pitch);
@@ -339,12 +381,11 @@ export const JarvisConstellation: React.FC<JarvisConstellationProps> = ({
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        const pulse = 1 + Math.sin(t * p.speed + p.phase) * (0.04 + energy * 0.11);
+        const pulse = 1 + Math.sin(t * p.speed + p.phase) * (0.04 + energy * 0.13);
         const px = p.bx * pulse;
         const py = p.by * pulse;
         const pz = p.bz * pulse;
 
-        // Rotate Y then X
         const x1 = px * cosY - pz * sinY;
         const z1 = px * sinY + pz * cosY;
         const y2 = py * cosP - z1 * sinP;
@@ -361,14 +402,14 @@ export const JarvisConstellation: React.FC<JarvisConstellationProps> = ({
         };
       }
 
-      // Draw synaptic constellation edges
-      ctx.lineWidth = 0.75;
+      // Synaptic wireframe links
+      ctx.lineWidth = 0.78;
       for (const e of edges) {
         const pa = projected[e.a];
         const pb = projected[e.b];
         const rgb = paletteRgb[e.cluster] || paletteRgb[0];
         const highlight = ac === e.cluster ? 1.55 : ac === null ? 1 : 0.55;
-        const depthAlpha = Math.max(0.1, Math.min(0.7, ((pa.z + pb.z) * 0.25 + 0.42) * highlight));
+        const depthAlpha = Math.max(0.11, Math.min(0.75, ((pa.z + pb.z) * 0.25 + 0.45) * highlight));
         ctx.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${depthAlpha})`;
         ctx.beginPath();
         ctx.moveTo(pa.x, pa.y);
@@ -376,62 +417,95 @@ export const JarvisConstellation: React.FC<JarvisConstellationProps> = ({
         ctx.stroke();
       }
 
-      // Draw particles sorted back-to-front lightly
+      // Glowing particles
       for (let i = 0; i < projected.length; i++) {
         const pt = projected[i];
         const rgb = paletteRgb[pt.cluster] || paletteRgb[0];
-        const highlight = ac === pt.cluster ? 1.4 : ac === null ? 1 : 0.6;
-        const alpha = Math.max(0.28, Math.min(0.98, (pt.z * 0.35 + 0.72) * highlight));
+        const highlight = ac === pt.cluster ? 1.45 : ac === null ? 1 : 0.6;
+        const alpha = Math.max(0.32, Math.min(0.98, (pt.z * 0.35 + 0.75) * highlight));
         ctx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, Math.max(0.9, pt.size * (1 + energy * 0.2)), 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, Math.max(0.95, pt.size * (1 + energy * 0.24)), 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Central Luminous Solar / Neural Core (matches the radiant flare in the reference images!)
-      const coreR = Math.min(width, height) * (0.17 + energy * 0.085);
-      const coreGlow = ctx.createRadialGradient(cxScreen, cyScreen, 2, cxScreen, cyScreen, coreR * 2.1);
+      // Desktop subtle leader lines tying each HUD badge toward center constellation
+      if (!minHud && width >= 768) {
+        ctx.save();
+        ctx.setLineDash([3, 4]);
+        ctx.lineWidth = 0.8;
+        for (const node of JARVIS_SUBSYSTEMS) {
+          const nx = (parseFloat(node.desktopPos.left) / 100) * width;
+          const ny = (parseFloat(node.desktopPos.top) / 100) * height;
+          const rgb = node.rgb;
+          ctx.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${ac === node.clusterIndex ? 0.55 : 0.22})`;
+          ctx.beginPath();
+          ctx.moveTo(cxScreen + (nx - cxScreen) * 0.28, cyScreen + (ny - cyScreen) * 0.28);
+          ctx.lineTo(nx, ny);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Central Luminous Supernova Core
+      const coreR = Math.min(width, height) * (0.165 + energy * 0.09);
+      const coreGlow = ctx.createRadialGradient(cxScreen, cyScreen, 2, cxScreen, cyScreen, coreR * 2.2);
       if (vs === "listening") {
-        coreGlow.addColorStop(0, "rgba(255, 255, 255, 0.98)");
-        coreGlow.addColorStop(0.18, "rgba(165, 243, 252, 0.88)");
-        coreGlow.addColorStop(0.45, "rgba(34, 211, 238, 0.32)");
+        coreGlow.addColorStop(0, "rgba(255, 255, 255, 1)");
+        coreGlow.addColorStop(0.18, "rgba(165, 243, 252, 0.92)");
+        coreGlow.addColorStop(0.45, "rgba(34, 211, 238, 0.35)");
         coreGlow.addColorStop(1, "rgba(34, 211, 238, 0)");
       } else if (vs === "empathy") {
-        coreGlow.addColorStop(0, "rgba(255, 245, 247, 0.96)");
-        coreGlow.addColorStop(0.22, "rgba(253, 164, 175, 0.85)");
-        coreGlow.addColorStop(0.5, "rgba(251, 113, 133, 0.28)");
+        coreGlow.addColorStop(0, "rgba(255, 245, 247, 0.98)");
+        coreGlow.addColorStop(0.22, "rgba(253, 164, 175, 0.88)");
+        coreGlow.addColorStop(0.5, "rgba(251, 113, 133, 0.32)");
         coreGlow.addColorStop(1, "rgba(251, 113, 133, 0)");
       } else if (vs === "thinking") {
-        coreGlow.addColorStop(0, "rgba(255, 252, 235, 0.98)");
-        coreGlow.addColorStop(0.2, "rgba(253, 224, 71, 0.88)");
-        coreGlow.addColorStop(0.48, "rgba(245, 158, 11, 0.34)");
+        coreGlow.addColorStop(0, "rgba(255, 252, 235, 1)");
+        coreGlow.addColorStop(0.2, "rgba(253, 224, 71, 0.9)");
+        coreGlow.addColorStop(0.48, "rgba(245, 158, 11, 0.36)");
         coreGlow.addColorStop(1, "rgba(245, 158, 11, 0)");
       } else {
-        coreGlow.addColorStop(0, "rgba(255, 252, 242, 0.98)");
-        coreGlow.addColorStop(0.19, "rgba(254, 215, 170, 0.86)");
-        coreGlow.addColorStop(0.45, "rgba(251, 146, 60, 0.28)");
-        coreGlow.addColorStop(0.75, "rgba(167, 139, 250, 0.12)");
+        coreGlow.addColorStop(0, "rgba(255, 252, 244, 1)");
+        coreGlow.addColorStop(0.2, "rgba(254, 215, 170, 0.9)");
+        coreGlow.addColorStop(0.46, "rgba(251, 146, 60, 0.32)");
+        coreGlow.addColorStop(0.76, "rgba(167, 139, 250, 0.14)");
         coreGlow.addColorStop(1, "rgba(56, 189, 248, 0)");
       }
       ctx.fillStyle = coreGlow;
       ctx.beginPath();
-      ctx.arc(cxScreen, cyScreen, coreR * 2.1, 0, Math.PI * 2);
+      ctx.arc(cxScreen, cyScreen, coreR * 2.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Dynamic outer pulse halo ring while listening / speaking
+      // Dynamic Live Audio Waveform Corona around the Core when listening or speaking
       if (vs === "listening" || vs === "speaking" || vs === "thinking") {
-        const ringPulse = coreR * (0.72 + ((t * 1.4) % 1) * 0.95);
-        const ringAlpha = Math.max(0, 0.45 * (1 - ((t * 1.4) % 1)));
-        ctx.strokeStyle =
-          vs === "listening"
-            ? `rgba(34, 211, 238, ${ringAlpha})`
-            : vs === "thinking"
-              ? `rgba(245, 158, 11, ${ringAlpha})`
-              : `rgba(253, 224, 71, ${ringAlpha})`;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(cxScreen, cyScreen, ringPulse, 0, Math.PI * 2);
-        ctx.stroke();
+        const bars = 48;
+        const baseRingR = coreR * 0.62;
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineWidth = 1.6;
+        for (let b = 0; b < bars; b++) {
+          const theta = (b / bars) * Math.PI * 2 + t * (vs === "thinking" ? 2.2 : 0.75);
+          const wave =
+            vs === "thinking"
+              ? Math.sin(t * 7 + b * 0.7) * 0.5 + 0.5
+              : Math.min(1, energy * (0.55 + Math.sin(t * 14 + b * 0.9) * 0.45));
+          const amp = 4 + wave * 24;
+          ctx.strokeStyle =
+            vs === "listening"
+              ? `rgba(34, 211, 238, ${0.42 + wave * 0.48})`
+              : vs === "thinking"
+                ? `rgba(251, 191, 36, ${0.4 + wave * 0.45})`
+                : `rgba(253, 224, 71, ${0.42 + wave * 0.48})`;
+          ctx.beginPath();
+          ctx.moveTo(cxScreen + Math.cos(theta) * baseRingR, cyScreen + Math.sin(theta) * baseRingR);
+          ctx.lineTo(
+            cxScreen + Math.cos(theta) * (baseRingR + amp),
+            cyScreen + Math.sin(theta) * (baseRingR + amp)
+          );
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       rafId = requestAnimationFrame(renderFrame);
@@ -450,7 +524,7 @@ export const JarvisConstellation: React.FC<JarvisConstellationProps> = ({
     <div className="absolute inset-0 overflow-hidden select-none">
       <canvas ref={canvasRef} className="w-full h-full block" />
 
-      {/* Desktop / Tablet Floating Spatial Subsystem HUD Badges */}
+      {/* Desktop / Tablet Non-Overlapping Spatial Subsystem HUD Badges */}
       {!minimalHud && (
         <div className="hidden md:block pointer-events-none absolute inset-0">
           {JARVIS_SUBSYSTEMS.map((node) => {
@@ -463,12 +537,12 @@ export const JarvisConstellation: React.FC<JarvisConstellationProps> = ({
                 style={{
                   top: node.desktopPos.top,
                   left: node.desktopPos.left,
-                  borderColor: isHighlighted ? node.color : `rgba(${node.rgb.join(",")}, 0.48)`,
+                  borderColor: isHighlighted ? node.color : `rgba(${node.rgb.join(",")}, 0.52)`,
                   boxShadow: isHighlighted
-                    ? `0 0 22px rgba(${node.rgb.join(",")}, 0.42), inset 0 0 12px rgba(${node.rgb.join(",")}, 0.16)`
-                    : `0 0 12px rgba(${node.rgb.join(",")}, 0.18)`,
+                    ? `0 0 26px rgba(${node.rgb.join(",")}, 0.45), inset 0 0 12px rgba(${node.rgb.join(",")}, 0.18)`
+                    : `0 4px 20px rgba(0,0,0,0.55), 0 0 14px rgba(${node.rgb.join(",")}, 0.16)`,
                 }}
-                className="pointer-events-auto group absolute -translate-x-1/2 -translate-y-1/2 rounded-[5px] border bg-[#070B12]/82 backdrop-blur-md px-3 py-1.5 text-left transition-all duration-200 hover:scale-105 cursor-pointer"
+                className="pointer-events-auto group absolute -translate-x-1/2 -translate-y-1/2 rounded-[6px] border bg-[#070B12]/84 backdrop-blur-md px-3 py-1.5 text-left transition-all duration-200 hover:scale-105 cursor-pointer"
               >
                 <div
                   style={{ color: node.color }}
