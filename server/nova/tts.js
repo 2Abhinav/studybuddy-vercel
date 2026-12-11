@@ -108,17 +108,15 @@ async function callGeminiTts(text, voicePreset, fetchImpl, signal) {
   if (!gemEntry?.apiKey) return { result: null, diag: "no_key" };
 
   const voiceName = TTS_VOICE_MAP[voicePreset] || TTS_VOICE_MAP.jarvis;
-  const promptText =
-    voicePreset === "empathy"
-      ? `Say warmly and gently: ${text}`
-      : `Say naturally and conversationally: ${text}`;
+  const promptText = voicePreset === "empathy" ? `Speak softly and warmly: ${text}` : text;
 
-  const ttsQueue = ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"];
+  const ttsQueue = ["gemini-2.5-flash-preview-tts"];
   const tried = new Set();
   let discovered = false;
   let lastDiag = "unreached";
+  let lastReason = "unavailable";
 
-  while (ttsQueue.length > 0 && tried.size < 6) {
+  while (ttsQueue.length > 0 && tried.size < 2) {
     const model = ttsQueue.shift();
     if (!model || tried.has(model)) continue;
     tried.add(model);
@@ -150,18 +148,18 @@ async function callGeminiTts(text, voicePreset, fetchImpl, signal) {
         errMsg = j?.error?.message || "";
       } catch {}
       lastDiag = `${model}:${res.status}:${String(errMsg || "").slice(0, 80)}`;
+      lastReason = res.status === 429 ? "quota" : res.status === 404 ? "unsupported" : `http_${res.status}`;
       try {
         console.error("[NOVA TTS]", model, res.status, String(errMsg || "").slice(0, 160));
       } catch {}
 
-      if (!discovered) {
+      if (res.status === 404 && !discovered) {
         discovered = true;
         const extra = await discoverGeminiTtsModels(gemEntry.apiKey, fetchImpl, signal);
-        for (const m of extra) {
-          if (!tried.has(m) && !ttsQueue.includes(m)) ttsQueue.push(m);
-        }
+        const flashTts = extra.find((m) => /flash.*tts/i.test(m) && !tried.has(m));
+        if (flashTts) ttsQueue.push(flashTts);
       }
-      if (res.status === 401 || res.status === 403) break;
+      if (res.status === 401 || res.status === 403 || res.status === 429) break;
       continue;
     }
 
@@ -171,6 +169,7 @@ async function callGeminiTts(text, voicePreset, fetchImpl, signal) {
     const inline = audioPart?.inlineData || audioPart?.inline_data;
     if (!inline?.data) {
       lastDiag = `${model}:empty_audio`;
+      lastReason = "empty_audio";
       continue;
     }
 
@@ -188,6 +187,7 @@ async function callGeminiTts(text, voicePreset, fetchImpl, signal) {
           engine: "neural-studio",
         },
         diag: "ok",
+        reason: "ok",
       };
     }
 
@@ -198,10 +198,11 @@ async function callGeminiTts(text, voicePreset, fetchImpl, signal) {
         engine: "neural-studio",
       },
       diag: "ok",
+      reason: "ok",
     };
   }
 
-  return { result: null, diag: lastDiag };
+  return { result: null, diag: lastDiag, reason: lastReason };
 }
 
 async function synthesizeJarvisSpeech({ text, voicePreset = "jarvis" }, deps = {}) {
@@ -210,7 +211,7 @@ async function synthesizeJarvisSpeech({ text, voicePreset = "jarvis" }, deps = {
 
   const fetchImpl = deps.fetchImpl || globalThis.fetch;
   const controller = new AbortController();
-  const timeoutHandle = setTimeout(() => controller.abort(new Error("TTS_TIMEOUT")), 10500);
+  const timeoutHandle = setTimeout(() => controller.abort(new Error("TTS_TIMEOUT")), 5500);
 
   try {
     const eleven = await callElevenLabsTts(clean, voicePreset, fetchImpl, controller.signal).catch(() => null);
@@ -219,10 +220,11 @@ async function synthesizeJarvisSpeech({ text, voicePreset = "jarvis" }, deps = {
     const gem = await callGeminiTts(clean, voicePreset, fetchImpl, controller.signal).catch((e) => ({
       result: null,
       diag: e?.message || "tts_err",
+      reason: String(e?.message || "").includes("TIMEOUT") ? "timeout" : "network_error",
     }));
     if (gem?.result) return gem.result;
 
-    return { ok: false, diag: gem?.diag || "unavailable" };
+    return { ok: false, diag: gem?.diag || "unavailable", reason: gem?.reason || "unavailable" };
   } finally {
     clearTimeout(timeoutHandle);
   }

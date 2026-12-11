@@ -180,6 +180,7 @@ export const Jarvis: React.FC = () => {
   const speakRafRef = useRef<number>(0);
   const abortRef = useRef<AbortController | null>(null);
   const ttsAbortRef = useRef<number>(0);
+  const ttsCooldownUntilRef = useRef<number>(0);
   const vadStoppingRef = useRef(false);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -357,7 +358,7 @@ export const Jarvis: React.FC = () => {
         }
       };
 
-      if (!studioVoiceRef.current) {
+      if (!studioVoiceRef.current || Date.now() < ttsCooldownUntilRef.current) {
         fallbackBrowserVoice();
         return;
       }
@@ -370,6 +371,10 @@ export const Jarvis: React.FC = () => {
           return;
         }
         if (!ttsRes.ok || !ttsRes.audioBase64) {
+          // Cache short cooldown on quota/unsupported so subsequent replies start speaking in <20ms
+          if ((ttsRes as any).reason === "quota" || (ttsRes as any).reason === "unsupported") {
+            ttsCooldownUntilRef.current = Date.now() + 5 * 60 * 1000;
+          }
           fallbackBrowserVoice();
           return;
         }
