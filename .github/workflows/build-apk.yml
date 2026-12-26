@@ -36,13 +36,17 @@ jobs:
           java-version: "21"
           distribution: "temurin"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept Android SDK Licenses & Prepare Build Tools
+      - name: Accept Android SDK Licenses & Prepare SDK
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" || true
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name "sdkmanager" 2>/dev/null | head -n 1)
+          echo "Using SDK_ROOT=$SDK_ROOT, SDKMANAGER=$SDKMANAGER"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" "platform-tools" "platforms;android-37" || true
+          fi
 
       - name: Install Dependencies & Build Web Assets
         run: |
@@ -68,7 +72,7 @@ jobs:
           if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
             echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > astrivo-release.jks
             KS_PASS="${{ secrets.ANDROID_KEYSTORE_PASS }}"
-            KS_ALIAS="${{ secrets.ANDROID_KEY_ALIAS }}"
+            KS_ALIAS="${{ secrets.ANDROID_KEYSTORE_ALIAS }}"
             KEY_PASS="${{ secrets.ANDROID_KEY_PASS }}"
           else
             keytool -genkeypair -v \
