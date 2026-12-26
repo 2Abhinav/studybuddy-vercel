@@ -48,11 +48,14 @@ jobs:
             "$SDKMANAGER" "platform-tools" "platforms;android-37" || true
           fi
 
-      - name: Install Dependencies & Build Web Assets
-        run: |
-          npm ci
-          npm run build
-          npx cap sync android
+      - name: Install Dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build Web Assets
+        run: npm run build
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
 
       - name: Compile Debug & Release APKs with Gradle
         run: |
