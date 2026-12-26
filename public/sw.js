@@ -1,5 +1,13 @@
-const CACHE_NAME = "astrivo-shell-v1";
-const PRECACHE_URLS = ["/", "/dashboard", "/astrivo-logo.jpg", "/manifest.webmanifest"];
+const CACHE_NAME = "astrivo-shell-v2";
+const PRECACHE_URLS = [
+  "/",
+  "/dashboard",
+  "/offline.html",
+  "/astrivo-logo.jpg",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/manifest.webmanifest",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -1,0 +1,118 @@
+name: Build Astrivo Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "capacitor.config.ts"
+      - "android/**"
+      - "public/icons/**"
+      - "public/offline.html"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Build Signed Astrivo APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Java JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK Licenses & Prepare Build Tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" || true
+
+      - name: Install Dependencies & Build Web Assets
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Compile Debug & Release APKs with Gradle
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug assembleRelease --no-daemon
+
+      - name: Sign Release APK
+        run: |
+          mkdir -p release-apks
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-apks/Astrivo-debug.apk
+
+          UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name "zipalign" | sort -V | tail -n 1)
+
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > astrivo-release.jks
+            KS_PASS="${{ secrets.ANDROID_KEYSTORE_PASS }}"
+            KS_ALIAS="${{ secrets.ANDROID_KEY_ALIAS }}"
+            KEY_PASS="${{ secrets.ANDROID_KEY_PASS }}"
+          else
+            keytool -genkeypair -v \
+              -keystore astrivo-release.jks \
+              -storepass "astrivo2026" \
+              -alias "astrivo" \
+              -keypass "astrivo2026" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Astrivo, OU=Engineering, O=Astrivo, L=Bengaluru, S=KA, C=IN"
+            KS_PASS="astrivo2026"
+            KS_ALIAS="astrivo"
+            KEY_PASS="astrivo2026"
+          fi
+
+          "$ZIPALIGN" -f -p 4 "$UNSIGNED_APK" release-apks/Astrivo-aligned.apk
+          "$APKSIGNER" sign \
+            --ks astrivo-release.jks \
+            --ks-pass "pass:$KS_PASS" \
+            --ks-key-alias "$KS_ALIAS" \
+            --key-pass "pass:$KEY_PASS" \
+            --out release-apks/Astrivo.apk \
+            release-apks/Astrivo-aligned.apk
+          rm -f release-apks/Astrivo-aligned.apk astrivo-release.jks
+          ls -lh release-apks/
+
+      - name: Upload APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Astrivo-Android-APK
+          path: |
+            release-apks/Astrivo.apk
+            release-apks/Astrivo-debug.apk
+          retention-days: 90
+
+      - name: Publish APK to GitHub Release (android-latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Astrivo Android App (Live OTA Shell)
+          body: |
+            Installable Android APK for **Astrivo** (`com.astrivo.app`).
+            - Automatically stays in sync with live updates deployed to `https://studybuddy-vercel-ashen.vercel.app`.
+            - Includes native microphone permission support for **JARVIS Voice** and **NOVA Dictation**.
+            - Download **`Astrivo.apk`** below to install on Android 8.0+.
+          files: |
+            release-apks/Astrivo.apk
+            release-apks/Astrivo-debug.apk

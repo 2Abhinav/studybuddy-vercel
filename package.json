@@ -13,9 +13,12 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed-admin": "node scripts/seed-admin.mjs",
+    "android:sync": "npm run build && node ./node_modules/@capacitor/cli/bin/capacitor sync android",
     "test": "node --test --test-concurrency=1 tests/study.test.ts tests/auth-admin-security.test.mjs tests/nova.test.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "@libsql/client": "^0.18.0",
     "bcryptjs": "^3.0.3",
     "lucide-react": "^1.88.0",
@@ -25,6 +28,7 @@
     "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/bcryptjs": "^2.4.6",
     "@types/react": "^19.3.3",

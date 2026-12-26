@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Astrivo</string>
+    <string name="title_activity_main">Astrivo</string>
+    <string name="package_name">com.astrivo.app</string>
+    <string name="custom_url_scheme">com.astrivo.app</string>
+</resources>
