@@ -406,10 +406,11 @@ export const FloatingJarvisWidget: React.FC = () => {
 
   if (isOnJarvisPage || zenOpen || welcomeOpen || tourActive || customSpotlight) return null;
 
-  const posClass = `${timerRunningOrPaused ? "bottom-[122px]" : "bottom-[70px]"} md:bottom-5 left-3 lg:left-[264px]`;
+  const hideMobileOverlay = location.pathname.startsWith("/nova") || location.pathname.startsWith("/focus");
+  const posClass = `${timerRunningOrPaused ? "bottom-[126px]" : "bottom-[76px]"} lg:bottom-5 left-3 lg:left-[264px]`;
 
   return (
-    <div className={`fixed ${posClass} z-44 transition-all duration-200`}>
+    <div className={`fixed ${posClass} z-37 transition-all duration-200 ${hideMobileOverlay ? "hidden lg:block" : ""}`}>
       {open && (
         <div className="mb-2.5 w-[min(340px,calc(100vw-24px))] rounded-[14px] border border-cyan-400/35 bg-[#080C16]/95 text-slate-100 backdrop-blur-xl p-3.5 shadow-[0_14px_38px_rgba(0,0,0,0.65)] space-y-2.5">
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">

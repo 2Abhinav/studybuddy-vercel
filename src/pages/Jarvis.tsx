@@ -938,17 +938,19 @@ export const Jarvis: React.FC = () => {
     const cgpaSummary = computeWholeYearAndOverallCgpa(effectiveSemesters);
     const subjectCount = allSubjects(data).length;
 
+    const subjTotal = vtuSubjects.length || subjectCount;
+
     return {
-      memory: `${noteCount} ${noteCount === 1 ? "note" : "notes"} · ${conversations.length} chats`,
+      memory: `${noteCount} ${noteCount === 1 ? "note" : "notes"} · ${conversations.length} ${conversations.length === 1 ? "chat" : "chats"}`,
       planner: `${dueCount} due · ${examCount} ${examCount === 1 ? "exam" : "exams"}`,
       focus: timerRunning
         ? `${Math.max(1, Math.ceil(timerRemSec / 60))}m live · ${todayMins}m today`
         : `${todayMins}m today · zen ready`,
-      recall: `${cardCount} cards · ${quizCount} quizzes`,
+      recall: `${cardCount} ${cardCount === 1 ? "card" : "cards"} · ${quizCount} ${quizCount === 1 ? "quiz" : "quizzes"}`,
       wellness: `${streakDays}d streak · 4-7-8 care`,
       academic: cgpaSummary.overallCgpa > 0
-        ? `CGPA ${cgpaSummary.overallCgpa.toFixed(2)} · ${subjectCount} subj`
-        : `${subjectCount} subjects · VTU ready`,
+        ? `CGPA ${cgpaSummary.overallCgpa.toFixed(2)} · ${subjTotal} ${subjTotal === 1 ? "subj" : "subjs"}`
+        : `${subjTotal} ${subjTotal === 1 ? "subj" : "subjs"} · VTU ready`,
     };
   }, [conversations.length, data, timer.end, timerRemSec]);
 
@@ -1254,12 +1256,12 @@ export const Jarvis: React.FC = () => {
                 type="button"
                 onClick={() => handleSubsystemSelect(node)}
                 style={{ borderColor: `rgba(${node.rgb.join(",")}, 0.55)` }}
-                className="shrink-0 rounded-[5px] border bg-[#070B12]/88 px-2.5 py-1 text-left cursor-pointer"
+                className="shrink-0 min-w-[138px] max-w-[205px] rounded-[5px] border bg-[#070B12]/88 px-2.5 py-1 text-left cursor-pointer"
               >
                 <div style={{ color: node.color }} className="font-mono-tabular text-[10px] font-bold uppercase tracking-[0.09em] whitespace-nowrap">
                   {node.label}
                 </div>
-                <div className="font-mono-tabular text-[9.5px] text-slate-400 whitespace-nowrap">
+                <div className="font-mono-tabular text-[9.5px] text-slate-300 truncate">
                   {subsystemTelemetry[node.id] || node.subtitle}
                 </div>
               </button>

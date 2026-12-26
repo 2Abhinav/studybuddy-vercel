@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   Calculator,
   CalendarRange,
+  Camera,
   CheckCircle2,
   GraduationCap,
   Plus,
@@ -10,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useStudy } from "../context/StudyContext";
+import { extractVtuMarksCardFromImage } from "../services/aiService";
 import type { VtuGradeLetter, VtuSchemeMode, VtuSubjectEntry } from "../types/study";
 import {
   DRAIT_VTU_GRADE_TABLE,
@@ -37,6 +39,8 @@ export const CgpaCalculator: React.FC = () => {
   const [subjCredits, setSubjCredits] = useState("4");
   const [subjMarks, setSubjMarks] = useState("");
   const [subjGrade, setSubjGrade] = useState<VtuGradeLetter>("A+");
+  const [scanningCard, setScanningCard] = useState(false);
+  const ocrInputRef = useRef<HTMLInputElement | null>(null);
 
   const scheme: VtuSchemeMode = data.vtu_scheme || "2022";
   const subjects = data.vtu_subjects || [];
@@ -203,14 +207,52 @@ export const CgpaCalculator: React.FC = () => {
     toast(`Synced ${subjectDerivedSemesters.length} semester(s) from subject grades.`);
   };
 
+  const handleScanMarksCard = async (file: File | undefined) => {
+    if (!file) return;
+    const targetSem = activeSem === 0 ? 1 : activeSem;
+    setScanningCard(true);
+    try {
+      const parsed = await extractVtuMarksCardFromImage(file);
+      const stamp = Date.now();
+      const validLetters = new Set(["O", "A+", "A", "B+", "B", "C", "P", "F"]);
+      const entries: VtuSubjectEntry[] = parsed.map((row, idx) => {
+        const letter =
+          row.grade && validLetters.has(row.grade)
+            ? (row.grade as VtuGradeLetter)
+            : row.marks !== null
+              ? marksToVtuGrade(row.marks)
+              : "A";
+        return {
+          id: `vtu_ocr_${stamp}_${idx}`,
+          semester: targetSem,
+          code: row.code,
+          name: row.name,
+          credits: row.credits,
+          marks: row.marks,
+          grade: letter,
+        };
+      });
+      updateData((prev) => ({
+        ...prev,
+        vtu_subjects: [...(prev.vtu_subjects || []), ...entries],
+      }));
+      toast(`Imported ${entries.length} subjects from marks card into Semester ${targetSem}.`);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not read subjects from marks card.");
+    } finally {
+      setScanningCard(false);
+      if (ocrInputRef.current) ocrInputRef.current.value = "";
+    }
+  };
+
   return (
-    <div>
+    <div className="min-w-0 w-full">
       <PageHeader
         eyebrow="Dr. AIT · VTU CBCS"
         title="SGPA & CGPA Counter"
         subtitle="10-point CBCS grading system for Dr. Ambedkar Institute of Technology under VTU — subject-wise SGPA/CGPA and whole-year overall CGPA"
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <select
               aria-label="VTU Percentage Conversion Scheme"
               value={scheme}
@@ -220,7 +262,7 @@ export const CgpaCalculator: React.FC = () => {
                   vtu_scheme: e.target.value === "2018" ? "2018" : "2022",
                 }))
               }
-              className={`${selectClass} !w-auto min-w-[210px]`}
+              className={`${selectClass} w-full sm:!w-auto sm:min-w-[210px]`}
             >
               <option value="2022">VTU 2021/2022 Scheme (CGPA × 10)</option>
               <option value="2018">VTU 2018 Scheme ((CGPA − 0.75) × 10)</option>
@@ -304,6 +346,23 @@ export const CgpaCalculator: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           {tab === "subjects" ? (
             <>
+              <input
+                ref={ocrInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={(e) => handleScanMarksCard(e.target.files?.[0])}
+              />
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={scanningCard}
+                onClick={() => ocrInputRef.current?.click()}
+                title="Scan a Dr. AIT / VTU marks card image or result screenshot"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                {scanningCard ? "Scanning..." : "Scan Marks Card"}
+              </Button>
               <Button size="sm" onClick={handleLoadSample}>
                 Load Sample Sem {activeSem === 0 ? 1 : activeSem}
               </Button>
@@ -455,8 +514,8 @@ export const CgpaCalculator: React.FC = () => {
           </Card>
 
           {/* Subject Table */}
-          <Card interactive={false} className="!p-0 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+          <Card interactive={false} className="!p-0 overflow-hidden min-w-0 w-full">
+            <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
               <div className="text-[14px] font-semibold">
                 {activeSem === 0 ? "All Semesters — Subject-Wise Breakdown" : `Semester ${activeSem} Subjects`}
               </div>
@@ -469,8 +528,8 @@ export const CgpaCalculator: React.FC = () => {
             </div>
 
             {visibleSubjects.length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+              <div className="w-full max-w-full overflow-x-auto">
+                <table className="w-full min-w-[600px] text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[var(--border)] bg-[var(--muted-bg)]/60 text-[11.5px] uppercase tracking-wider text-[var(--text-secondary)]">
                       <th className="py-2.5 px-4 font-semibold">Sem</th>

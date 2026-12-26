@@ -86,14 +86,15 @@ export const AstrivoGuideWidget: React.FC = () => {
   const hasResumeStep = !data.guide.tourCompleted && (data.guide.lastStep || 0) > 0;
   const resumeStepNumber = Math.min(TOUR_STEPS.length, (data.guide.lastStep || 0) + 1);
 
-  // Compute safe non-overlapping bottom-right coordinates across mobile + desktop + active mini-timer
+  // Compute safe non-overlapping bottom-right coordinates across mobile + tablet (< lg bottom nav) + desktop + active mini-timer
+  const hideMobilePill = location.pathname.startsWith("/nova") || location.pathname.startsWith("/focus");
   const launcherPositionClass = `${
-    timerRunningOrPaused ? "bottom-[122px]" : "bottom-[70px]"
-  } ${desktopMiniTimerVisible ? "md:bottom-[80px]" : "md:bottom-5"} right-3 md:right-5`;
+    timerRunningOrPaused ? "bottom-[126px]" : "bottom-[76px]"
+  } ${desktopMiniTimerVisible ? "lg:bottom-[80px]" : "lg:bottom-5"} right-3 lg:right-5`;
 
   const panelPositionClass = `${
-    timerRunningOrPaused ? "bottom-[170px]" : "bottom-[118px]"
-  } ${desktopMiniTimerVisible ? "md:bottom-[132px]" : "md:bottom-[68px]"} left-3 right-3 sm:left-auto sm:right-5 sm:w-[392px]`;
+    timerRunningOrPaused ? "bottom-[176px]" : "bottom-[124px]"
+  } ${desktopMiniTimerVisible ? "lg:bottom-[132px]" : "lg:bottom-[68px]"} left-3 right-3 sm:left-auto sm:right-5 sm:w-[392px]`;
 
   return (
     <>
@@ -415,9 +416,11 @@ export const AstrivoGuideWidget: React.FC = () => {
           if (!helpOpen) setHelpView("menu");
           setHelpOpen((o) => !o);
         }}
-        className={`fixed ${launcherPositionClass} z-56 inline-flex items-center gap-1.5 sm:gap-2 h-[38px] sm:h-[40px] px-3 sm:px-3.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] shadow-[0_8px_24px_rgba(24,33,27,0.16)] transition-all duration-150 active:scale-[0.97] cursor-pointer`}
+        className={`fixed ${launcherPositionClass} z-56 ${
+          hideMobilePill ? "hidden lg:inline-flex" : "inline-flex"
+        } items-center gap-1.5 sm:gap-2 h-[38px] sm:h-[40px] px-3 sm:px-3.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] shadow-[0_8px_24px_rgba(24,33,27,0.16)] transition-all duration-150 active:scale-[0.97] cursor-pointer`}
       >
-        <span className="w-6 h-6 rounded-full bg-[var(--ink-band)] text-[#8BC4A2] inline-flex items-center justify-center shrink-0">
+        <span className="w-6 h-6 rounded-full bg-[var(--ink-band)] text-[color-mix(in_srgb,var(--accent)_55%,#FFFFFF)] inline-flex items-center justify-center shrink-0">
           <Compass className="w-3.5 h-3.5" />
         </span>
         <span className="text-[12.5px] font-semibold tracking-[-0.01em] whitespace-nowrap sm:hidden">

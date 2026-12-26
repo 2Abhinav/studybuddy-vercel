@@ -562,22 +562,15 @@ html, body {
 
 .astrivo-dash-letter {
   display: inline-block;
+  color: #FFFFFF;
   animation: astrivoLetterFloat 3.4s ease-in-out infinite;
 }
 
 .astrivo-shimmer-word {
-  background: linear-gradient(
-    110deg,
-    #FFFFFF 14%,
-    color-mix(in srgb, var(--accent) 52%, #FFFFFF) 46%,
-    #FFFFFF 66%,
-    color-mix(in srgb, var(--accent) 36%, #FFFFFF) 90%
-  );
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: astrivoBrandShimmer 6s ease-in-out infinite;
+  color: #FFFFFF;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 0 18px color-mix(in srgb, var(--accent) 48%, rgba(255, 255, 255, 0.28));
 }
 
 /* Flashcard 3D Flip Mechanics */

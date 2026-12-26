@@ -229,6 +229,12 @@ const SCHEMA_STATEMENTS = [
     created_at TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_nova_usage_user_time ON nova_usage_logs(user_id, created_at)`,
+
+  `CREATE TABLE IF NOT EXISTS co_study_rooms (
+    room_code TEXT PRIMARY KEY,
+    state_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
 ];
 
 async function runMigrations() {

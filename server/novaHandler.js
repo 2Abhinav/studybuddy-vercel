@@ -411,6 +411,7 @@ async function handleNovaRequest(req, res, deps = {}) {
         const resAi = await executeNovaChain(
           {
             systemInstruction:
+              String(body.systemOverride || "").trim().slice(0, 800) ||
               "Extract and organize all visible study text cleanly. Preserve formulas, headings, and format definitions as 'Term: definition' where appropriate. Do not invent illegible text.",
             messages: [{ role: "user", content: String(body.prompt || "Transcribe this study page or image clearly.") }],
             imageBase64,

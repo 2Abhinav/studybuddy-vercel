@@ -126,16 +126,59 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [teamProfiles, setTeamProfiles] = useState<Record<string, TeamMemberOverride>>({});
   const [dbPersistent, setDbPersistent] = useState<boolean>(true);
   const remoteSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingOfflineSyncRef = useRef<boolean>(false);
 
-  const [timer, setTimer] = useState<TimerState>({
-    end: null,
-    pausedLeft: null,
-    total: 0,
-    minutes: 0,
-    subject: "General",
-    isBreak: false,
+  const [timer, setTimer] = useState<TimerState>(() => {
+    const empty: TimerState = {
+      end: null,
+      pausedLeft: null,
+      total: 0,
+      minutes: 0,
+      subject: "General",
+      isBreak: false,
+    };
+    try {
+      const raw = localStorage.getItem("astrivo_active_timer_v1");
+      if (!raw) return empty;
+      const parsed = JSON.parse(raw) as Partial<TimerState>;
+      if (parsed.end && Number(parsed.end) > Date.now()) {
+        return {
+          end: Number(parsed.end),
+          pausedLeft: null,
+          total: Number(parsed.total || 0),
+          minutes: Number(parsed.minutes || 25),
+          subject: String(parsed.subject || "General"),
+          isBreak: Boolean(parsed.isBreak),
+        };
+      }
+      if (parsed.pausedLeft && Number(parsed.pausedLeft) > 0) {
+        return {
+          end: null,
+          pausedLeft: Number(parsed.pausedLeft),
+          total: Number(parsed.total || 0),
+          minutes: Number(parsed.minutes || 25),
+          subject: String(parsed.subject || "General"),
+          isBreak: Boolean(parsed.isBreak),
+        };
+      }
+      localStorage.removeItem("astrivo_active_timer_v1");
+    } catch {}
+    return empty;
   });
-  const [timerRemSec, setTimerRemSec] = useState(0);
+  const [timerRemSec, setTimerRemSec] = useState(() => {
+    try {
+      const raw = localStorage.getItem("astrivo_active_timer_v1");
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw) as Partial<TimerState>;
+      if (parsed.end && Number(parsed.end) > Date.now()) {
+        return Math.ceil((Number(parsed.end) - Date.now()) / 1000);
+      }
+      if (parsed.pausedLeft && Number(parsed.pausedLeft) > 0) {
+        return Math.ceil(Number(parsed.pausedLeft));
+      }
+    } catch {}
+    return 0;
+  });
   const [timerMsg, setTimerMsg] = useState("");
   const [zenOpen, setZenOpen] = useState(false);
 
@@ -191,16 +234,26 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     (next: StudyData, pushCloud = true, immediate = false) => {
       saveLocalData(next);
       if (pushCloud && authUser) {
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          pendingOfflineSyncRef.current = true;
+          return;
+        }
         if (remoteSaveTimerRef.current) {
           clearTimeout(remoteSaveTimerRef.current);
           remoteSaveTimerRef.current = null;
         }
+        const pushNow = () =>
+          saveRemoteStudyState(next)
+            .then(() => {
+              pendingOfflineSyncRef.current = false;
+            })
+            .catch(() => {
+              pendingOfflineSyncRef.current = true;
+            });
         if (immediate) {
-          saveRemoteStudyState(next).catch(() => {});
+          pushNow();
         } else {
-          remoteSaveTimerRef.current = setTimeout(() => {
-            saveRemoteStudyState(next).catch(() => {});
-          }, 400);
+          remoteSaveTimerRef.current = setTimeout(pushNow, 400);
         }
       } else if (pushCloud && cloudSyncId) {
         pushCloudData(cloudSyncId, next);
@@ -208,6 +261,22 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     },
     [authUser, cloudSyncId]
   );
+
+  // Flush queued local edits back to Turso automatically when Wi-Fi reconnects
+  useEffect(() => {
+    const onOnline = () => {
+      if (authUser && pendingOfflineSyncRef.current) {
+        saveRemoteStudyState(loadLocalData())
+          .then(() => {
+            pendingOfflineSyncRef.current = false;
+            toast("Back online — synced workspace to cloud.");
+          })
+          .catch(() => {});
+      }
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [authUser, toast]);
 
   const onStudentAuthenticated = useCallback(
     async (user: AuthUser) => {
@@ -498,6 +567,17 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   gradeQuizRef.current = gradeActiveQuiz;
   const gradeMockRef = useRef(gradeMockExam);
   gradeMockRef.current = gradeMockExam;
+
+  // Persist active or paused Focus timer across browser reloads
+  useEffect(() => {
+    try {
+      if (timer.end || timer.pausedLeft) {
+        localStorage.setItem("astrivo_active_timer_v1", JSON.stringify(timer));
+      } else {
+        localStorage.removeItem("astrivo_active_timer_v1");
+      }
+    } catch {}
+  }, [timer]);
 
   useEffect(() => {
     const id = setInterval(() => {

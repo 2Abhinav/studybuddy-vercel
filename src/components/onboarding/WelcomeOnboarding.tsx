@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Calculator, FileText, Play, Plus, Sparkles, X } from "lucide-react";
 import { useStudy } from "../../context/StudyContext";
@@ -13,6 +13,10 @@ export const WelcomeOnboarding: React.FC<{
   const { data, updateData, replaceData, toast, startTimer, openTaskModal } = useStudy();
   const navigate = useNavigate();
   const [goalChoice, setGoalChoice] = useState<number>(data.daily_goal || 120);
+
+  useEffect(() => {
+    void import("../../pages/Focus").catch(() => {});
+  }, []);
 
   const selectGoal = (mins: number) => {
     setGoalChoice(mins);
@@ -81,6 +85,7 @@ export const WelcomeOnboarding: React.FC<{
               onClick={() => {
                 startTimer("Deep Study", 25);
                 navigate("/focus");
+                setTimeout(() => navigate("/focus"), 0);
               }}
             >
               <Play className="w-3.5 h-3.5" /> Start 25m Sprint

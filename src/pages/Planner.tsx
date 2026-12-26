@@ -196,7 +196,8 @@ export const Planner: React.FC = () => {
                   const iso = todayISO(i);
                   const d = new Date(iso + "T00:00:00");
                   const dueHere = pendingOnly.filter((t) => t.due === iso);
-                  const suggested = dueHere.length ? dueHere : pendingOnly[i % Math.max(1, pendingOnly.length)] ? [pendingOnly[i % pendingOnly.length]] : [];
+                  const overdueHere = i === 0 ? pendingOnly.filter((t) => t.due < iso) : [];
+                  const suggested = [...overdueHere, ...dueHere];
                   const examsHere = data.exams.filter((ex) => ex.date.startsWith(iso));
                   return (
                     <div

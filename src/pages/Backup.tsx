@@ -1,22 +1,28 @@
-import React from "react";
-import { Download } from "lucide-react";
+import React, { useState } from "react";
+import { CheckCircle2, Cloud, Download, RefreshCw } from "lucide-react";
 import { useStudy } from "../context/StudyContext";
-import { downloadJsonBackup, pullCloudData, pushCloudData } from "../services/syncService";
+import { loadRemoteStudyState, saveRemoteStudyState } from "../services/authService";
+import { downloadJsonBackup } from "../services/syncService";
 import { ensureDefaults } from "../utils/study";
-import { Button, Card, PageHeader, inputClass } from "../components/common/UI";
+import { Badge, Button, Card, PageHeader, inputClass } from "../components/common/UI";
 
 export const Backup: React.FC = () => {
-  const { data, replaceData, cloudSyncId, setCloudSyncId, toast, setNotesText, setActiveNotebook } = useStudy();
+  const { data, replaceData, toast, setNotesText, setActiveNotebook, authUser, dbPersistent } = useStudy();
+  const [syncing, setSyncing] = useState(false);
 
   return (
     <div>
-      <PageHeader eyebrow="Data Portability" title="Backup & Import" subtitle="Export local JSON backups, restore saved study data, or sync via Supabase ID" />
+      <PageHeader
+        eyebrow="Data Portability"
+        title="Backup & Import"
+        subtitle="Export JSON backups, restore saved study data, or sync with your Astrivo cloud account"
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card>
           <h2 className="text-[14.5px] font-semibold mb-2">Local JSON Backup</h2>
           <p className="text-[12.5px] text-[var(--text-secondary)] mb-3">
-            Compatible with existing <code>study_data.json</code> exports containing all sessions, tasks, quizzes, notebooks, and flashcards.
+            Download portable <code>study_data.json</code> snapshots containing all sessions, tasks, quizzes, VTU grades, notebooks, and flashcards.
           </p>
           <div className="flex flex-col gap-3">
             <Button
@@ -51,55 +57,73 @@ export const Backup: React.FC = () => {
         </Card>
 
         <Card>
-          <h2 className="text-[14.5px] font-semibold mb-2">Cloud Sync & Reset</h2>
-          <p className="text-[12.5px] text-[var(--text-secondary)] mb-3">
-            Optional remote synchronization via <code>/api/sync</code> when Supabase is configured.
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <h2 className="text-[14.5px] font-semibold flex items-center gap-2">
+              <Cloud className="w-4 h-4 text-[var(--accent)]" /> Astrivo Cloud Sync
+            </h2>
+            <Badge tone={authUser ? "accent" : "neutral"}>
+              {authUser ? (
+                <>
+                  <CheckCircle2 className="w-3 h-3" /> {dbPersistent ? "Turso Live Sync" : "Cloud Connected"}
+                </>
+              ) : (
+                "Local Only"
+              )}
+            </Badge>
+          </div>
+          <p className="text-[12.5px] text-[var(--text-secondary)] mb-4">
+            {authUser
+              ? `Signed in as ${authUser.email}. Every note, VTU grade, task, and flashcard automatically syncs to your encrypted Astrivo account.`
+              : "Sign in to enable automatic encrypted cloud synchronization across devices."}
           </p>
-          <div className="flex gap-2 mb-4">
-            <input
-              value={cloudSyncId}
-              onChange={(e) => setCloudSyncId(e.target.value)}
-              placeholder="Sync Profile ID"
-              className={inputClass}
-            />
+          <div className="flex flex-wrap gap-2 mb-4">
             <Button
+              disabled={syncing || !authUser}
               onClick={async () => {
-                if (!cloudSyncId.trim()) return toast("Enter a Sync ID.");
+                if (!authUser) return;
+                setSyncing(true);
                 try {
-                  const res = await pullCloudData(cloudSyncId.trim());
-                  if (!res.cloud) return toast("Cloud sync unavailable (Supabase env vars not set).");
-                  if (res.data) {
-                    replaceData(res.data, false);
-                    toast("Restored profile from cloud.");
-                  } else toast("No cloud profile found for this ID.");
+                  await saveRemoteStudyState(data);
+                  toast("Synced local workspace to Astrivo cloud.");
                 } catch {
-                  toast("Could not reach /api/sync.");
+                  toast("Could not reach cloud sync right now.");
+                } finally {
+                  setSyncing(false);
                 }
               }}
             >
-              Pull
+              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} /> Push to Cloud
             </Button>
             <Button
+              disabled={syncing || !authUser}
               onClick={async () => {
-                if (!cloudSyncId.trim()) return toast("Enter a Sync ID.");
-                const res = await pushCloudData(cloudSyncId.trim(), data);
-                toast(res.cloud ? "Synced to cloud." : "Saved locally.");
+                if (!authUser) return;
+                setSyncing(true);
+                try {
+                  const remote = await loadRemoteStudyState();
+                  replaceData(remote.data, false);
+                  toast("Pulled latest workspace from Astrivo cloud.");
+                } catch {
+                  toast("Could not load cloud backup.");
+                } finally {
+                  setSyncing(false);
+                }
               }}
             >
-              Push
+              Pull from Cloud
             </Button>
           </div>
           <Button
             variant="danger"
             onClick={() => {
-              if (!window.confirm("Reset all locally stored sessions, tasks, and notebooks?")) return;
+              if (!window.confirm("Reset all stored sessions, tasks, and notebooks in this workspace?")) return;
               replaceData(ensureDefaults({}));
               setNotesText("");
               setActiveNotebook("(Scratchpad)");
               toast("Workspace reset.");
             }}
           >
-            Reset All Local Data
+            Reset Workspace Data
           </Button>
         </Card>
       </div>

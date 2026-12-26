@@ -7,6 +7,7 @@ import {
   BarChart2,
   Calculator,
   Calendar,
+  Compass,
   Database,
   FileText,
   Info,
@@ -503,7 +504,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
             </div>
           </div>
 
-          <div className="flex-1 max-w-[420px] min-w-0 relative">
+          <div className="flex-1 max-w-[260px] xl:max-w-[360px] min-w-[90px] relative">
             <div className="flex items-center h-[36px] sm:h-[34px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)]">
               <Search className="w-3.5 h-3.5 text-[var(--text-secondary)] mr-1.5 sm:mr-2 shrink-0" />
               <input
@@ -558,8 +559,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
 
           <div className="flex items-center gap-1.5 shrink-0">
             {timerRunningOrPaused && (
-              <div className="hidden md:flex items-center gap-2 rounded-[8px] bg-[var(--accent-soft)] border border-[color-mix(in_srgb,var(--accent)_28%,transparent)] text-[var(--accent-ink)] px-2.5 py-1 text-[12.5px] font-medium">
-                <span>{timer.isBreak ? "Break" : timer.subject}</span>
+              <div className="hidden xl:flex items-center gap-1.5 rounded-[8px] bg-[var(--accent-soft)] border border-[color-mix(in_srgb,var(--accent)_28%,transparent)] text-[var(--accent-ink)] px-2.5 py-1 text-[12px] font-medium shrink-0">
+                <span className="max-w-[96px] truncate">{timer.isBreak ? "Break" : timer.subject}</span>
                 <span className="font-mono-tabular font-semibold">{timerDisplay}</span>
                 <Button size="xs" onClick={togglePauseTimer}>
                   {timer.end ? "Pause" : "Resume"}
@@ -572,6 +573,16 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
                 </Button>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={openPageGuide}
+              title="Page Guide & Tour"
+              aria-label="Page Guide & Tour"
+              className="lg:hidden w-8 h-8 inline-flex items-center justify-center rounded-[8px] text-[var(--text-secondary)] hover:bg-[var(--muted-bg)] hover:text-[var(--text)] cursor-pointer"
+            >
+              <Compass className="w-4 h-4" />
+            </button>
 
             <button
               type="button"
@@ -727,7 +738,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
 
       {/* Desktop Floating Mini Timer (visible when timer active off /focus) */}
       {timerRunningOrPaused && location.pathname !== "/focus" && !zenOpen && (
-        <div className="hidden md:flex fixed bottom-5 right-5 z-45 items-center gap-3 rounded-[12px] bg-[var(--ink-band)] text-[var(--ink-band-text)] border border-white/10 px-3.5 py-2.5 shadow-xl">
+        <div className="hidden lg:flex fixed bottom-5 right-5 z-45 items-center gap-3 rounded-[12px] bg-[var(--ink-band)] text-[var(--ink-band-text)] border border-white/10 px-3.5 py-2.5 shadow-xl">
           <button
             type="button"
             onClick={() => navigate("/focus")}
@@ -771,9 +782,9 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
         </div>
       )}
 
-      {/* Floating Mini Timer for Mobile/Tablet (when focus session active) */}
-      {timerRunningOrPaused && (
-        <div className="md:hidden fixed left-3 right-3 bottom-[66px] z-39 flex items-center justify-between gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--accent)_32%,transparent)] bg-[var(--surface)] px-3 py-2 shadow-md">
+      {/* Floating Mini Timer for Mobile/Tablet (when focus session active off /focus) */}
+      {timerRunningOrPaused && location.pathname !== "/focus" && !zenOpen && (
+        <div className="lg:hidden fixed left-3 right-3 bottom-[68px] z-39 flex items-center justify-between gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--accent)_32%,transparent)] bg-[var(--surface)] px-3 py-2 shadow-md">
           <button
             type="button"
             onClick={() => navigate("/focus")}

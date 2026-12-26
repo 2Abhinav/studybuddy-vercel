@@ -25,10 +25,8 @@ function getProviderEntry(id) {
         fallbackModels: [
           "gemini-2.5-flash",
           "gemini-2.5-flash-lite",
-          "gemini-flash-latest",
-          "gemini-3.8-flash",
-          "gemini-3-flash-preview",
           "gemini-2.0-flash",
+          "gemini-flash-latest",
         ],
       };
     case "openrouter":
@@ -150,6 +148,7 @@ function getAdminProviderDiagnostics() {
     configured: isAnyProviderConfigured(),
     primary: cfg.primary,
     fallback: cfg.fallback,
+    elevenLabsConfigured: Boolean(readEnv("ELEVENLABS_API_KEY")),
     providers,
   };
 }

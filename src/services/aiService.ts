@@ -364,3 +364,81 @@ export async function extractAnyFile(
   const doc = await extractStructuredDocument(file, setStatus);
   return doc.fullText;
 }
+
+export interface ExtractedVtuSubject {
+  code: string;
+  name: string;
+  credits: number;
+  marks: number | null;
+  grade?: string;
+}
+
+/**
+ * Extracts VTU / Dr. AIT subjects, credits, marks & grades from an uploaded marks-card image or screenshot
+ * via authenticated Vision OCR (`/api/nova/ocr`) with local Tesseract regex fallback.
+ */
+export async function extractVtuMarksCardFromImage(file: File): Promise<ExtractedVtuSubject[]> {
+  if (!/\.(png|jpg|jpeg|webp)$/i.test(file.name) && !file.type.startsWith("image/")) {
+    throw new Error("Upload a PNG, JPG, or WebP screenshot/photo of your marks card.");
+  }
+
+  const rawUrl = await new Promise<string>((res, rej) => {
+    const rd = new FileReader();
+    rd.onload = () => res(String(rd.result || ""));
+    rd.onerror = () => rej(new Error("Could not read marks-card image."));
+    rd.readAsDataURL(file);
+  });
+  const compressed = await compressDataUrl(rawUrl, 1600);
+  const b64 = compressed.includes(",") ? compressed.split(",")[1] : compressed;
+
+  const aiJsonText = await tryServerOcrOrPolish({
+    imageBase64: b64,
+    imageMime: "image/jpeg",
+    systemOverride:
+      "You are a precise VTU/Dr. AIT engineering marks-card parser. Output ONLY a valid JSON array with no markdown fences: [{\"code\":\"22CS31\",\"name\":\"Data Structures\",\"credits\":4,\"marks\":86,\"grade\":\"A+\"}]. Infer missing credits conservatively (default 3 or 4) and leave marks null if only letter grade is visible.",
+    prompt:
+      "Extract all university course rows from this semester marks card/result screenshot into a JSON array of {code, name, credits, marks, grade}.",
+  });
+
+  if (aiJsonText) {
+    const stripped = aiJsonText.replace(/```json|```/gi, "").trim();
+    const startIdx = stripped.indexOf("[");
+    const endIdx = stripped.lastIndexOf("]");
+    if (startIdx >= 0 && endIdx > startIdx) {
+      try {
+        const parsed = JSON.parse(stripped.slice(startIdx, endIdx + 1));
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed
+            .filter((row: any) => row && (row.code || row.name))
+            .map((row: any) => ({
+              code: String(row.code || "COURSE").trim().toUpperCase().slice(0, 18),
+              name: String(row.name || row.code || "Extracted Subject").trim().slice(0, 80),
+              credits: Math.max(0.5, Math.min(12, Number(row.credits || 3) || 3)),
+              marks:
+                row.marks !== null && row.marks !== undefined && !Number.isNaN(Number(row.marks))
+                  ? Math.max(0, Math.min(100, Math.round(Number(row.marks))))
+                  : null,
+              grade: row.grade ? String(row.grade).trim().toUpperCase() : undefined,
+            }));
+        }
+      } catch {}
+    }
+  }
+
+  // Fallback local OCR line matcher (for patterns like "22MAT11 Engineering Mathematics 84 P" or "22CS32 ... 78")
+  const fallbackText = await ocrOffline(compressed);
+  const rows: ExtractedVtuSubject[] = [];
+  const lineRe = /\b(\d{2}[A-Z]{2,5}\d{2,3}[A-Z]?)\b\s+([A-Za-z0-9 &,\-/()]{3,50}?)\s+(\d{1,3})\b/g;
+  let m: RegExpExecArray | null;
+  while ((m = lineRe.exec(fallbackText)) !== null) {
+    const code = m[1].trim().toUpperCase();
+    const name = m[2].trim();
+    const num = Number(m[3]);
+    const marks = num >= 0 && num <= 100 ? num : null;
+    rows.push({ code, name, credits: 4, marks });
+  }
+  if (!rows.length) {
+    throw new Error("Could not detect structured VTU subject rows in that image. Try a clearer crop.");
+  }
+  return rows;
+}

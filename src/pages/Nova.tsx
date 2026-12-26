@@ -291,6 +291,7 @@ export const Nova: React.FC = () => {
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const sendingLockRef = useRef<boolean>(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -407,7 +408,8 @@ export const Nova: React.FC = () => {
 
   const sendPrompt = async (promptText: string, options?: { regenerate?: boolean }) => {
     const trimmed = promptText.trim();
-    if (!trimmed || streaming) return;
+    if (!trimmed || streaming || sendingLockRef.current) return;
+    sendingLockRef.current = true;
 
     setErrorState(null);
     const attachedMeta = documents
@@ -450,6 +452,7 @@ export const Nova: React.FC = () => {
           conversationId: activeConvId || undefined,
           message: trimmed,
           mode,
+          fastVoice: mode !== "exam" && mode !== "code" && !attachedDocIds.length && trimmed.length <= 90,
           documentIds: attachedDocIds,
           attachments: attachedMeta,
           activeNoteTitle: activeNotebook,
@@ -512,6 +515,7 @@ export const Nova: React.FC = () => {
         });
       }
     } finally {
+      sendingLockRef.current = false;
       abortRef.current = null;
     }
   };

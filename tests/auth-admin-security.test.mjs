@@ -19,6 +19,9 @@ const { ensureSchema, resetSchemaCacheForTests } = require("../server/migrations
 const authHandler = require("../server/authHandler.js");
 const studyHandler = require("../server/studyHandler.js");
 const adminHandler = require("../server/adminHandler.js");
+const roomHandler = require("../api/room.js");
+const notifyHandler = require("../api/notify.js");
+const syncHandler = require("../api/sync.js");
 
 function makeCookieJar() {
   const map = new Map();
@@ -343,6 +346,36 @@ test("End-to-end Student Auth, Isolation, Password Reset, RBAC & Admin Operation
     body: { email: "bob@uni.edu", password: "NewPassword123" },
   });
   assert.equal(reLoginB.status, 200);
+
+  // 5b. Hardened /api/room, /api/notify, /api/sync endpoints block unauthenticated traffic & persist rooms in SQLite
+  const anonRoom = await invoke(roomHandler, { method: "GET", url: "/api/room?code=SEC101" });
+  assert.equal(anonRoom.status, 401);
+  const anonNotify = await invoke(notifyHandler, { method: "POST", url: "/api/notify", body: { email: "evil@test.com", message: "spam" } });
+  assert.ok([401, 403].includes(anonNotify.status));
+  const anonSync = await invoke(syncHandler, { method: "GET", url: "/api/sync?userId=123" });
+  assert.equal(anonSync.status, 401);
+
+  const authRoomNoCsrf = await invoke(roomHandler, {
+    method: "POST",
+    url: "/api/room",
+    jar: jarB2,
+    body: { action: "message", code: "SEC101", text: "Hello room" },
+  });
+  assert.equal(authRoomNoCsrf.status, 403);
+
+  const authRoomMsg = await invoke(roomHandler, {
+    method: "POST",
+    url: "/api/room",
+    jar: jarB2,
+    csrf: jarB2.get("astrivo_csrf"),
+    body: { action: "message", code: "SEC101", text: "Hello room" },
+  });
+  assert.equal(authRoomMsg.status, 200, JSON.stringify(authRoomMsg.data));
+  assert.ok(authRoomMsg.data.room.cheers.some((c) => c.includes("Hello room")));
+
+  const authRoomGet = await invoke(roomHandler, { method: "GET", url: "/api/room?code=SEC101", jar: jarB2 });
+  assert.equal(authRoomGet.status, 200);
+  assert.ok(authRoomGet.data.room.cheers.some((c) => c.includes("Hello room")));
 
   const wrongDelSelf = await invoke(authHandler, {
     method: "DELETE",

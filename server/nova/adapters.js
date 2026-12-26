@@ -54,10 +54,9 @@ function classifyHttpError(providerId, status, rawMessage = "", modelName = "") 
 function rankGeminiModelId(id) {
   const s = id.toLowerCase();
   if (s === "gemini-2.5-flash") return 0;
-  if (s === "gemini-3.8-flash") return 1;
-  if (s === "gemini-3-flash-preview" || s === "gemini-3.0-flash") return 2;
-  if (s === "gemini-2.5-flash-lite") return 3;
-  if (s === "gemini-flash-latest") return 4;
+  if (s === "gemini-2.5-flash-lite") return 1;
+  if (s === "gemini-2.0-flash") return 2;
+  if (s === "gemini-flash-latest") return 3;
   if (s.includes("flash") && !s.includes("image") && !s.includes("audio") && !s.includes("tts")) return 5;
   if (s.includes("pro") && !s.includes("image") && !s.includes("audio")) return 20;
   return 50;
