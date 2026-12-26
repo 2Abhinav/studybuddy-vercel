@@ -26,8 +26,10 @@ import { computeVtuSubjectStats, computeWholeYearAndOverallCgpa, deriveSemesters
 import { Badge, Button, Card, EmptyState, Modal, inputClass } from "../components/common/UI";
 import { DeveloperAboutSection } from "../components/dashboard/DeveloperAboutSection";
 import { WelcomeOnboarding } from "../components/onboarding/WelcomeOnboarding";
+import { useAndroidShell } from "../utils/platform";
+import { AndroidDashboard } from "./android/AndroidDashboard";
 
-export const Dashboard: React.FC = () => {
+const WebDashboard: React.FC = () => {
   const {
     data,
     updateData,
@@ -634,4 +636,9 @@ export const Dashboard: React.FC = () => {
       </Modal>
     </div>
   );
+};
+
+export const Dashboard: React.FC = () => {
+  const { isAndroidApp } = useAndroidShell();
+  return isAndroidApp ? <AndroidDashboard /> : <WebDashboard />;
 };

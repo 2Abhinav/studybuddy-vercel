@@ -1,14 +1,16 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Moon, Palette, Play, Sparkles, Sun, Type } from "lucide-react";
+import { Check, Moon, Palette, Play, Smartphone, Sparkles, Sun, Type } from "lucide-react";
 import { useStudy } from "../context/StudyContext";
 import { FONT_OPTIONS, THEME_PALETTES, resolveFontId, resolvePaletteId } from "../data/themes";
 import { demoData } from "../utils/study";
+import { useAndroidShell } from "../utils/platform";
 import { Badge, Button, Card, PageHeader, selectClass } from "../components/common/UI";
 
 export const Settings: React.FC = () => {
   const { data, updateData, replaceData, toast, replaySplash } = useStudy();
   const navigate = useNavigate();
+  const { isAndroidApp, isNativeApk, overrideMode, setMode } = useAndroidShell();
 
   const activePaletteId = resolvePaletteId(data.theme);
   const activeFontId = resolveFontId(data.prefs.font);
@@ -175,6 +177,55 @@ export const Settings: React.FC = () => {
               </button>
             );
           })}
+        </div>
+      </Card>
+
+      {/* Android App UI (Obsidian Spatial OS) Mode Selector */}
+      <Card interactive={false}>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 className="text-[15px] font-semibold flex items-center gap-2">
+              <Smartphone className="w-4 h-4 text-[var(--accent)]" /> Android APK Interface (Obsidian Spatial OS)
+            </h2>
+            <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
+              {isNativeApk
+                ? "Running inside the native Astrivo Android APK with automatic live OTA updates."
+                : "Astrivo renders an exclusive dark OLED Spatial OS UI inside the Android APK. Preview or toggle it below."}
+            </p>
+          </div>
+          <Badge tone={isAndroidApp ? "accent" : "neutral"}>
+            {isAndroidApp ? "Obsidian OS Active" : "Classic Web UI"}
+          </Badge>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant={overrideMode === "auto" ? "primary" : "default"}
+            onClick={() => {
+              setMode("auto");
+              toast("Switched to Automatic (Android APK gets Obsidian OS; browser gets Web UI).");
+            }}
+          >
+            Auto (APK Only)
+          </Button>
+          <Button
+            variant={overrideMode === "force_on" ? "primary" : "default"}
+            onClick={() => {
+              setMode("force_on");
+              toast("Obsidian Spatial OS (Android APK UI) activated.");
+            }}
+          >
+            Preview Obsidian Android UI
+          </Button>
+          <Button
+            variant={overrideMode === "force_off" ? "primary" : "default"}
+            onClick={() => {
+              setMode("force_off");
+              toast("Classic Web UI forced.");
+            }}
+          >
+            Classic Web Layout
+          </Button>
         </div>
       </Card>
 

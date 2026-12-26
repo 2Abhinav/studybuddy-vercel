@@ -2,7 +2,7 @@
   "appId": "com.astrivo.app",
   "appName": "Astrivo",
   "webDir": "dist",
-  "backgroundColor": "#080C17",
+  "backgroundColor": "#03050A",
   "server": {
     "url": "https://studybuddy-vercel-ashen.vercel.app",
     "androidScheme": "https",
@@ -11,7 +11,8 @@
     "allowNavigation": ["studybuddy-vercel-ashen.vercel.app"]
   },
   "android": {
-    "backgroundColor": "#080C17",
+    "backgroundColor": "#03050A",
+    "appendUserAgent": "AstrivoAndroidAPK/2.0",
     "allowMixedContent": false,
     "initialFocus": true,
     "buildOptions": {

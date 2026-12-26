@@ -1,5 +1,7 @@
 import React from "react";
 import { BookOpen, Calculator, Clock, Sparkles } from "lucide-react";
+import { useAndroidShell } from "../../utils/platform";
+import { AndroidAuthShell } from "../android/AndroidAuthShell";
 
 const PILLARS = [
   { icon: Clock, short: "Focus Chronometer", title: "Focus Chronometer", desc: "Pomodoro & deep work blocks with ambient soundscapes" },
@@ -17,7 +19,16 @@ export const AuthSplitShell: React.FC<{
   eyebrow = "Academic Studio · Est. 2026",
   headline = "Plan deliberately. Focus deeply. Master your coursework.",
   tagline = "Everything a student needs to organize lectures, track semesters, and build lasting recall — inside one calm workspace.",
-}) => (
+}) => {
+  const { isAndroidApp } = useAndroidShell();
+  if (isAndroidApp) {
+    return (
+      <AndroidAuthShell headline="Astrivo Spatial OS" tagline={tagline}>
+        {children}
+      </AndroidAuthShell>
+    );
+  }
+  return (
   <div className="min-h-dvh w-full flex flex-col lg:grid lg:grid-cols-[1.06fr_1fr] bg-[var(--bg)] text-[var(--text)] overflow-x-hidden">
     {/* Mobile / Tablet Editorial Forest Header Band (Android & Touch First) */}
     <section className="lg:hidden bg-[var(--ink-band)] text-[var(--ink-band-text)] px-5 pt-5 pb-9 sm:px-8 sm:pt-7 sm:pb-11 relative overflow-hidden">
@@ -128,4 +139,5 @@ export const AuthSplitShell: React.FC<{
       </div>
     </main>
   </div>
-);
+  );
+};

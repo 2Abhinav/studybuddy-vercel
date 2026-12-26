@@ -4,6 +4,8 @@ import { useStudy } from "../context/StudyContext";
 import { getMixerVolumes, playBellChime, setMixerChannel, type MixerChannel } from "../utils/audio";
 import { allSubjects, todayISO } from "../utils/study";
 import { Badge, Button, Card, PageHeader, ProgressBar, inputClass, selectClass } from "../components/common/UI";
+import { useAndroidShell } from "../utils/platform";
+import { AndroidFocus } from "./android/AndroidFocus";
 
 const CHANNELS: Array<{ key: MixerChannel; label: string; desc: string }> = [
   { key: "rain", label: "Soft Rain", desc: "Steady rainfall" },
@@ -12,7 +14,7 @@ const CHANNELS: Array<{ key: MixerChannel; label: string; desc: string }> = [
   { key: "brown", label: "Brown Noise", desc: "Deep focus masking" },
 ];
 
-export const Focus: React.FC = () => {
+const WebFocus: React.FC = () => {
   const {
     data,
     updateData,
@@ -329,4 +331,9 @@ export const Focus: React.FC = () => {
       </div>
     </div>
   );
+};
+
+export const Focus: React.FC = () => {
+  const { isAndroidApp } = useAndroidShell();
+  return isAndroidApp ? <AndroidFocus /> : <WebFocus />;
 };

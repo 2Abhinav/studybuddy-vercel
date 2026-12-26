@@ -9,8 +9,10 @@ import {
   todayISO,
 } from "../utils/study";
 import { Badge, Button, Card, EmptyState, Modal, PageHeader, ProgressBar, inputClass, selectClass } from "../components/common/UI";
+import { useAndroidShell } from "../utils/platform";
+import { AndroidFlashcards } from "./android/AndroidFlashcards";
 
-export const Flashcards: React.FC = () => {
+const WebFlashcards: React.FC = () => {
   const { data, updateData, toast, notesText, setNotesText } = useStudy();
 
   const [source, setSource] = useState("active");
@@ -308,4 +310,9 @@ export const Flashcards: React.FC = () => {
       </Modal>
     </div>
   );
+};
+
+export const Flashcards: React.FC = () => {
+  const { isAndroidApp } = useAndroidShell();
+  return isAndroidApp ? <AndroidFlashcards /> : <WebFlashcards />;
 };

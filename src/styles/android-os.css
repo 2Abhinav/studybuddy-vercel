@@ -1,0 +1,162 @@
+/* ============================================================================
+   ASTRIVO ANDROID APK — OBSIDIAN SPATIAL OS DESIGN SYSTEM
+   Scoped exclusively under :root[data-android-shell="true"] so desktop/web UI
+   stays 100% untouched while the Android APK renders a completely different
+   OLED spatial mobile experience.
+   ============================================================================ */
+
+:root[data-android-shell="true"] {
+  --bg: #03050A !important;
+  --surface: #0A1020 !important;
+  --surface-elevated: #101932 !important;
+  --muted-bg: #0D1528 !important;
+  --surface-hover: #162242 !important;
+  --text: #F2F6FF !important;
+  --text-secondary: #8DA2C8 !important;
+  --border: rgba(148, 176, 255, 0.14) !important;
+  --border-strong: rgba(56, 189, 248, 0.36) !important;
+
+  --accent: #38BDF8 !important;
+  --accent-hover: #60CEFF !important;
+  --accent-soft: rgba(56, 189, 248, 0.14) !important;
+  --accent-ink: #BAE6FD !important;
+
+  --ink-band: #050915 !important;
+  --ink-band-muted: #0C152B !important;
+  --ink-band-text: #F8FAFC !important;
+  --ink-band-sub: #9CB4DC !important;
+
+  --danger: #FB7185 !important;
+  --danger-soft: rgba(251, 113, 133, 0.15) !important;
+  --warning: #FBBF24 !important;
+  --warning-soft: rgba(251, 191, 36, 0.14) !important;
+
+  color-scheme: dark;
+}
+
+:root[data-android-shell="true"] body {
+  background-color: #03050A;
+  color: #F2F6FF;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.android-os-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(62% 38% at 50% -6%, rgba(56, 189, 248, 0.18) 0%, transparent 72%),
+    radial-gradient(50% 40% at 92% 24%, rgba(167, 139, 250, 0.12) 0%, transparent 70%),
+    radial-gradient(55% 40% at 8% 82%, rgba(52, 211, 153, 0.10) 0%, transparent 72%),
+    #03050A;
+}
+
+.android-glass-card {
+  background: linear-gradient(155deg, rgba(17, 25, 48, 0.90) 0%, rgba(9, 14, 28, 0.94) 100%);
+  border: 1px solid rgba(148, 176, 255, 0.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 14px 36px -14px rgba(0, 0, 0, 0.85);
+  border-radius: 24px;
+  backdrop-filter: blur(18px);
+}
+
+.android-glass-card-interactive {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.android-glass-card-interactive:active {
+  transform: scale(0.978);
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+.android-island-pill {
+  background: rgba(7, 11, 22, 0.92);
+  border: 1px solid rgba(148, 176, 255, 0.20);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 28px rgba(0, 0, 0, 0.72),
+    0 0 22px rgba(56, 189, 248, 0.12);
+  backdrop-filter: blur(18px);
+}
+
+.android-island-pill-live {
+  border-color: rgba(52, 211, 153, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 10px 28px rgba(0, 0, 0, 0.72),
+    0 0 24px rgba(52, 211, 153, 0.24);
+}
+
+.android-dock-capsule {
+  background: linear-gradient(180deg, rgba(14, 21, 42, 0.90) 0%, rgba(7, 11, 22, 0.96) 100%);
+  border: 1px solid rgba(148, 176, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 20px 44px -8px rgba(0, 0, 0, 0.92),
+    0 0 32px rgba(56, 189, 248, 0.10);
+  backdrop-filter: blur(22px);
+}
+
+.android-orb-fab {
+  background: radial-gradient(circle at 32% 28%, #7DD3FC 0%, #38BDF8 34%, #4F46E5 78%, #1E1B4B 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(255, 255, 255, 0.45),
+    0 0 26px rgba(56, 189, 248, 0.55),
+    0 10px 24px rgba(15, 23, 42, 0.85);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+.android-orb-fab:active {
+  transform: scale(0.92);
+}
+
+@keyframes androidOrbPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.48;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.16;
+  }
+}
+
+.android-orb-ring {
+  animation: androidOrbPulse 2.8s ease-in-out infinite;
+}
+
+/* Native Spatial OS surface polish on adapted feature pages inside APK */
+:root[data-android-shell="true"] .android-stage > div > header,
+:root[data-android-shell="true"] .android-stage header h1 {
+  letter-spacing: -0.02em;
+}
+
+:root[data-android-shell="true"] .android-stage .glow-hover,
+:root[data-android-shell="true"] .android-stage [class*="rounded-[12px]"]:not(button),
+:root[data-android-shell="true"] .android-stage [class*="rounded-[14px]"]:not(button) {
+  border-radius: 20px;
+}
+
+:root[data-android-shell="true"] .android-stage input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+:root[data-android-shell="true"] .android-stage select,
+:root[data-android-shell="true"] .android-stage textarea {
+  border-radius: 14px;
+  background-color: rgba(11, 18, 36, 0.86);
+  border-color: rgba(148, 176, 255, 0.18);
+  color: #F2F6FF;
+}
+
+:root[data-android-shell="true"] .android-stage button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-android-shell="true"] .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+:root[data-android-shell="true"] .no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

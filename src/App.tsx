@@ -3,7 +3,9 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { StudyProvider, useStudy } from "./context/StudyContext";
 import { GuideProvider } from "./context/GuideContext";
 import { AppLayout } from "./components/layout/AppLayout";
+import { AndroidShell } from "./components/android/AndroidShell";
 import { AdminLayout } from "./pages/admin/AdminLayout";
+import { useAndroidShell } from "./utils/platform";
 
 // Student Pages
 const Login = lazy(() => import("./pages/Login").then((m) => ({ default: m.Login })));
@@ -48,12 +50,13 @@ const RouteFallback: React.FC = () => (
 
 const StudentProtectedShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { authUser, authLoading } = useStudy();
+  const { isAndroidApp } = useAndroidShell();
   const location = useLocation();
   if (authLoading) return <RouteFallback />;
   if (!authUser) {
     return <Navigate to="/login" state={{ from: `${location.pathname}${location.search}` }} replace />;
   }
-  return <AppLayout>{children}</AppLayout>;
+  return isAndroidApp ? <AndroidShell>{children}</AndroidShell> : <AppLayout>{children}</AppLayout>;
 };
 
 const AdminProtectedShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -74,8 +77,10 @@ const RootRedirect: React.FC = () => {
   return <Navigate to="/dashboard" replace />;
 };
 
-export const App: React.FC = () => (
-  <BrowserRouter>
+export const App: React.FC = () => {
+  useAndroidShell();
+  return (
+    <BrowserRouter>
     <StudyProvider>
       <GuideProvider>
         <Suspense fallback={<RouteFallback />}>
@@ -133,6 +138,7 @@ export const App: React.FC = () => (
       </GuideProvider>
     </StudyProvider>
   </BrowserRouter>
-);
+  );
+};
 
 export default App;
