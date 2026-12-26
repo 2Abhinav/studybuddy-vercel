@@ -6,7 +6,7 @@ on:
     branches:
       - main
     paths:
-      - "capacitor.config.ts"
+      - "capacitor.config.*"
       - "android/**"
       - "public/icons/**"
       - "public/offline.html"
@@ -55,7 +55,9 @@ jobs:
         run: npm run build
 
       - name: Sync Capacitor Android
-        run: npx cap sync android
+        env:
+          CAP_TELEMETRY_DISABLED: "1"
+        run: node ./node_modules/@capacitor/cli/bin/capacitor sync android
 
       - name: Compile Debug & Release APKs with Gradle
         run: |
